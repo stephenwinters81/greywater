@@ -1,0 +1,41 @@
+// The inside of the tavern in your own town: a round timber hall with whitewashed walls, a fire in the middle of the floor under a copper hood,
+// a bar along the right, and a gallery stair to your own room. Only the walls, the bar and the layout are here; tavern.js does the rest.
+const Hall=(own,h)=>{const PI=Math.PI,{sin,cos}=Math;return{town:2,X:1200,X2:1240,r:7.6,H:4.1,DOOR:own.DOOR,name:'the tavern',where:'outside',open:own.open,want:own.crowd,
+ TABLES:{dice:[-2.75,1.35,.82],cards:[2.7,3.7,.78],board:[-4.75,3.75,.62],drink:[-4.75,-.9,.66]},
+ BAR:[-1.9,.8,-.55,2].map((q,i)=>({t:'bar',x:3.72,z:[-1.9,.8,-.55,-3.1][i],f:PI/2,up:.25})),FIRE:[[-1.35,-2.1],[1.75,-2.35]],hearth:[.2,-3.75],pit:[.2,.2,-3.75,-2.9],
+ RECT:[[4.55,-1,.44,2.5],[6.6,-1,.5,2.5],[.2,-3.75,.95,.95],[3.3,-6.0,.8,.5]],POST:[5.55,-.6,-PI/2],
+ ROUND:[[3.1,1.95,1.2],[-.95,2.6,-1.9],[1.2,3.1,1.5],[-3.6,2.7,-1.2],[-3.3,-1.1,-1.3],[1.2,-1.3,3.0],[3.2,-1.2,PI/2]],
+ windows:[-1.02,1.05,-.62],drape:0x3f5a52,rugs:[[-.4,5.4,1.2,.7],[-.2,-.6,1.0,.62]],
+ lights:[[-2.7,2.9,1.3,1.5],[2.7,2.9,3.6,1.5],[-4.7,2.7,-.9,1.7],[4.5,2.6,-2.4,1.7],[4.5,2.6,.6,1.7]],
+ lamps:[[-2.4,2.5,1.2,.9,9.5,0xffb868],[4.7,2.3,-.8,.85,7,0xffb060],[2.6,2.4,3.6,.6,6.5,0xffa860],[-4.6,2.2,2.6,.45,6.5,0xffa860]],
+ shell({k,st,w,g,c,side,r,H,R,Kit,bend,box,cyl,cone,ball,lathe,shade,smooth,at,C,pol,inward,boards,oak,cup,candle,stairs}){const T=THREE;
+  boards(w,r,34,0x80603f);
+  // walls: a stone foot, whitewash, and a boarded roof going up to a smoke hole
+  const wob=v=>{const a=Math.atan2(v.x,v.z),q=1+.009*sin(a*7+v.y*2)+.006*sin(a*19+v.y*5);v.x*=q;v.z*=q};
+  w.add(inward(bend(lathe([[r+.08,-.05],[r+.04,.7],[r,H*.55],[r-.12,H]],72,{n:18}),wob)),(x,y,z)=>new T.Color(0xc8ae88).multiplyScalar((.55+.42*smooth(0,1.5,y))*(.95+.07*sin(Math.atan2(x,z)*29+y*6))));
+  w.add(inward(lathe([[r-.1,H-.02],[r*.7,H+1.35],[r*.36,H+2.7],[.5,H+3.7]],64,{n:18})),(x,y,z)=>new T.Color(0x6e4e36).multiplyScalar(.5+.28*(Math.floor(Math.atan2(x,z)*9)&1?1:.8)+.1*sin(y*17)));
+  for(let i=0;i<64;i++){const a=i/64*2*PI;if(Math.abs(sin(a/2))<.11)continue;const p=pol(a,r-.05);st.add(bend(ball(1,10,8),v=>v.set(v.x*.36,v.y*(.24+.05*sin(i*3)),v.z*.13)),shade(C.stone,.8+R()*.4),p[0],.2+.05*sin(i*2.3),p[2],0,a,0)}
+  // posts with braces, a ring beam, and rafters
+  for(const a of[.42,-.36,.82,-.82,1.35,-1.35,1.95,-1.78,2.5,-2.75,3.05])side(a,q=>{const p=[0,.4,.75,1].map(t=>new T.Vector3(...pol(a+sin(t*3+a)*.012,r-.1-.1*t*t,t*(H+.05))));q.add(new T.TubeGeometry(new T.CatmullRomCurve3(p),12,.12,9),shade(C.wood,1.45));for(const e of[-1,1]){const p=[[0,H-1],[.05,H-.55],[.13,H-.15]].map(([o,y])=>new T.Vector3(...pol(a+e*o,r-.2,y)));q.add(new T.TubeGeometry(new T.CatmullRomCurve3(p),8,.065,7),shade(C.wood,1.55))}});
+  k.add(new T.TorusGeometry(r-.25,.14,8,72),shade(C.wood,1.45),0,H,0,PI/2);for(let i=0;i<12;i++){const a=i/12*2*PI+.13,p=[[r-.2,H],[r*.7-.1,H+1.25],[r*.36-.08,H+2.58],[.5,H+3.5]].map(([q,y])=>new T.Vector3(...pol(a,q,y)));k.add(new T.TubeGeometry(new T.CatmullRomCurve3(p),12,.085,7),shade(C.wood,1.25))}
+  // the fire in the middle: a ring of dressed stone, and the hood on chains above it
+  const fx=.2,fz=-3.75;for(let j=0;j<2;j++)for(let i=0;i<16;i++){const a=(i+j*.5)/16*2*PI;st.add(bend(box(.36,.2,.26,3,2,3),v=>{v.x+=sin(v.y*9+i)*.01}),shade(C.stone,.95+R()*.4),fx+sin(a)*.86,.11+j*.2,fz+cos(a)*.86,0,a)}
+  st.add(new T.CylinderGeometry(.8,.8,.1,30),0x231c1a,fx,.12,fz);for(let i=0;i<5;i++){const a=i*1.26;k.add(cyl(.07,.085,.8,9),0x3a2a22,fx+sin(a)*.2,.3,fz+cos(a)*.2,PI/2-.35,a,0)}
+  k.add(bend(lathe([[1.02,0],[1.0,.08],[.62,.62],[.26,1.05],[.2,1.3],[.19,3.4]],36),v=>{v.x+=.012*sin(v.y*14)}),(x,y,z)=>new T.Color(0xa8623a).multiplyScalar(.62+.3*Math.abs(sin(Math.atan2(x,z)*9+y*7))+(y<.12?.25:0)),fx,2.5,fz);for(let i=0;i<4;i++){const a=i*PI/2+.6;k.add(cyl(.012,.012,2,5),0x2a2c33,fx+sin(a)*.9,3.5,fz+cos(a)*.9)}
+  k.add(cyl(.014,.014,1.1,5),0x22242a,fx,2.05,fz).add(lathe([[.03,0],[.2,.05],[.26,.19],[.2,.32],[.22,.35]],20),0x2a2c33,fx,1.12,fz);
+  // the bar, its top one long pale board, with kegs and shelves behind
+  {const x=4.55,z=-1;k.add(bend(box(.86,.1,5,4,1,20),v=>{v.x+=.03*sin(v.z*2.3)}),oak(0xa07a50),x,.95,z);for(let i=0;i<14;i++)k.add(box(.05,.86,.34),(X,Y)=>new T.Color(i%2?0x4c6a60:0x54746a).multiplyScalar(.85+.2*sin(Y*9)),x-.3,.46,z-2.33+i*.359);for(const e of[-1,1])k.add(box(.62,.88,.07),shade(0x54746a,.9),x,.46,z+e*2.45);k.add(cyl(.022,.022,4.7,8),0xa88a4a,x-.52,.22,z,PI/2);for(let i=0;i<4;i++)k.add(cyl(.016,.016,.24,6),0xa88a4a,x-.42,.22,z-2+i*1.33,0,0,PI/2);
+   [[.1,-2.1],[-.12,-1.5],[-.1,-.2],[.08,1.3],[-.12,1.9],[.18,1.6]].forEach(([a,b])=>cup(k,x+a,1.0,z+b));candle(k,g,x-.05,1.0,z-1);candle(k,g,x+.08,1.0,z+2.2);k.add(lathe([[.05,0],[.2,.03],[.26,.1]],22),0xa8785a,x,1.0,z+.75);for(let i=0;i<6;i++)k.add(ball(.065,10,8),i%2?0xb0483a:0x9aa848,x+sin(i*1.1)*.1,1.1+(i>4?.05:0),z+.75+cos(i*1.1)*.1);
+   side(PI/2+.12,q=>{const x=6.72;for(let i=0;i<4;i++){const z=-2.9+i*1.06;q.add(bend(new T.CylinderGeometry(.42,.42,.8,20,8),v=>{const s=1.16-.75*v.y*v.y;v.x*=s;v.z*=s}),(X,Y,Z)=>new T.Color(0x8a5e3c).multiplyScalar(.8+.25*Math.abs(sin(Math.atan2(X,Z)*9))),x,.66,z,0,0,PI/2);for(const e of[-.28,0,.28])q.add(new T.TorusGeometry(.475-.05*Math.abs(e)*3,.018,6,26),0x3a3d44,x+e,.66,z,0,PI/2);q.add(cyl(.02,.02,.14,8),0xb08d45,x-.47,.45,z,0,0,PI/2)}q.add(box(.86,.14,4.4),shade(C.wood,1.5),x,.14,-1.3);
+    for(const y of[1.5,2.02]){q.add(box(.34,.05,4.2),shade(C.plank,1.35),x+.08,y,-1.25);for(let i=0;i<13;i++){const z=-3.1+i*.31;if(i%4===(y>1.6?1:3))cup(q,x+.06,y+.03,z);else if(i%5===2)q.add(new T.CylinderGeometry(.13,.13,.02,20),0xcfd4d0,x+.14,y+.16,z,0,0,PI/2-.2);else q.add(lathe([[.05,0],[.06,.1],[.055,.17],[.02,.23],[.022,.29]],12),shade([0x6a9a72,0xa85a4a,0xc89a4a,0x5a7a9a,0x8a5a8a][(i*3+(y>1.6?1:0))%5],.85+R()*.3),x+.06,y+.03,z)}}})}
+  stairs();
+  // a dresser of crockery at the back, a shelf of plants, garlands round the beam, and long cloths in the town's colours
+  side(2.68,q=>{const x=3.3,z=-6.25,M=at(x,0,z,-.48);q.add(box(1.7,.85,.55),oak(0x6e5038),0,.43,0,0,0,0,1,1,1,M).add(box(1.8,.06,.62),shade(C.plank,1.3),0,.88,0,0,0,0,1,1,1,M).add(box(1.7,1.3,.06),shade(C.plank,.95),0,1.55,-.2,0,0,0,1,1,1,M);for(const y of[1.3,1.75,2.18]){q.add(box(1.7,.04,.26),shade(C.plank,1.25),0,y,-.06,0,0,0,1,1,1,M);if(y<2)for(let i=0;i<6;i++)q.add(new T.CylinderGeometry(.13,.12,.02,22),[0xd8d2bc,0x7f9fae,0xd8d2bc,0xc08a6a][i%4],-.68+i*.27,y+.16,-.1,PI/2-.18,0,0,1,1,1,M)}for(const e of[-.42,.42])q.add(box(.7,.62,.03),shade(0x7a5a40,1.1),e,.44,.29,0,0,0,1,1,1,M).add(ball(.03,8,6),0xb08d45,e*.35,.5,.32,0,0,0,1,1,1,M)});
+  for(let i=0;i<44;i++){const a=i/44*2*PI,u=(i%11)/11,y=H-.12-.34*sin(u*PI);const p=pol(a,r-.45,y);k.add(ball(.085,7,6),i%2?0x55784e:0x44633f,...p);if(i%3===0)k.add(ball(.045,7,6),[0xe07a5a,0xf0c060,0xc8a0e0][i/3%3|0],p[0],p[1]-.05,p[2])}
+  for(const[a,col]of[[.23,0x3f5a52],[-.23,0x3f5a52],[-1.56,0x8a4a2e],[2.2,0x8a4a2e]])side(a,(q)=>{const M=at(...pol(a,r-.2,0),a+PI);q.add(cyl(.02,.02,.9,7),0xb08d45,0,3.55,0,0,0,PI/2,1,1,1,M).add(bend(new T.PlaneGeometry(.78,1.75,16,20),v=>{v.z+=.03*sin(v.x*17+v.y*2);if(v.y<-.8)v.y+=.22*Math.abs(v.x)/.39}),(X,Y)=>Math.hypot(X,Y-.15)<.2&&Math.hypot(X,Y-.15)>.13||Math.abs(X)>.33?0xd0a850:col,0,2.65,.05,0,0,0,1,1,1,M)});
+  // a wheel of candles over the floor, and somewhere to hang a wet coat
+  k.add(new T.TorusGeometry(1.0,.055,8,40),shade(C.wood,1.6),-.2,3.35,1.5,PI/2);for(let i=0;i<3;i++)k.add(cyl(.03,.03,2,7),shade(C.wood,1.5),-.2,3.35,1.5,PI/2,0,i*PI/3);for(let i=0;i<8;i++){const a=i/8*2*PI;candle(k,g,-.2+sin(a),3.39,1.5+cos(a))}for(let i=0;i<4;i++){const a=i*PI/2+.4,p=[[sin(a),3.4,cos(a)],[0,H+1.2,0]].map(([x,y,z])=>new T.Vector3(x-.2,y,z+1.5));k.add(new T.TubeGeometry(new T.LineCurve3(...p),2,.012,5),0x2a2c33)}
+  side(.62,q=>{const M=at(...pol(.62,r-.22),.62+PI);q.add(box(1.3,.1,.07),shade(C.plank,1.3),0,1.75,0,0,0,0,1,1,1,M);[0x5a4a6a,0x7a5a3a].forEach((col,i)=>q.add(bend(lathe([[.05,0],[.17,-.12],[.2,-.6],[.24,-.95]],18,{folds:.12}),v=>{v.z*=.5}),col,-.35+i*.7,1.72,.13,0,.2*i,0,1,1,1,M))});
+  W2(k,c)}};
+ // casks and crates by the door
+ function W2(k){World.barrel(k,-1.75,0,6.6,.9);World.crate(k,-2.5,0,6.35,.55,.3,0x8aa85a);World.pot(k,1.7,0,6.75,1.3,0xe07a5a)}};
