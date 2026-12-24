@@ -10,7 +10,7 @@ let ground=()=>0;const place=(a,o=V())=>o.set(-a[0],a[1],a[2]);
 
 // ---- a pose, before the joints are worked out
 // hip: shift. hr, sp, hd: [pitch, turn, roll] of the hips, the back (on the hips) and the gaze.
-// f: feet, left then right, [right, up, forward, toe down, turned out]. arm: [forward, out, elbow, in], or a hand target {at, dir}
+// f: feet, left then right, [right, up, forward, toe down, turned out, which way the knee points if not with the foot, how far up it points]. arm: [forward, out, elbow, in], or a hand target {at, dir}
 const stance=()=>({hip:[0,-.012,0],hr:[0,0,0],sp:[0,0,0],hd:[0,0,0],f:[[-.1,0,.02,0,.16],[.11,0,-.03,0,.2]],arm:[[.05,.1,.24,.1],[.04,.1,.26,.1]],tool:null,cape:0});
 const blend=(a,b,k)=>{const l=(p,q)=>p.map((v,i)=>Array.isArray(v)?l(v,q[i]):mix(v,q[i],k));return{hip:l(a.hip,b.hip),hr:l(a.hr,b.hr),sp:l(a.sp,b.sp),hd:l(a.hd,b.hd),f:l(a.f,b.f),arm:l(a.arm,b.arm),tool:null,cape:mix(a.cape,b.cape,k)}};
 
@@ -28,7 +28,7 @@ function solve(m,P){const b=m.b,sp=m.spine;
  sp.quaternion.setFromEuler(e1.set(...P.sp,'YXZ'));cq.copy(bq).multiply(sp.quaternion);ci.copy(cq).invert();cp.set(0,WAIST,0).applyQuaternion(bq).add(b.position);
  want.setFromEuler(e1.set(...P.hd,'YXZ'));m.head.quaternion.copy(ease(q1.copy(ci).multiply(want),1.05));
  // legs
- const L=[[m.rL,m.sL,m.fL,1],[m.rR,m.sR,m.fR,-1]];for(let i=0;i<2;i++){const[l,k,f,x]=L[i],o=P.f[i],out=o[4]*x;S.set(x*.095,HIP,0);G.set(-o[0],o[1]+ANKLE,o[2]).sub(b.position).applyQuaternion(bi);pole.set(Math.sin(o[5]?o[5]*x:out*.8),0,Math.cos(o[5]?o[5]*x:out*.8)).applyQuaternion(bi);
+ const L=[[m.rL,m.sL,m.fL,1],[m.rR,m.sR,m.fR,-1]];for(let i=0;i<2;i++){const[l,k,f,x]=L[i],o=P.f[i],out=o[4]*x;S.set(x*.095,HIP,0);G.set(-o[0],o[1]+ANKLE,o[2]).sub(b.position).applyQuaternion(bi);pole.set(Math.sin(o[5]?o[5]*x:out*.8),o[6]||0,Math.cos(o[5]?o[5]*x:out*.8)).applyQuaternion(bi);
   limb(l,k,S,G,THIGH,SHIN,pole,1);if(m.robe){l.quaternion.slerp(I,.42);k.quaternion.slerp(I,.42)}q1.copy(bq).multiply(l.quaternion).multiply(k.quaternion).invert();q2.setFromEuler(e1.set(o[3],out,0,'YXZ'));f.quaternion.copy(ease(q1.multiply(q2),.95))}
  // arms: 0 is the left, 1 the right, which holds the tool
  for(let i=1;i>=0;i--){const a=P.arm[i],x=i?-1:1,up=i?m.aR:m.aL,lo=i?m.eR:m.eL,w=i?m.wR:m.wL;let dir=null,edge=null;
