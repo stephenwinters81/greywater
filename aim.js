@@ -18,16 +18,18 @@ return{isBeast,along,sight}})();
 
 const Aim=(W,h)=>{ // h: cam, canvas, el, keys, hero(), marks(), skill(), pace(), yaw(), face(yaw), live(), armed(), pull(), release(), drop()
 const T=THREE,PI=Math.PI,{clamp,ground,free}=W,V=()=>new T.Vector3(),eye=new T.PerspectiveCamera(36,1,.15,760),dir=V(),o=V(),pt=V(),fwd=V(),q0=new T.Quaternion(),c0=V(),near=(a,b)=>Math.atan2(Math.sin(a-b),Math.cos(a-b));
-const DRAW=.95,SPEED=44,DROP=6,FOV=36,BACK=2.5,SIDE=.62;
+const DRAW=.95,SPEED=44,DROP=6;let FOV=36,BACK=2.5,SIDE=.62;
+// through your own eyes there is no shoulder to look over
+const place=()=>{const f=!!h.first();FOV=f?48:36;BACK=f?0:2.5;SIDE=f?0:.62};
 // Y, E: which way the view points and how far up. mx, my: the sight on the screen, -1 to 1. k: how far the view has come in to the shoulder
 let Y=0,E=0,mx=0,my=0,k=0,linger=0,clock=0,t1=null,was=null,low=0;const mouse={x:0,y:0,on:false};let finger=null,touch=false;
-addEventListener('pointermove',e=>{if(finger!==null&&e.pointerId!==finger)return;if(h.live()){const g=e.pointerType==='touch'?3.4:2;mx=clamp(mx+(e.clientX-mouse.x)/innerWidth*g,-1,1);my=clamp(my-(e.clientY-mouse.y)/innerHeight*g,-1,1)}mouse.x=e.clientX;mouse.y=e.clientY;mouse.on=e.target===h.canvas});
+addEventListener('pointermove',e=>{if(finger!==null&&e.pointerId!==finger)return;if(h.live()&&h.first()&&h.first().locked){if(Math.abs(e.movementX)>250||Math.abs(e.movementY)>250)return;Y-=e.movementX*.0016;E=clamp(E-e.movementY*.0015,-.6,.7);return}if(h.live()){const g=e.pointerType==='touch'?3.4:2;mx=clamp(mx+(e.clientX-mouse.x)/innerWidth*g,-1,1);my=clamp(my-(e.clientY-mouse.y)/innerHeight*g,-1,1)}mouse.x=e.clientX;mouse.y=e.clientY;mouse.on=e.target===h.canvas});
 addEventListener('pointerdown',e=>{touch=e.pointerType==='touch';if(finger!==null)return;mouse.x=e.clientX;mouse.y=e.clientY;mouse.on=e.target===h.canvas},true);
 // on a touch screen: hold this button, slide the finger to aim, and lift it to shoot
 const pad=document.createElement('button');pad.id='drawbow';pad.hidden=true;pad.textContent='Hold to draw';document.body.append(pad);pad.addEventListener('pointerdown',e=>{e.preventDefault();finger=e.pointerId;pad.setPointerCapture(finger);h.pull()});pad.addEventListener('contextmenu',e=>e.preventDefault());
 for(const n of['pointerup','pointercancel'])pad.addEventListener(n,e=>{if(e.pointerId!==finger)return;finger=null;n==='pointerup'?h.release():h.drop()});
 // the view while aiming: close behind the right shoulder, looking along Y and E
-function stand(){const p=h.hero(),y=ground(p.x,p.z)+1.72-.3*low,c=Math.cos(E);fwd.set(-Math.sin(Y)*c,Math.sin(E),-Math.cos(Y)*c);eye.position.set(p.x+Math.cos(Y)*SIDE,y,p.z-Math.sin(Y)*SIDE).addScaledVector(fwd,-BACK);eye.position.y=Math.max(eye.position.y,ground(eye.position.x,eye.position.z)+.35);eye.aspect=innerWidth/innerHeight;eye.updateProjectionMatrix();eye.lookAt(pt.copy(eye.position).add(fwd));eye.updateMatrixWorld()}
+function stand(){const p=h.hero(),f=h.first(),y=f?f.eye.y:ground(p.x,p.z)+1.72-.3*low,c=Math.cos(E);fwd.set(-Math.sin(Y)*c,Math.sin(E),-Math.cos(Y)*c);eye.position.set((f?f.eye.x:p.x)+Math.cos(Y)*SIDE,y,(f?f.eye.z:p.z)-Math.sin(Y)*SIDE).addScaledVector(fwd,-BACK);eye.position.y=Math.max(eye.position.y,ground(eye.position.x,eye.position.z)+.35);eye.aspect=innerWidth/innerHeight;eye.updateProjectionMatrix();eye.lookAt(pt.copy(eye.position).add(fwd));eye.updateMatrixWorld()}
 const through=(c,x,y,out)=>out.set(x,y,.5).unproject(c).sub(c.position).normalize();
 // the first thing along a line of sight, from past the hero's shoulder outwards
 function first(from,d,start,extra){let far=75,hit=null;for(let t=start;t<75;t+=.3){const x=from.x+d.x*t,y=from.y+d.y*t,z=from.z+d.z*t,g=ground(x,z);if(y<g){far=t;break}if(y<g+3&&!free(x,z)&&!W.jumpable(x,z)){far=t;break}}
@@ -38,7 +40,7 @@ function first(from,d,start,extra){let far=75,hit=null;for(let t=start;t<75;t+=.
 // turn the view until the sight at mx, my lies on a place in the world
 function settle(p){for(let i=0;i<7;i++){stand();through(eye,mx,my,dir);o.set(p.x,p.y,p.z).sub(eye.position).normalize();Y+=near(Math.atan2(o.x,o.z),Math.atan2(dir.x,dir.z));E=clamp(E+Math.asin(clamp(o.y,-1,1))-Math.asin(clamp(dir.y,-1,1)),-.6,.7)}stand()}
 // drawing starts: whatever the mouse is on stays under the sight as the view comes in
-function begin(a){a.t=0;t1=null;const ready=k>.6&&linger>0;linger=0;low=h.hero().low?1:0;h.canvas.style.cursor='none';if(ready)return hold(a,0);const p=h.hero(),f=h.yaw()+PI;Y=h.yaw();E=0;let to=null;const x=mouse.x/innerWidth*2-1,y=1-mouse.y/innerHeight*2;
+function begin(a){place();a.t=0;t1=null;const ready=k>.6&&linger>0;linger=0;low=h.hero().low?1:0;h.canvas.style.cursor='none';if(ready)return hold(a,0);const p=h.hero(),f=h.yaw()+PI;Y=h.yaw();E=h.first()?clamp(h.first().tilt,-.6,.7):0;let to=null;if(h.first()&&(h.first().locked||!mouse.on)){mx=my=0;stand();return hold(a,0)}const x=mouse.x/innerWidth*2-1,y=1-mouse.y/innerHeight*2;
  if(mouse.on&&Math.abs(x)<.8&&Math.abs(y)<.8){h.cam.updateMatrixWorld();through(h.cam,x,y,dir);const s=first(o.copy(h.cam.position),dir.clone(),1,.012),d=Math.hypot(s.x-p.x,s.z-p.z);if(d>5&&Math.abs(near(Math.atan2(s.x-p.x,s.z-p.z),f))<1.1){to=s;mx=clamp(x,-.5,.5);my=clamp(y,-.5,.5)}}
  if(!to){mx=my=0;const X=p.x+Math.sin(f)*20,Z=p.z+Math.cos(f)*20;to={x:X,y:Math.max(ground(X,Z)+.9,ground(p.x,p.z)-4),z:Z}}settle(to);hold(a,0)}
 // how far the sight wanders, in radians, and how far astray an arrow may go on top of that
@@ -48,15 +50,15 @@ const stray=a=>{const u=Math.min(1,a.t/DRAW);return .045*(1-u)+.008*Math.min(1,h
 function hold(a,dt){clock+=dt;const K=h.keys;low+=((h.hero().low?1:0)-low)*(1-Math.exp(-dt*7));
  // the arrow keys move the view a little at a time; the mouse near an edge of the screen turns it
  Y+=((K.has('ArrowLeft')||K.has('KeyQ')?1:0)-(K.has('ArrowRight')?1:0))*dt*.55;E+=((K.has('ArrowUp')?1:0)-(K.has('ArrowDown')?1:0))*dt*.35;
- const push=(v,m)=>Math.sign(v)*clamp((Math.abs(v)-m)/(1-m),0,1),pin=(v,n)=>v<n*.012?-1:v>n*.988?1:0;let px=push(mx,.6),py=push(my,.62);if(mouse.on){px=px||pin(mouse.x,innerWidth)*.8;py=py||-pin(mouse.y,innerHeight)*.8}Y-=px*1.5*dt;E=clamp(E+py*.8*dt,-.6,.7);
+ const push=(v,m)=>Math.sign(v)*clamp((Math.abs(v)-m)/(1-m),0,1),pin=(v,n)=>v<n*.012?-1:v>n*.988?1:0;let px=push(mx,.6),py=push(my,.62);if(mouse.on&&!(h.first()&&h.first().locked)){px=px||pin(mouse.x,innerWidth)*.8;py=py||-pin(mouse.y,innerHeight)*.8}Y-=px*1.5*dt;E=clamp(E+py*.8*dt,-.6,.7);
  stand();const w=sway(a),c=clock;through(eye,mx,my,dir);const yaw=Math.atan2(dir.x,dir.z)+w*(.7*Math.sin(c*1.9)+.45*Math.sin(c*3.7+1)),el=Math.asin(clamp(dir.y,-1,1))+w*(.7*Math.sin(c*2.3+2)+.4*Math.sin(c*4.3));dir.set(Math.sin(yaw)*Math.cos(el),Math.sin(el),Math.cos(yaw)*Math.cos(el));
  const s=first(o.copy(eye.position),dir,BACK+.6,0),p=h.hero();a.at=s;a.e=s.e;a.part=s.part;const dx=s.x-p.x,dz=s.z-p.z,d=Math.hypot(dx,dz);if(d>.8)a.a=Math.atan2(dx,dz);const y=ground(p.x,p.z)+(p.low?1.16:1.42);a.from={x:p.x+Math.sin(a.a)*.55,y,z:p.z+Math.cos(a.a)*.55};
  // held up just enough for the drop of a full draw, so a full draw lands on the sight and a hasty one falls short
  const l=Math.max(.5,Math.hypot(s.x-a.from.x,s.z-a.from.z));let up=Math.atan2(s.y-y,l);for(let i=0;i<3;i++){const t=l/(SPEED*Math.cos(up));up=Math.atan2(s.y-y+.5*DROP*t*t,l)}a.el=clamp(up,-.9,.9)}
 function done(shot){h.canvas.style.cursor='default';linger=shot?.95:0}
 // after the usual view is worked out: bring it in to the shoulder, or let it back out. The view stays a moment to watch the arrow
-function camera(dt,a){const cam=h.cam,base=innerWidth<innerHeight?62:50;if(was&&!a&&!linger)done(false);was=a;if(!a&&linger>0)linger=h.pace()>2.2?0:Math.max(0,linger-dt);const on=a||linger>0;k=on?Math.min(1,k+dt/.3):Math.max(0,k-dt/.4);if(!k){if(cam.fov!==base){cam.fov=base;cam.updateProjectionMatrix()}return}
- if(k===1&&on)h.face(Y);if(on)stand();const s=k*k*(3-2*k);c0.copy(cam.position);q0.copy(cam.quaternion);cam.position.lerpVectors(c0,eye.position,s);cam.quaternion.slerpQuaternions(q0,eye.quaternion,s);cam.fov=base+(FOV-base)*s;cam.updateProjectionMatrix()}
+function camera(dt,a){const cam=h.cam,base=h.fov();if(was&&!a&&!linger)done(false);was=a;if(!a&&linger>0)linger=h.pace()>2.2?0:Math.max(0,linger-dt);const on=a||linger>0;k=on?Math.min(1,k+dt/.3):Math.max(0,k-dt/.4);if(!k){if(cam.fov!==base){cam.fov=base;cam.updateProjectionMatrix()}return}
+ if(k===1&&on)h.face(Y,E);if(on)stand();const s=k*k*(3-2*k);c0.copy(cam.position);q0.copy(cam.quaternion);cam.position.lerpVectors(c0,eye.position,s);cam.quaternion.slerpQuaternions(q0,eye.quaternion,s);cam.fov=base+(FOV-base)*s;cam.updateProjectionMatrix()}
 // the sight itself: a ring that closes as the bow is drawn, and a dot where the arrow will go
 function paint(a){const show=touch&&h.armed();if(pad.hidden===show)pad.hidden=!show;const b=h.el;b.hidden=!a||!a.at;if(b.hidden)return;pt.set(a.at.x,a.at.y,a.at.z).project(h.cam);b.style.left=(pt.x+1)/2*innerWidth+'px';b.style.top=(1-pt.y)/2*innerHeight+'px';const u=Math.min(1,a.t/DRAW),r=(sway(a)*1.1+stray(a))/(FOV*PI/360)*innerHeight/2;b.querySelector('.o').setAttribute('r',clamp(r,9,48).toFixed(1));b.classList.toggle('full',u>=1&&a.t<4.5);b.classList.toggle('on',!!a.e);b.classList.toggle('head',a.part==='head');
  const p=h.hero(),t=a.e?`${a.e.name}, ${Math.round(Math.hypot(a.e.x-p.x,a.e.z-p.z))} m`:'';if(t1!==t)b.lastChild.textContent=t1=t}

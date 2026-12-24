@@ -75,7 +75,7 @@ function build(){made=true;const k=new Kit(true),st=new Kit(true),g=new Kit(),w=
  lamp=new T.PointLight(0xffb868,.75,7.5,1.4);lamp.position.set(X+2.3,1.45,Z-.5);day=new T.DirectionalLight(0xbfd0ff,.3);day.position.set(X-6,5,Z+2);day.target.position.set(X,0,Z);hemi=new T.HemisphereLight(0xb08a78,0x4a3038,.62);scene.add(lamp,day,day.target,hemi);
  const up=new T.PointLight(0xff8a40,.55,6,1.6);up.position.set(X,2.5,Z-1.6);scene.add(up);W.fires.push({x:X,z:Z-3.4})}
 
-function look(cam){if(!on)return;const x=cam.x-X,z=cam.z-Z,q=Math.hypot(x,z),a=Math.atan2(x,z);for(const[b,m]of screens)m.visible=q<r*.8||Math.abs(Math.atan2(Math.sin(a-b),Math.cos(a-b)))>.75}
+function look(cam,all){if(!on)return;const x=cam.x-X,z=cam.z-Z,q=Math.hypot(x,z),a=Math.atan2(x,z);for(const[b,m]of screens)m.visible=all||q<r*.8||Math.abs(Math.atan2(Math.sin(a-b),Math.cos(a-b)))>.75}
 let t=0;function update(dt,light){if(!on)return;t+=dt;Fire.tick(t,null,null,true);
  const f=Fire.flicker(t);fire.intensity=2.3*f;fire.position.x=X+.03*Math.sin(t*6);lamp.intensity=.75*(1+.04*Math.sin(t*13));day.intensity=.12+.5*light;hemi.intensity=.5+.32*light;
  panes.material.color.set(0x1c2550).lerp(new T.Color(0xf4d9c0),light);lid.rotation.x+=((open?-1.25:0)-lid.rotation.x)*Math.min(1,dt*7)}

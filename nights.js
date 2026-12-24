@@ -73,6 +73,6 @@ const first=homes.map(q=>[q,[...q.who]]);function reset(){homes.length=0;byId.cl
 function remove(q){const i=homes.indexOf(q);if(i>=0)homes.splice(i,1);for(const id of q.who)byId.delete(id)}
 const asleep=f=>!!(f&&f.bed&&f.bed.st==='in');
 const verb=e=>({homein:'Go into',homeout:'Go out to'})[e.kind];
-return{reset,remove,BAR,homes,add,move,label,visit,post,settle,enter,leave,update,due:f=>!!home(f)&&!bound(f)&&due(f),asleep,verb,person,homeOf:id=>byId.get(id),near:()=>inside?[]:homes.filter(q=>!q.inn).map(q=>q.door).filter(d=>near(d,14)),get list(){return[doorOut,hearth]},get on(){return inside},look:c=>{if(inside)room.look(c)},
+return{reset,remove,BAR,homes,add,move,label,visit,post,settle,enter,leave,update,due:f=>!!home(f)&&!bound(f)&&due(f),asleep,verb,person,homeOf:id=>byId.get(id),near:()=>inside?[]:homes.filter(q=>!q.inn).map(q=>q.door).filter(d=>near(d,14)),get list(){return[doorOut,hearth]},get on(){return inside},look:(c,all)=>{if(inside)room.look(c,all)},
  // as far as the rest of the country is concerned, somebody asleep is at their own front door
  seen:e=>asleep(e)&&!inside?{kind:'job',name:e.name,x:home(e).door.x,z:home(e).door.z,h:1.4}:e}};

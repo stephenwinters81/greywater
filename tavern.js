@@ -255,7 +255,7 @@ function update(dt,light){t+=dt;tend(dt);keeper(dt);if(!on)return;since+=dt;Fire
  if(self){const s=self;if(s.mug>0)s.mug-=dt;if(s.run){s.go=Math.min(1,s.go+dt/s.run);if(s.go>=1){s.go=-1;s.run=0}}if(s.run2){s.og=Math.min(1,s.og+dt/s.run2);if(s.og>=1){s.og=-1;s.run2=0}}s.cheer=s.cheers?pulse(0,.35,1.5,2.3,t-s.cheerT):0}
  panes.forEach(p=>p.material.color.set(0x1c2550).lerp(new T.Color(0xf4d9c0),light));if(on==='tap'){play(dt);sounds(dt);const f=Fire.flicker(t);fire.intensity=2.2*f;fire.position.x=X+(o.pit?o.pit[0]:0)+.03*sin(t*6);lamps.forEach((l,i)=>l.intensity=l.userData.i*(1+.04*sin(t*(11+i)+i)));hemi.intensity=.46+.26*light}
  else{lid.rotation.x+=((lifted?-1.2:0)-lid.rotation.x)*Math.min(1,dt*7);lamp2.intensity=1*(1+.03*sin(t*11));day2.intensity=.08+.5*light;hemi2.intensity=.46+.36*light}}
-function look(cam){if(!on)return;const tap=on==='tap',x=cam.x-(tap?X:X2),z=cam.z-Z,q=Math.hypot(x,z),a=Math.atan2(x,z);for(const[b,m]of tap?screens:screens2)m.visible=q<(tap?r:r2)*.8||Math.abs(wrap(a-b))>.8;
+function look(cam,all){if(!on)return;const tap=on==='tap',x=cam.x-(tap?X:X2),z=cam.z-Z,q=Math.hypot(x,z),a=Math.atan2(x,z);for(const[b,m]of tap?screens:screens2)m.visible=all||q<(tap?r:r2)*.8||Math.abs(wrap(a-b))>.8;
  // nor does a lantern hang in front of your eyes
  if(tap)for(const o of hung){const v=Math.hypot(o.x-cam.x,o.z-cam.z)>1.5||cam.y<o.y-.5;o.l.forEach(m=>m.visible=v)}}
 front.of=me;if(o.DOOR)Object.defineProperties(front,{x:{get:()=>DOOR.x-sin(DOOR.face)*.55},z:{get:()=>DOOR.z-cos(DOOR.face)*.55}});
@@ -264,6 +264,6 @@ return Object.defineProperties(me,Object.getOwnPropertyDescriptors({visit,update
  seen:e=>e&&e.x>900&&!on&&(e.guest&&e.guest.of===me||e.inn&&!o.town)?{kind:'job',name:e.name,x:DOOR.x,z:DOOR.z,h:1.4}:e,get now(){return t}}))};
 // several taverns as one, for the rest of the game: whichever you are in, or the one a door belongs to
 Tavern.many=(...l)=>{const at=()=>l.find(i=>i.on)||l[0],of=e=>l.find(i=>i.on)||e.of||l[0];return Object.defineProperties({},Object.getOwnPropertyDescriptors({
- visit:(...a)=>l.some(i=>i.visit(...a)),update(...a){for(const i of l)i.update(...a)},look:c=>at().look(c),enter:(hero,to,from,w)=>(w||at()).enter(hero,to,from),leave:m=>at().leave(m),rise:()=>at().rise(),shut(){for(const i of l)i.shut()},
+ visit:(...a)=>l.some(i=>i.visit(...a)),update(...a){for(const i of l)i.update(...a)},look:(c,all)=>at().look(c,all),enter:(hero,to,from,w)=>(w||at()).enter(hero,to,from),leave:m=>at().leave(m),rise:()=>at().rise(),shut(){for(const i of l)i.shut()},
  verb:l[0].verb,use:e=>of(e).use(e),settle(){for(const i of l)i.settle()},empty(){for(const i of l)i.empty()},drink:()=>at().drink(),build:()=>l[0].build(),seen:e=>l.reduce((e,i)=>i.seen(e),e),want:()=>at().want(),get X(){return at().X},get Z(){return at().Z},free:(x,z)=>at().free(x,z),get seats(){return at().seats},
  get fronts(){return l.map(i=>i.front)},get front(){return l[0].front},get bed(){return at().bed},get DOOR(){return at().DOOR},get inside(){return at().inside},get list(){return at().list},get on(){return at().on},set open(v){for(const i of l)i.open=v},get self(){return at().self},get dice(){return at().dice}}))};

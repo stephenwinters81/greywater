@@ -186,6 +186,18 @@ function settle(P,l,run){const d=Math.sin(Math.pow(l,.7)*PI)*mix(1,.45,run);P.hi
 function astride(P,a,o){const g=a.pace||0,t=a.pitch||0,b=a.air?.05:0;o.sy=o.sy===undefined||Math.abs(a.y-o.sy)>1?a.y:mix(o.sy,a.y,1-Math.exp(-a.dt*7));o.st=mix(o.st||0,t,1-Math.exp(-a.dt*9));const give=clamp(a.y-o.sy,-.04,.09)*g,push=clamp((o.st-t)*1.1,-.08,.08)*g;P.hip=[0,.035*g+b-give*.75,-.01*g+push*.5];P.hr=[.05+.36*g+t*.5+give*1.2,0,0];P.f=[[-.355,.135-.02*g,.1-.12*g,-.12,.22,.85],[.355,.135-.02*g,.1-.12*g,-.12,.22,.85]];for(const f of P.f)f[2]-=.7*Math.sin(t);P.cape=.07+.62*g+.05*g*Math.sin(o.t*9)-give*2;
  if(!a.act){P.sp=[.04+.38*g-t*.6+give*1.5,.03*Math.sin(o.t*.6)*(1-g),0];P.hd=[.05*g,.1*Math.sin(o.t*.4)*(1-g),0];P.arm=[{at:[-.07,1.0+.05*g-give,.33+.14*g+push],wide:.35+.35*g},{at:[.07,1.0+.05*g-give,.33+.14*g+push],wide:.35+.35*g}];P.tool=null}}
 
+// seen through your own eyes: what you carry is held up where you can see it, and rides a little with each step
+// a cut from right to left, and one back again: [when, hand, blade, edge]. The blow lands at .63
+const CUT=[[[0,[.25,1.36,.47],[-.2,.8,.56],[-.35,-.4,.8]],[.3,[.3,1.5,.42],[.35,.86,.35],[-.6,.3,-.7]],[.5,[.24,1.52,.46],[.1,.72,.7],[-.9,-.3,.1]],[.63,[.04,1.42,.52],[-.35,.22,.9],[-.9,-.4,-.2]],[.78,[-.12,1.42,.47],[-.88,-.02,.46],[-.5,-.4,-.8]],[1,[.15,1.38,.47],[-.42,.7,.58],[-.35,-.4,.8]]],
+ [[0,[.25,1.36,.47],[-.2,.8,.56],[-.35,-.4,.8]],[.3,[-.12,1.48,.44],[-.75,.62,.2],[.6,.3,-.7]],[.5,[.02,1.5,.48],[-.35,.6,.72],[.9,-.3,.1]],[.63,[.16,1.42,.52],[.2,.25,.94],[.9,-.4,0]],[.8,[.3,1.42,.45],[.84,.05,.5],[.5,-.4,-.8]],[1,[.25,1.37,.47],[.1,.8,.56],[-.35,-.4,.8]]]];
+// seen through your own eyes: what you carry is held up where you can see it, and rides a little with each step. own: 2 indoors, where a sword is kept low
+function inView(m,P,a,o){if(a.ride===2)return;const n=m.tool&&m.tool.userData.name;
+ if((a.act==='slash'||a.act==='foe')&&P.arm[1].at){const t=a.t||0,c=a.act==='slash'?(a.n?.8+.29*t:.33+.27*t):((t/1.25+(a.n||0))/2%1+1)%1,back=c>.7||c<.09,u=back?((c<.09?c+1:c)-.8)/.29:(c-.33)/.27,K=CUT[back?1:0],q=clamp(u,0,1);let i=0;while(i<K.length-2&&K[i+1][0]<q)i++;const k=smooth(K[i][0],K[i+1][0],q),g=j=>K[i][j].map((v,r)=>mix(v,K[i+1][j][r],k));
+  const d=g(2);P.arm[1]={at:g(1),dir:d,wide:.75};P.tool={a:d,e:g(3)};P.sp=[.06,P.sp[1]*.25,0];P.hr[1]*=.3;P.hip=[0,-.03,0];if(a.two){const l=Math.hypot(...d);P.arm[0]={at:P.arm[1].at.map((v,r)=>v-d[r]/l*.17),dir:d,wide:.5}}return}
+ if(a.act)return;const run=smooth(2.1,6,o.v),go=smooth(.2,1,o.v),c=Math.cos(TAU*o.ph)*go,b=Math.abs(c)*.02;
+ if(m.tool&&a.own!==2&&!hangs(m)&&!long(m)&&!['mug','tray','timber','staff'].includes(n)){const d=n==='blade'?[-.2,.8-.12*run,.56+.12*run]:[-.16,.8,.55];P.arm[1]={at:[.25+.02*c,1.36+b-.04*run,.47+.02*c],dir:d,wide:.7};P.tool={a:d,e:n==='blade'?[-.35,-.4,.8]:[-.2,-.5,.85]}}
+ if(m.off.children.length&&m.off.children[0].userData.shield)P.arm[0]=[.72+.05*c,.2,1.25,.5]}
+
 // ---- every frame. a: {x, z, y, face, dt, act, t, look, near, turn, …whatever the work needs}
 const nodes=m=>m.nodes||=[m.b,m.spine,m.head,m.aL,m.eL,m.wL,m.aR,m.eR,m.wR,m.rL,m.sL,m.fL,m.rR,m.sR,m.fR];
 function move(m,a){const o=m.mo||={ph:Math.random(),v:0,t:Math.random()*60,seed:Math.random()*6,x:a.x,z:a.z,key:'',k:1,cape:0,cv:0,w:0,snap:null,pace:1},dt=Math.max(a.dt,1e-4),R=m.root,s=R.scale.x;
@@ -200,6 +212,7 @@ function move(m,a){const o=m.mo||={ph:Math.random(),v:0,t:Math.random()*60,seed:
  if(a.near&&!a.air&&a.y===undefined){const c=Math.cos(R.rotation.y),n=Math.sin(R.rotation.y);let low=0;for(const f of P.f){const x=-f[0]*s,z=f[2]*s,g=clamp((ground(a.x+x*c+z*n,a.z-x*n+z*c)-R.position.y)/s,-.22,.22);f[1]+=g;low=Math.min(low,g)}P.hip[1]+=low*.8}
  // keeping low: knees bent, back over, head up
  {const k=o.low=(o.low||0)+((a.crouch?1:0)-(o.low||0))*(1-Math.exp(-dt*7));if(k>.01){P.hip[1]-=.25*k;P.hip[2]-=.05*k;P.hr[0]+=.22*k;P.sp[0]+=(a.act==='bow'?.06:.34)*k;if(a.act==='bow')for(const q of P.arm)if(q.at)q.at[1]-=.24*k;P.hd[0]=mix(P.hd[0],.03,k)}}
+ if(a.own)inView(m,P,a,o);
  solve(m,P);
  // a change of mind is eased into, never snapped
  const key=(a.air?'air':a.act||'')+(m.tool?m.tool.uuid:'')+(m.off.children.length);if(key!==o.key){if(o.key&&o.last){o.snap=o.last.map(q=>[q[0].clone(),q[1].clone()]);o.k=0}o.key=key}const N=nodes(m);
