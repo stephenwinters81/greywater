@@ -270,9 +270,9 @@ function shoot(e,from){const m=shaft(),d=Math.sqrt(R())*.5,a=R()*6.3,u=sin(a)*d,
 function fly(dt){for(let i=flying.length;i--;){const f=flying[i];f.t+=dt/f.n;if(f.t<1){f.m.position.lerpVectors(f.from,f.to,f.t);f.m.position.y+=.12*sin(PI*f.t);continue}flying.splice(i,1);scene.remove(f.m);L.shot&&L.shot('thunk',f.to.x,f.to.z);if(f.e.m.parent)stick(f.e,f.u,f.v,f.m)}}
 
 // ---- the three turns. Two guards take each: day, evening and night. Every third day they all move round. Hild and Ivo keep hours of their own
-const TURN={merrin:0,wystan:0,joss:1,dunstan:1,freya:2,ada:2,signy:0,lorcan:0,tor:1,piers:1,runa:2,osgar:2},LEAD={hild:1,ivo:1};
+const TURN={merrin:0,wystan:0,joss:1,dunstan:1,freya:2,ada:2,signy:0,lorcan:0,tor:1,piers:1,runa:2,osgar:2,jamal:0,sabra:0,amina:1,halim:2},LEAD={hild:1,ivo:1,rashid:1};
 // [on duty from, to, asleep from, to, in the yard from, to]
-const HOURS=[[6,14,21.5,5,15,17.5],[14,22,23,8,9.5,12],[22,6,7,14,16,18.5]],LEADS=[19,3,4,11,14.5,17],KEEP=[0,0,22,5.5,9.5,11.5],RECRUIT=[[6,12,21.5,5.5,15,17.5],[16,21,22,7,9.5,12]];
+const HOURS=[[6,14,21.5,5,15,17.5],[14,22,23,8,9.5,12],[22,6,7,14,16,18.5]],LEADS=[19,3,4,11,14.5,17],KEEP=[0,0,22,5.5,9.5,11.5],RECRUIT=[[6,18,21.5,5.5,18.5,20],[18,6,7,14,15,17.5]];// two of them, so one has the day and the other the night
 const BILLET=[{x:-7.5,z:15.95,face:.55,name:'the inn'},{x:39.4,z:419.6,face:-.6,name:'the inn'},,{x:360.6,z:271.4,face:-.55,name:'the tea house'}];// where they sleep until there is a barracks
 let days=0,was=-1;const between=(q,a,b)=>a===b?false:a<b?q>=a&&q<b:q>=a||q<b;
 const group=(f,q)=>{const d=Math.floor((q<6?days-1:days)/3);return((TURN[f.id]-d)%3+3)%3},hoursOf=f=>f.keep?f.watch?RECRUIT[f.id==='wat'?0:1]:KEEP:LEAD[f.id]?LEADS:f.id in TURN?HOURS[group(f,L.hour())]:null;
@@ -293,17 +293,33 @@ function goIn(f,o){f.rs='in';f.site=o||null;f.path=[];unbed(f);f.seat=null;f.sat
 function goOut(f){const o=f.site,d=o?o.door:BILLET[f.town||0];unbed(f);wear(f,false);f.m.root.rotation.set(0,d.face,0);f.m.mo=null;scene.add(f.m.root);f.x=d.x+(R()-.5)*.3;f.z=d.z+(R()-.5)*.3;f.face=d.face;f.rs='';f.hidden=false;f.bunk=false;f.seat=null;f.sat=false;f.path=[];f.site=null;hold(f,f.held);guard(f,1)}
 function leaveYard(f){f.bow&&f.bow.hide();f.slot=null;f.rs='';hold(f,f.held);guard(f,1)}
 const back=f=>{const j=f.jobs[f.ji]||f.jobs[0];f.path=L.find(j[0],j[1],.05,f.x,f.z)};
+// ---- on patrol. Whoever is on duty walks the round of their town, all day and all night, with a short stop to look about at each place
+const CIRCUIT={0:[[.9,2.1],[1.4,8.6],[12.6,18.6],[19.6,21.4],[30,25],[15.4,20.2],[8.6,20.6],[3.2,22.8],[-.7,28.2],[-1.6,31.6],[-10.5,27.5],[-14.4,26],[-18.5,16.6],[-28,14.4],[-15.5,16.2],[-9,18.6],[-2.2,18],[-3.4,9.6]],
+ 1:[[23.2,415],[31.2,420.8],[37.8,426.4],[44,426.6],[48.8,428.8],[36.4,436],[34.6,448.3],[28,443],[30.6,434.6],[29.4,428.4],[24,424.4]],
+ 3:[[320.6,289.2],[333,291],[345.6,289],[347.6,277.6],[353.6,288],[362.6,295],[369.4,290.8],[366.8,300.8],[353.4,311.4],[343.6,323.4],[334.4,308],[338.6,299]]};
+const facing=l=>{const n=l.length,cx=l.reduce((a,p)=>a+p[0],0)/n,cz=l.reduce((a,p)=>a+p[1],0)/n;return l.map(([x,z])=>[x,z,Math.atan2(x-cx,z-cz),'stand'])};
+for(const t in CIRCUIT)CIRCUIT[t]=facing(CIRCUIT[t]);
+// the barracks you built yourself: round your town if it is near, and round the barracks if it is not. Looked over again now and then, as buildings go up
+const rounds=new Map();function yourRound(o){const q=rounds.get(o);if(q&&t-q.t<60&&t>=q.t)return q.l;const e=L.yours&&L.yours(),c=e&&dist(e,o)<90?e:o,from=o.door,l=[];
+ for(let i=0;i<8;i++){const a=i*PI/4;for(let r=c===e?20:15;r>8;r-=1.5){const x=c.x+sin(a)*r,z=c.z+cos(a)*r;if(!W.free(x,z))continue;const w=L.find(x,z,.1,from.x,from.z),k=w[w.length-1];if(k&&Math.hypot(k.x-x,k.z-z)<1){l.push([x,z]);break}}}
+ const out=l.length>2?facing(l):null;rounds.set(o,{t,l:out});return out}
+const walking=f=>mine().filter(g=>g!==f&&g.jobs===f.jobs&&!g.hidden&&!g.rs&&!g.busy&&!g.lead&&!(g.down>0));
+// the next place on the round. If another guard is there, or on the way there, go on to the one after, or turn back
+function onward(f){const l=f.jobs,n=l.length,w=walking(f),clear=i=>!w.some(g=>g.ji===i||Math.hypot(g.x-l[i][0],g.z-l[i][1])<5),at=k=>((f.ji+k*f.way1)%n+n)%n;if(clear(at(1)))return at(1);if(clear(at(-1))){f.way1*=-1;return at(1)}return clear(at(2))?at(2):at(1)}
+// coming on duty: start where the others are not
+function begin(f){const l=f.jobs,w=walking(f);if(!w.length)return l.reduce((m,p,i)=>Math.hypot(p[0]-f.x,p[1]-f.z)<Math.hypot(l[m][0]-f.x,l[m][1]-f.z)?i:m,0);const room=p=>Math.min(...w.map(g=>Math.hypot(l[g.ji][0]-p[0],l[g.ji][1]-p[1])));return l.reduce((m,p,i)=>room(p)>room(l[m])?i:m,0)}
+function patrol(f,o){const l=f.keep?yourRound(o):CIRCUIT[f.town||0];if(!l)return false;if(f.jobs!==l){f.jobs=l;f.way1=f.m&&mine().indexOf(f)%2?-1:1;f.beat=()=>onward(f);f.ji=begin(f);if(!f.rs&&!f.busy&&!f.lead)back(f)}return true}
 // called for each person in turn, by life.js. True: this one is being looked after here
 function visit(f,dt,talk){if(!f.keep&&!f.watch)return false;const o=siteOf(f),p=L.hero(),playing=p.playing;f.suit||=f.m;
  if(f.keep&&!o){f.hidden=true;f.m.root.visible=false;if(f.rs){unbed(f);f.rs=''}return true}
  // somebody has raised the alarm, or wants them on the march: up, and out of the door
  const post=o||TOWN[f.town||0];if(f.busy||f.lead||f.leave||alarm(post,f)&&f.watch){if(f.rs==='in'){goOut(f);if(!f.lead&&!f.leave)back(f)}else if(f.rs)leaveYard(f);if(f.busy||f.lead||f.leave)return false}
- let want=alarm(post,f)&&f.watch?'duty':plan(f);if(!o&&want!=='sleep')want='duty';if(f.keep){f.hidden=f.rs==='in'&&on!==o;if(f.watch&&want==='duty')want='post';else if(want==='duty')want='hall'}
+ let want=alarm(post,f)&&f.watch?'duty':plan(f);if(!o&&want!=='sleep')want='duty';if(f.keep){f.hidden=f.rs==='in'&&on!==o;if(f.watch&&want==='duty')want=patrol(f,o)?'duty':'post';else if(want==='duty')want='hall'}else if(want==='duty')patrol(f,o);
  // a barracks has gone up, or come down, while they slept somewhere else
  if(f.rs==='in'&&f.site!==(o||null)){if(o)goIn(f,o);else goOut(f)}
  const far=dist(f,p)>80,jump=fresh||f.rs!=='in'&&far;
- if(f.rs==='in'&&(want==='duty'||want==='yard'||want==='post')){if(on&&on===f.site&&!jump){if(!inside(f,dt,talk,'door',p))return true}else goOut(f);if(f.rs!=='in'&&want==='duty')back(f)}
- if(want==='duty'){if(f.rs)leaveYard(f),back(f);return false}
+ if(f.rs==='in'&&(want==='duty'||want==='yard'||want==='post')){if(on&&on===f.site&&!jump){if(!inside(f,dt,talk,'door',p))return true}else goOut(f);if(f.rs!=='in'&&want==='duty'){if(f.beat)f.ji=begin(f);back(f)}}
+ if(want==='duty'){if(f.rs){leaveYard(f);if(f.beat)f.ji=begin(f);back(f)}return false}
  if(want==='hall'||want==='sleep'){if(f.rs!=='in'){if(f.rs==='yard')leaveYard(f);if(f.duty&&playing&&f.duty(f,dt,talk))return true;const d=o?o.door:BILLET[f.town||0];if(jump){goIn(f,o);return true}
    if(f.rs!=='to'){f.rs='to';f.tries=0;f.path=L.find(d.x,d.z,.3,f.x,f.z)}f.m.root.visible=true;if(!talk)L.life().walk(f,dt,1.6);f.t+=dt;if(!f.path.length&&!talk){if(dist(f,d)<1.4||f.tries++>3){goIn(f,o);return true}f.path=L.find(d.x,d.z,.3,f.x,f.z)}L.pose(f.m,f.x,f.z,f.face,dt,{t:f.t,act:talk?'chat':'',look:dist(f,p)<4.5?p:null});return true}
   if(on&&on===f.site){inside(f,dt,talk,want,p);return true}f.hidden=true;f.m.root.visible=false;return true}

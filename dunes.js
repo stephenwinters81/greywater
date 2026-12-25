@@ -25,8 +25,12 @@ function caravan(f,dt,t,talk){const T0=train,e=h.hero(),night=h.day()<.16,leg=LE
  if(!talk&&!(Desert.storm.now>.5)&&T0.rest>0&&!(night&&home))T0.rest-=dt;
  if(!stopped){const q=leg[T0.i],d=Math.hypot(q[0]-T0.x,q[1]-T0.z);v=1.55;if(d<.6){if(++T0.i>=leg.length){T0.i=0;T0.leg=(T0.leg+1)%LEGS.length;T0.rest=60+R()*70}else if(T0.i===(leg.length>>1))T0.rest=16+R()*14}else{const a=Math.atan2(q[0]-T0.x,q[1]-T0.z);T0.face+=clamp(wrap(a-T0.face),-dt*1.6,dt*1.6);T0.x+=Math.sin(T0.face)*v*dt;T0.z+=Math.cos(T0.face)*v*dt;const l=T0.trail[0];if(Math.hypot(l[0]-T0.x,l[1]-T0.z)>.25){T0.trail.unshift([T0.x,T0.z]);if(T0.trail.length>48)T0.trail.pop()}}}
  f.x=T0.x;f.z=T0.z;f.face=talk?ang(f,e):T0.face;f.path&&(f.path.length=0);const d=near(e,T0),on=d<90;show(f.m,d<80);if(on&&!T0.camels.length)rig();if(d<80)h.pose(f.m,f.x,f.z,f.face,dt,{act:talk?'chat':stopped&&T0.rest>4?'stand':'',t});
- T0.camels.forEach((c,i)=>{show(c.m,on);if(!on)return;const l=T0.trail,k=Math.min(l.length-2,GAP[i]/.25-Math.hypot(l[0][0]-T0.x,l[0][1]-T0.z)/.25),j=Math.max(0,Math.floor(k)),u=k-j,a=l[j],b=l[j+1],n=l[Math.max(0,j-3)];c.x=a[0]+(b[0]-a[0])*u;c.z=a[1]+(b[1]-a[1])*u;const to=Math.atan2(n[0]-b[0],n[1]-b[1]);h.beast(c.m,c.x,c.z,to,dt,0,{turn:3,lie:!v&&(night||T0.rest>12)?1:0,down:0,wag:Math.max(0,Math.sin(t*.7+i))**8*Math.sin(t*14)*.4})})}
-if(boss){boss.ride=caravan;boss.x=REST.x;boss.z=REST.z;boss.m.root.position.set(REST.x,0,REST.z)}
+ string(dt,t,on,v,night)}
+// the camels, each in the steps of the one in front. Lying down for the night, or for a long rest
+function string(dt,t,on,v,night){const T0=train;T0.camels.forEach((c,i)=>{show(c.m,on);if(!on)return;const l=T0.trail,k=Math.min(l.length-2,GAP[i]/.25-Math.hypot(l[0][0]-T0.x,l[0][1]-T0.z)/.25),j=Math.max(0,Math.floor(k)),u=k-j,a=l[j],b=l[j+1],n=l[Math.max(0,j-3)];c.x=a[0]+(b[0]-a[0])*u;c.z=a[1]+(b[1]-a[1])*u;const to=Math.atan2(n[0]-b[0],n[1]-b[1]);h.beast(c.m,c.x,c.z,to,dt,0,{turn:3,lie:!v&&(night||T0.rest>12)?1:0,down:0,wag:Math.max(0,Math.sin(t*.7+i))**8*Math.sin(t*14)*.4})})}
+// home and unhurried: only then does the caravan master go in to bed (nights.js). The camels stay where they lie
+let dozing=0;const line=()=>{Object.assign(train,{i:0,x:REST.x,z:REST.z,face:PI/2,trail:[]});for(let i=0;i<48;i++)train.trail.push([REST.x-i*.25,REST.z])};
+if(boss){boss.rig={get x(){return train.x},get z(){return train.z},get parked(){return train.i===0&&train.rest>0},park(){if(!this.parked)line();train.rest=Math.max(train.rest,20)},rest(dt){dozing+=dt;const on=near(h.hero(),train)<90;if(on&&!train.camels.length)rig();string(dt,dozing,on,0,true)}};boss.ride=caravan;boss.x=REST.x;boss.z=REST.z;boss.m.root.position.set(REST.x,0,REST.z)}
 
 // ---- the riders. They go round one of these loops, well clear of the town. In sight of you they charge, and get down to fight
 const LOOPS=[[[288,328],[292,362],[318,398],[346,424],[352,396],[322,358]],[[290,246],[286,214],[306,180],[344,160],[362,186],[322,224]],[[448,306],[486,322],[496,366],[466,408],[438,384],[432,340]],[[436,250],[446,206],[470,176],[502,206],[498,256],[468,276]]];
@@ -61,5 +65,5 @@ return{band,crew:()=>band.mode==='ride'||band.mode==='charge'?h.raids().pool.sli
  riding:()=>(band.mode==='ride'||band.mode==='charge')&&near(band,h.hero())<125,
  update(dt){const p=h.hero();if(p.x<150||W.away(p.x)){if(goats.length&&goats[0].m.root.visible)for(const g of goats)show(g.m,false);if(band.mode!=='gone'&&!W.away(p.x)&&!h.raids().raid)vanish();return}herd(dt);riders(dt)},
  save:()=>({band:[band.n>0&&band.mode!=='gone'?3:band.n,Math.round(band.wait)]}),
- load(d){const l=d&&Array.isArray(d.band)?d.band:[];vanish();band.n=3;band.wait=l[1]>0?clamp(+l[1],20,DAY*3):40+R()*50;band.cold=0;Object.assign(train,{leg:0,i:0,rest:15+R()*20,x:REST.x,z:REST.z,face:PI/2,trail:[]});for(let i=0;i<48;i++)train.trail.push([REST.x-i*.25,REST.z])},
+ load(d){const l=d&&Array.isArray(d.band)?d.band:[];vanish();band.n=3;band.wait=l[1]>0?clamp(+l[1],20,DAY*3):40+R()*50;band.cold=0;Object.assign(train,{leg:0,rest:15+R()*20});line()},
  pass(t){band.wait-=t;if(band.mode!=='gone'&&band.mode!=='down')vanish()}}};

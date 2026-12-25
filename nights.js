@@ -19,18 +19,20 @@ const INN={label:'the inn',inn:1,x:-9.5,z:12.5,ry:.55,out:3,step:h.inn};
 [{...INN,who:['ysolde','harl','nan','gil','sorrel','perrin','dilly','maren','rolf']},pod(-13,24.5,1.35,2.1,['edda','nell','aldous']),pod(13,26.5,-1.2,2.3,['brannoc','osric']),pod(-4.4,33.2,2.8,1.8,['wenna','pip','petra']),pod(6,34.6,-2.7,1.7,['bettany','rafe','linnet']),pod(22.5,14.6,-.4,2,['oswin','tobin','jory']),pod(-24.6,8.6,.5,2.2,['corin','marrick','wil']),pod(-43.5,8,.9,2.2,['hesk']),
  {...long(43,415.5,-.62,2.9,-.8,['greta','ingrid']),label:'the Upturned Keel'},long(22,411.5,.42,1.75,.4,['una','tilda','wren']),long(53,425,-1.45,1.75,.4,['garrick']),long(51,438.5,-2.25,1.75,.4,['bram','teo','sunniva']),long(38,447,2.95,1.75,.4,['rowan','odette']),long(23.5,446,2.35,1.75,.4,['colm']),long(61,412,-1.0,1.75,.4,['hamish']),
  // Saffra: blocks with a doorstep in the middle of the front
- ...[[363,267.5,-.55,3.9,['zahra','tariq','khalil','nasir'],'the tea house'],[340.6,266,.95,3.2,['samira','dunya']],[330,271.5,.85,3.1,['nura']],[325,281.5,1.25,3.1,['musa']],[322.5,301.6,2.0,3.2,['idris','sami']],[328,312.5,2.35,3.1,['bashir','layla']],[338.4,319.5,1.9,3.1,['yusuf','hakim']],[356.2,323.6,-1.75,3.1,['omar','farid','karima']]].map(([x,z,ry,out,who,label])=>({x,z,ry,out,town:3,who:who.filter(id=>id!=='khalil'&&id!=='nasir'),...(label?{label}:{})}))].forEach(add);
+ ...[[363,267.5,-.55,3.9,['zahra','tariq','khalil','nasir'],'the tea house'],[340.6,266,.95,3.2,['samira','dunya']],[330,271.5,.85,3.1,['nura']],[325,281.5,1.25,3.1,['musa','salah']],[322.5,301.6,2.0,3.2,['idris','sami']],[328,312.5,2.35,3.1,['bashir','layla']],[338.4,319.5,1.9,3.1,['yusuf','hakim']],[356.2,323.6,-1.75,3.1,['omar','farid','karima']]].map(([x,z,ry,out,who,label])=>({x,z,ry,out,town:3,who:who.filter(id=>id!=='khalil'&&id!=='nasir'),...(label?{label}:{})}))].forEach(add);
 
-// ---- the hours each of them keeps. Past midnight counts on from 24
-const LATE={harl:[25.8,8.2],nan:[25.6,8],gil:[23.6,7.6],perrin:[23.2,6.4],sorrel:[22.6,6],petra:[20.6,4.6],linnet:[20.6,4.6],rowan:[23,5.6],greta:[24,5.4],zahra:[24,5.6],bashir:[22.6,7.4]};
+// ---- the hours each of them keeps. Past midnight counts on from 24. Nobody but the watch and whoever keeps a bar is up much after it:
+// the last drinkers go at twelve, and whoever serves them goes up once the tables are cleared
+const SERVE=[24.3,6.5];
+const LATE={harl:[24,8.2],nan:[24.1,8],salah:[21.5,5.6],gil:[23.6,7.6],perrin:[23.2,6.4],sorrel:[22.6,6],petra:[20.6,4.6],linnet:[20.6,4.6],rowan:[23,5.6],greta:[24,5.4],zahra:[24,5.6],bashir:[22.6,7.4]};
 const hash=s=>{let k=7;for(const c of s)k=(k*31+c.charCodeAt(0))%997;return k/997};
-function hours(f){if(f.hrs)return f.hrs;const k=hash(f.id);return f.hrs=LATE[f.id]||(f.child?[19.2+k*.7,6.9+k*.8]:[21+k*1.5,5.3+(k*7%1)*1.3])}
+function hours(f){if(f.hrs)return f.hrs;const k=hash(f.id);return f.hrs=LATE[f.id]||(f.serve===1&&SERVE)||(f.child?[19.2+k*.7,6.9+k*.8]:[21+k*1.5,5.3+(k*7%1)*1.3])}
 const due=f=>{const[a,b]=hours(f),q=h.hour(),e=q<12?q+24:q;return e>=a&&e<b+24};
 // in bed, or in out of the wet
-const wet=f=>h.shelter.wants(f,home(f)),stay=f=>due(f)||wet(f),within=f=>!!(f&&f.bed&&f.bed.st==='in'),abed=f=>within(f)&&!f.bed.wet;
+const wet=f=>!f.serve&&h.shelter.wants(f,home(f)),stay=f=>due(f)||wet(f),within=f=>!!(f&&f.bed&&f.bed.st==='in'),abed=f=>within(f)&&!f.bed.wet;
 function mood(f){const w=!due(f)&&wet(f);if(w!==!!f.bed.wet&&(w||due(f))){f.bed.wet=w;f.bed.set=0}}
 // who is left out of it: the watch, wizards, whoever keeps the inn's bar, and anybody busy with something that will not wait
-const BAR={maren:1,dilly:1},bound=f=>f.watch||f.keep||f.magic||BAR[f.id]||f.place||f.busy||f.gone,home=f=>byId.get(f.id);
+const BAR={maren:1,dilly:1},bound=f=>f.watch||f.keep||f.magic||BAR[f.id]&&f.serve!==1||f.place||f.busy||f.gone,home=f=>byId.get(f.id);
 let inside=null,t=0;const room=h.room,X=room.X,Z=room.Z;
 
 function indoors(f){f.bed.st='in';f.bed.set=0;f.bed.late=inside===home(f);f.path=[];const q=home(f).step;f.x=q.x;f.z=q.z;f.hidden=true;f.m.root.visible=false}
@@ -55,15 +57,17 @@ function upright(f,dt,talk){const b=f.bed,q=home(f),mine=q.who.filter(id=>{const
 function parted(f){const b=f.bed;if(inside!==home(f)||f.hidden)return true;if(!b.wet)return!near(f,1.1);b.off=1;return!!b.gone}
 // back to work from wherever they are
 function resume(f){const j=f.jobs&&f.jobs[f.ji||0];if(j&&!f.child){f.path=h.find(j[0],j[1],.05,f.x,f.z);W.held(f.m.hand,j[5]||f.held||undefined);f.wait=6}}
+// what somebody drives: the cart, or a string of camels (dunes.js). It has to be home before they can turn in
+const rig=f=>f.rig||h.cart();
 // the folk of the town, called for each of them in turn by life.js. True: they are being looked after here
 function visit(f,dt,talk){if(f.guest)return false;if(!f.bed){if(!home(f)||bound(f)||f.down>0||f.flee>0||talk||!stay(f))return false;
-  if(f.ride){if(!h.cart().parked)return false;const p=h.cart();f.x=p.x+cos(p.root.rotation.y)*1.5;f.z=p.z-sin(p.root.rotation.y)*1.5;f.up=0}
+  if(f.ride){const p=rig(f);if(!p.parked)return false;if(!f.rig){f.x=p.x+cos(p.root.rotation.y)*1.5;f.z=p.z-sin(p.root.rotation.y)*1.5}f.up=0}
   f.bed={st:'to',t:0,n:0,wet:!due(f)};f.path=[];W.held(f.m.hand);if(home(f).inn&&Math.hypot(f.x-h.inn.x,f.z-h.inn.z)<1.6){indoors(f);return true}}
  else if(f.bed.st==='to'&&f.bed.wet&&!talk&&!stay(f)){f.bed=null;resume(f);return false}
  else if(f.bed.st==='in'&&!talk&&!stay(f)&&parted(f)){out(f);if(near(f,14))creak();if(f.ride)f.bed={st:'back',n:0};else{resume(f);return false}}
  if(f.bed.st!=='back')stay(f)?(f.bed.off=0,mood(f)):0;
- if(f.bed&&f.bed.st==='back'){const p=h.cart();f.t+=dt;if(!f.path.length){if(Math.hypot(f.x-p.x,f.z-p.z)<2.6||f.bed.n++>3||!near(f,80)){f.bed=null;return false}f.path=h.find(p.x,p.z,1.7,f.x,f.z)}h.life().walk(f,dt,1.5);f.m.root.visible=near(f,80);h.pose(f.m,f.x,f.z,f.face,dt,{t:f.t})}
- else homeward(f,dt,talk);if(f.ride)h.cart().rest(dt);return true}
+ if(f.bed&&f.bed.st==='back'){const p=rig(f);f.t+=dt;if(!f.path.length){if(Math.hypot(f.x-p.x,f.z-p.z)<(f.rig?.4:2.6)||f.bed.n++>3||!near(f,80)){f.bed=null;return false}f.path=h.find(p.x,p.z,f.rig?.2:1.7,f.x,f.z)}h.life().walk(f,dt,1.5);f.m.root.visible=near(f,80);h.pose(f.m,f.x,f.z,f.face,dt,{t:f.t})}
+ else homeward(f,dt,talk);if(f.ride)rig(f).rest(dt);return true}
 // the people who stand at their own post all day, called for each of them in turn by game.js
 function post(n,dt,talk){if(!home(n)||bound(n))return false;n.at0||={x:n.x,z:n.z,ry:n.ry};n.path||=[];n.t||=0;const v=n.at0;
  if(!n.bed){if(talk||!stay(n))return false;n.bed={st:'to',t:0,n:0,wet:!due(n)};n.gear=n.held;W.held(n.m.hand);W.held(n.m.off)}
@@ -75,7 +79,7 @@ function post(n,dt,talk){if(!home(n)||bound(n))return false;n.at0||={x:n.x,z:n.z
 function post0(n){n.bed=null;n.hidden=false;n.path=[];const v=n.at0;W.scene.add(n.m.root);n.x=v.x;n.z=v.z;n.ry=n.face=v.ry;if(n.held)W.held(n.m.hand,n.held,n.arg)}
 
 // everybody where they ought to be, at once: at the start, after loading and after a sleep
-function settle(){h.shelter.settle();for(const f of[...h.life().folk,...h.npcs()]){if(!home(f)||bound(f)||f.guest)continue;const post=f.kind==='npc';if(due(f)||wet(f)&&(post||!h.shelter.leans(f,home(f)))){if(post){f.at0||={x:f.x,z:f.z,ry:f.ry};f.t||=0}f.bed={st:'in',t:0,n:0,wet:!due(f)};W.held(f.m.hand);indoors(f)}else if(f.bed){if(post)post0(f);else{const j=f.jobs&&f.jobs[f.ji||0];out(f);if(j&&!f.child){f.x=j[0];f.z=j[1];f.path=[]}if(!f.child&&j)W.held(f.m.hand,j[4]||f.held||undefined)}}}}
+function settle(){h.shelter.settle();for(const f of[...h.life().folk,...h.npcs()]){if(!home(f)||bound(f)||f.guest)continue;const post=f.kind==='npc';if(due(f)||wet(f)&&(post||!h.shelter.leans(f,home(f)))){if(post){f.at0||={x:f.x,z:f.z,ry:f.ry};f.t||=0}f.bed={st:'in',t:0,n:0,wet:!due(f)};W.held(f.m.hand);if(f.rig)f.rig.park();indoors(f)}else if(f.bed){if(post)post0(f);else{const j=f.jobs&&f.jobs[f.ji||0];out(f);if(j&&!f.child){f.x=j[0];f.z=j[1];f.path=[]}if(!f.child&&j)W.held(f.m.hand,j[4]||f.held||undefined)}}}}
 
 // ---- the room. Two cots go up beside the one good bed
 const BEDS=[{x:-2.75,z:-1.1,ry:0,y:.58},{x:-2.35,z:2.3,ry:-.78,y:.36},{x:2.35,z:2.45,ry:.76,y:.36}];let made=false;const cots=[];

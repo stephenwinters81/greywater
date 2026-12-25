@@ -3,6 +3,7 @@
 // game.js asks for four multipliers, each 1 when all is well: stamina() how much breath you can hold, recover() how fast it comes back,
 // swing() how fast your arm is, heal() how fast wounds close. It passes in what the rules need to know as h.
 Object.assign(ITEMS,{
+ stew:{n:'Bowl of stew',d:'Heals 8. Hot, thick, and a cloth tied over the bowl for carrying. Select to eat.',heal:8},
  cloak:{n:'Hooded cloak',d:'Oiled wool. It turns the rain.',slot:'cloak',warm:18,dry:.35},
  furcloak:{n:'Fur cloak',d:'Wolf outside, deer inside. You could sleep in snow in it.',slot:'cloak',warm:34,dry:.6}});
 for(const[k,w]of Object.entries({buckskin:28,boarcoat:24,leather:12,cap:6}))ITEMS[k].warm=w;
@@ -12,7 +13,7 @@ Object.assign(TRADE.ysolde.sell,{cloak:24});Object.assign(TRADE.greta.sell,{cloa
 const Needs=(W,h)=>{ // h: log, hero, inside, fires, tent, day, ran, busy, riding, eq, coins, pay, sleep, danger, hour, sound, snack, shown, drain
 const{clamp}=W,$=q=>document.querySelector(q),DAY=W.DAY,FULL=100;
 // food: how much each thing fills you. lift: how far a good meal raises your stamina, and for how many seconds
-const FILL={dates:14,fig:10,melon:18,flatbread:20,bread:20,veg:14,honey:16,cooked:34,chop:48,roast:55},LIFT={cooked:[1.1,300],chop:[1.2,480],roast:[1.2,480]},SUPPER=[1.2,600];
+const FILL={dates:14,fig:10,melon:18,flatbread:20,bread:20,veg:14,honey:16,cooked:34,stew:40,chop:48,roast:55},LIFT={cooked:[1.1,300],chop:[1.2,480],roast:[1.2,480]},SUPPER=[1.2,600];
 const fresh=()=>({food:80,rest:90,warm:90,soak:0,lift:1,fed:0,stay:{}});
 let n=fresh(),pend=null,drip=0,redraw=0;
 
@@ -80,6 +81,9 @@ const seen=()=>{const l=[n.food<20&&'half starved',n.rest<20&&'worn out',n.warm<
 
 // ---- a bed at the inn. Maren keeps one in Greywater and Greta in Thornmere: by the night, or yours for a week
 const BED=5,WEEK=25,MEAL=4,INN={maren:{hi:'I can do you a bed or a supper. The bed is dry, and the supper is not trying to be.',stay:'Your room is as you left it. I moved the spider.',eat:'Get that down you. There is more if you are quick.',paid:'A week it is. Second door, and mind the low beam.'},greta:{hi:'A bunk, or a bowl of chowder? The bunk rocks a little. That is only in your head.',stay:'Your bunk is made up, and nobody has slept in it but the cat.',eat:'There! That will put the lake back in you.',paid:'Yours for the week! Hang your coat on the oar.'},zahra:{hi:'A room on the roof side, or a dish of lamb and rice? The tea comes with both. The tea comes with everything.',stay:'Your room is swept, and there is water by the bed.',eat:'Slowly! Food like that wants to be talked to.',paid:'The week is yours. Up the steps, blue door, and shoes off.'}};
+// a bowl of stew to carry away, the same small price in every tavern, whatever else is dear that day
+const STEW=1,POT={maren:'There. Whatever was in the garden, and most of a sheep.',dilly:'One stew! Mind, the bowl is hot.',greta:'Lake fish and barley. Do not ask which fish.',zahra:'Lentils, lamb, and a little too much pepper. That is how you know it is mine.',tamsin:'Out of your own pot, and still one coin. The till does not do favours.',tilly:'Fresh off the fire! Nearly fresh.'};
+function stew(id){if(!POT[id])return[];const buy=()=>{const again=[['Another bowl, please.',buy],['Thank you.',0]];if(h.coins()<STEW)return say('It is one coin, and you have not got it. Find a coin and I will find a bowl.',[['I will come back.',0]]);if(!h.give('stew'))return say('You have no room for it in that pack.',[['Goodbye.',0]]);h.pay(STEW,id);say(POT[id],again)};return[[`A bowl of stew (${STEW} coin)`,buy]]}
 const night=()=>{const q=h.hour();return(6-q+24)%24||24};
 function innkeeper(id){const[bedC,weekC,mealC]=[h.deal(id,BED),h.deal(id,WEEK),h.food(id)];const I=INN[id],end=['Goodbye.',0],back=()=>innkeeper(id),short=()=>say('You are a little short, I am afraid. People here pay for logs, trout and pelts.',[['I see.',back],end]);
  const pay=(c,f)=>()=>h.coins()<c?h.trusts(id,c)?say('You are short tonight. I know you are good for it.',[['Put it on my slate.',()=>{h.owe(id,c,'board');f()}],['I will come back.',back],end]):short():(h.pay(c,id),f());const bed=()=>{const why=h.danger();if(why){return say('Not now! There is trouble outside. Come back when it is quiet.',[end])}const hrs=night();pend=id==='maren'?()=>h.lodge():()=>{h.sound('door');h.sleep(hrs,1,'You wake in a clean bed, with the smell of bread coming up the stairs.',true)}};
@@ -88,7 +92,7 @@ function innkeeper(id){const[bedC,weekC,mealC]=[h.deal(id,BED),h.deal(id,WEEK),h
  if(id==='maren')o.push([`A mug of ale (${h.mug(id)} coin${h.mug(id)===1?'':'s'})`,pay(h.mug(id),()=>{fill(4);n.warm=Math.min(FULL,n.warm+15);h.sound('drink');h.ale();say('Straight from the good barrel. Take a seat with it.',[['Something else.',back],end])})]);const left=n.stay[id]>0?Math.ceil(n.stay[id]/DAY):0;say(left?`${I.stay} ${left>1?`It is yours for ${left} more days.`:'It is yours until tomorrow.'}`:I.hi,[...o,end])}
 for(const id in INN){const more=EXTRA[id];EXTRA[id]=()=>[[n.stay[id]>0?'About my room.':'I need a bed, or a hot supper.',()=>innkeeper(id)],...(more?more():[])]}
 
-return{update,eat,choose,slept,revive,stamina,recover,swing,heal,about,seen,outlook,get n(){return n},KIND,DAY,
+return{update,eat,choose,stew,slept,revive,stamina,recover,swing,heal,about,seen,outlook,get n(){return n},KIND,DAY,
  save:()=>({food:+n.food.toFixed(1),rest:+n.rest.toFixed(1),warm:+n.warm.toFixed(1),soak:+n.soak.toFixed(2),lift:n.lift,fed:Math.round(n.fed),stay:Object.fromEntries(Object.entries(n.stay).map(([k,v])=>[k,Math.round(v)]))}),
  load(d){n=fresh();pend=null;drip=0;if(d&&typeof d==='object'){for(const[k,a,b]of[['food',0,FULL],['rest',0,FULL],['warm',0,FULL],['soak',0,1],['lift',1,1.2],['fed',0,600]])if(Number.isFinite(d[k]))n[k]=clamp(d[k],a,b);for(const t in INN)if(d.stay&&d.stay[t]>0)n.stay[t]=Math.min(+d.stay[t],DAY*7)}for(const k in was)was[k]=0;for(const k in was)was[k]=grade(k);draw(true)}}};
 Needs.icons=(P=>({cloak:P('M16 3q7 0 7 8l5 17H4l5-17q0-8 7-8z','#4f6152')+P('M16 6q4 0 4 6l-4 4-4-4q0-6 4-6z','#1d2224')+P('M15 16h2v12h-2z','#36443a'),furcloak:P('M16 3q7 0 7 8l5 17H4l5-17q0-8 7-8z','#5b5f66')+P('M16 6q4 0 4 6l-4 4-4-4q0-6 4-6z','#1d2224')+P('M7 14q9 7 18 0l1 5q-10 6-20 0z','#a7a39c')+P('M4 28l3-4 3 4 3-4 3 4 3-4 3 4 3-4 3 4z','#a7a39c')}))((d,f)=>`<path d="${d}" fill="${f}"/>`);

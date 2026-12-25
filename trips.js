@@ -9,7 +9,8 @@ const LEAD={0:['gil','bettany','harl','sorrel'],1:['colm','una','bram'],3:['tari
 // what a person's trade adds to, while their hands are busy with it
 const MAKES=[[/gardener|farmer|fisher|goatherd|beekeeper|baker/,'food'],[/woodcutter|forester/,'timber'],[/stonecutter|mason/,'stone'],[/weaver|net-maker|tailor|washerwoman/,'cloth']],IDLE={chat:1,stand:1,sit:1,'':1};
 const maker=f=>{if(f.makes===undefined||f.makesOf!==f.name){f.makesOf=f.name;const m=MAKES.find(m=>m[0].test((f.name.split(',')[1]||'')));f.makes=m?m[1]:''}return f.makes};
-const at=id=>h.npcs.find(f=>f.id===id)||h.folk.find(f=>f.id===id&&!f.hidden&&!f.bed&&!f.guest);
+// somebody indoors is found at their own door: the rooms themselves are far off the edge of the map
+const at=id=>{const f=h.npcs.find(f=>f.id===id)||h.folk.find(f=>f.id===id&&!f.hidden&&!f.bed&&!f.guest),q=f&&f.x>900&&h.homeOf(id);return q?q.step:f};
 const free=f=>!(f.child||f.watch||f.ride||f.place||f.keep||f.serve||f.errand||f.guest||f.bed||f.toil||f.away||f.pack||f.crew||f.hidden||f.lead||f.down>0||f.flee>0||f.trip||f.visit)&&!h.busy(f);
 const home=(f,t)=>(f.town||0)===t;
 

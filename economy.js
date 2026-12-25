@@ -95,7 +95,7 @@ const wants=f=>{if(!f||f.child||f.shopped===n.day)return 0;const o=n.t[f.town||0
 const markets=()=>h.estate().markets().map(m=>({...m,buy(f,q){const c=m.sell(q);if(f){f.shopped=n.day;if(c&&n.t[f.town||0]){const o=n.t[f.town||0];lift(f.town||0,'food',c);o.need.food=Math.max(0,(o.need.food||0)-c)}}return c}}));
 
 // ---- figures for the rest of the game. All of these only read
-const makers=()=>{const e=h.estate();return[...e.built('farm'),...e.built('bakery')]};
+const makers=()=>{const e=h.estate();return[...e.built('farm'),...e.built('bakery'),...Workshops.LIST.flatMap(k=>e.built(k))]};
 // a day is counted from six in the morning. What each farm and bakery made stands on the building itself, and is saved here
 const tally=()=>{for(const b of makers()){b.last=b.made||0;b.made=0}};
 const sum=k=>{const e=h.estate(),q=l=>l.reduce((a,b)=>a+(b[k]||0),0);return{veg:q(e.built('farm')),bread:q(e.built('bakery'))}};

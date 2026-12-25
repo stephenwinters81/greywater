@@ -168,7 +168,7 @@ function quietDoor(){h.snd(120,.3,'sine',.05,62);h.snd(230,.09,'sawtooth',.012,1
 function visit(f,dt,talk){const g=f.guest;if(!g||g.of!==me)return false;g.t+=dt;const p=h.hero();
  if(g.st==='to'){const far=Math.hypot(f.x-p.x,f.z-p.z);f.m.root.visible=far<80;const mv=!talk&&life().walk(f,dt,1.7);if(!f.path.length&&!talk){if(Math.hypot(f.x-DOOR.x,f.z-DOOR.z)<1.3||g.step++>3||far>80){if(far<11)quietDoor();indoors(f);return true}f.path=h.find(DOOR.x,DOOR.z,.3,f.x,f.z)}f.t+=dt;if(far<80)h.pose(f.m,f.x,f.z,f.face,dt,{t:f.t,act:talk?'chat':'',look:far<4.5?p:null});return true}
  f.hidden=!watched();if(f.hidden){f.path=[];const s=g.seat;if(g.st==='out'){outdoors(f);return true}if(s){f.x=X+s.x;f.z=Z+s.z}return true}
- f.m.root.visible=true;f.t+=dt;const s=g.seat;if(f.serve)return waits(f,g,dt,talk,p),true;
+ f.m.root.visible=true;f.t+=dt;const s=g.seat;if(f.serve&&g.st==='out'&&!talk){life().walk(f,dt,1.2);h.pose(f.m,f.x,f.z,f.face,dt,{t:f.t});if(!f.path.length)outdoors(f);return true}if(f.serve)return waits(f,g,dt,talk,p),true;
  let mv=false;if(!talk||!f.sat){if(f.path.length){mv=life().walk(f,dt,1.3);f.sat=false}else if(g.st==='out'){outdoors(f);return true}else if(Math.hypot(f.x-X-s.x,f.z-Z-s.z)>.2)toSeat(f);else f.sat=true}
  if(!f.sat||mv){h.pose(f.m,f.x,f.z,f.face,dt,{t:f.t,act:talk?'chat':''});return true}
  f.x=X+s.x;f.z=Z+s.z;f.face=s.f;const o={t:f.t,tt:f.t,sd:f.sd??=R()*6,up:s.up,go:-1,near:true,turn:9};let act='tipple';const mates=guests().filter(q=>q.sat&&q.guest.seat&&q.guest.seat.t===s.t).length+(self&&self.seat&&self.seat.t===s.t?1:0);
@@ -194,9 +194,11 @@ function play(dt){for(const k in game){const q=game[k],l=seats(k),was=q.t;if(sel
 let clink=3;function sounds(dt){if((clink-=dt)<0){clink=1.6+R()*4.5;const l=guests().filter(f=>f.sat);if(!l.length)return;const f=l[R()*l.length|0],v=loud(f.x-X,f.z-Z);R()<.6?h.snd(1700+R()*700,.09,'triangle',.028*v,1500):h.snd(150+R()*50,.12,'sine',.05*v,80)}}
 
 // ---- who ought to be here. One comes or goes at a time
-let next=2;function tend(dt){if(o.open&&!o.open())return;const l=towns();for(const d of l)if(d.serve&&!d.guest)invite(d,true);if((next-=dt)>0)return;next=!o.want&&h.rain()?1+R()*1.5:3+R()*5;const g=l.filter(f=>f.guest&&!f.serve&&f.guest.st!=='out'),n=want(),busy=h.talking();
+let next=2;function tend(dt){if(o.open&&!o.open())return;const l=towns();for(const d of l)if(d.serve&&!d.guest&&!h.due(d))invite(d,true);else if(d.serve&&d.guest&&d.guest.st==='in'&&h.due(d)&&d!==h.talking())turnIn(d);if((next-=dt)>0)return;next=!o.want&&h.rain()?1+R()*1.5:3+R()*5;const g=l.filter(f=>f.guest&&!f.serve&&f.guest.st!=='out'),n=want(),busy=h.talking();
  const ask=()=>{const c=l.filter(f=>!f.guest&&!f.serve&&!h.due(f)&&f!==busy&&!(f.wait>200)&&!(f.home>t)&&!(f.down>0)&&!(f.flee>0)&&!h.wanted(f)).sort((a,b)=>(b.regular||0)-(a.regular||0)||R()-.5)[0];if(c)invite(c)},go=()=>{const c=g.filter(f=>f.guest.st==='in'&&f!==busy&&f.sat!==false).sort((a,b)=>b.guest.t-b.guest.stay-a.guest.t+a.guest.stay)[0];if(c)leaves(c)};
  const tired=g.find(f=>f.guest.st==='in'&&f!==busy&&(h.due(f)||h.busy(f)));if(tired)leaves(tired);else if(g.length<n)ask();else if(g.length>n)go();else if(R()<.25&&g.some(f=>f.guest.t>f.guest.stay))go()}
+// the tables are cleared: whoever serves goes up to bed, by the stairs if you are there to see it
+function turnIn(f){f.guest.st='out';W.held(f.m.hand);f.path=watched()?h.find(X+foot[0]+.4,Z+foot[1]+.5,.15,f.x,f.z):[]}
 function leaves(f){const s=f.guest.seat;f.home=t+70;f.sat=false;f.guest.st='out';W.held(f.m.hand);W.held(f.m.off);if(watched()){const b=behind(s);f.path=[b,...h.find(X,Z+r-.75,.2,b.x,b.z)]}}
 // everybody in their places at once: at the start, after loading and after a sleep
 function empty(){for(const f of guests()){if(f.guest.st!=='to')outdoors(f);f.guest=null}}

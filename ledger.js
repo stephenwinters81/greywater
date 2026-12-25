@@ -2,7 +2,7 @@
 // It only reads. The money comes from econ.ledger() (economy.js). Each farm and bakery carries its own count: b.made today, b.last all of yesterday.
 // Any figure that nobody keeps is left out, never guessed.
 const Ledger=(()=>{'use strict';const $=s=>document.querySelector(s),num=v=>Math.floor(v).toLocaleString('en-AU'),ok=Number.isFinite;
-const GOOD={farm:['veg','vegetable','vegetables','farmer'],bakery:['bread','loaf','loaves','baker']},PICK=6;
+const GOOD={farm:['veg','vegetable','vegetables','farmer'],bakery:['bread','loaf','loaves','baker'],...Object.fromEntries(Workshops.LIST.map(k=>{const S=Workshops.SHOP[k];return[k,['',...S.good,S.job,S.what.replace(/^a /,'')]]}))},PICK=6;
 return h=>{const estate=h.estate,E=()=>estate.E;
 const css=document.createElement('style');css.textContent=`#ledger[hidden],#yield[hidden]{display:none!important}#life #ledger{display:block;height:auto;margin:0;background:none}#life #ledger div{display:grid;grid-template-columns:20px 1fr auto;gap:6px;align-items:center;height:auto;min-height:24px;margin:0;background:none;font-size:16px;line-height:1.1}#life #ledger div[hidden]{display:none}#ledger svg{width:20px;height:20px;display:block}#ledger b{font-size:17px;color:#e9e1cf}#ledger .till b,#ledger .box b{color:#f0c766}
 #yield{position:fixed;translate:-50% -100%;padding:7px 12px 8px;pointer-events:none;white-space:nowrap;font-size:16px;line-height:1.3;z-index:1}#yield b{display:block;font:400 16px Metamorphous,Georgia,serif;color:#ffc58c}#yield span{display:block}#yield .big2{font-size:19px;color:#b9dda0}#yield .dim{color:var(--dim)}.talking #yield{display:none!important}
@@ -20,16 +20,16 @@ for(const[k,t]of[['till','At your tavern'],['box','In the strongbox'],['food','F
 $('#purse').after(box);
 const card=document.createElement('div');card.id='yield';card.className='p';card.hidden=true;$('#hud').append(card);
 
-const mine=()=>estate.open()?['farm','bakery'].flatMap(k=>estate.built(k).map((b,i)=>({b,k,i}))):[];
+const mine=()=>estate.open()?['farm','bakery',...Workshops.LIST].flatMap(k=>estate.built(k).map((b,i)=>({b,k,i}))):[];
 // a full day if there has been one, or else what today has brought so far. A new building has no yesterday, and a saved game keeps that as 0
 const counts=()=>!!(h.econ&&h.econ.ledger),day=b=>b.last>0?b.last:null,so=b=>ok(b.made)?b.made:counts()?0:null;
-function facts({b,k,i}){const[,one,many,job]=GOOD[k],w=E().who.filter(q=>q[1]===job)[i],f=w&&h.folk().find(f=>f.id===w[0]),c=k==='farm'?E().crops[i]:null,n=v=>`${num(v)} ${Math.floor(v)===1?one:many}`,same=estate.built(k).length>1;
+function facts({b,k,i}){const[,one,many,job,call]=GOOD[k],w=E().who.filter(q=>q[1]===job)[i],f=w&&h.folk().find(f=>f.id===w[0]),c=k==='farm'?E().crops[i]:null,n=v=>`${num(v)} ${Math.floor(v)===1?one:many}`,same=estate.built(k).length>1;
  const l=day(b),t=so(b),ready=c?c.filter(v=>v>=1).length*PICK:null;
- return{name:`Your ${k}${same?' '+(i+1):''}`,main:l!==null?`${n(l)} a day`:t===null?'':t?`${n(t)} so far today`:'Nothing brought in yet',today:l!==null&&t!==null?`${num(t)} so far today`:'',ready:ready===null?'':ready?`${num(ready)} ready to pick`:'Nothing ripe yet',who:f?`${f.name.split(',')[0]} works here`:'Nobody works here yet'}}
+ return{name:`Your ${call||k}${same?' '+(i+1):''}`,main:l!==null?`${n(l)} a day`:t===null?'':t?`${n(t)} so far today`:call?'Nothing made yet':'Nothing brought in yet',today:l!==null&&t!==null?`${num(t)} so far today`:'',ready:ready===null?'':ready?`${num(ready)} ready to pick`:'Nothing ripe yet',who:f?`${f.name.split(',')[0]} works here`:'Nobody works here yet'}}
 function figures(){const own=estate.open(),q=h.econ&&h.econ.ledger?h.econ.ledger():null,o={};
  if(own)o.till=q&&ok(q.till)?q.till:E().purse;
  const b=q&&ok(q.box)?q.box:0;if(b>0)o.box=b;
- if(own){const m=mine().map(e=>day(e.b)??so(e.b)).filter(v=>v!==null);if(m.length)o.food=m.reduce((a,v)=>a+v,0);if(q&&ok(q.wage)&&q.workers>0){o.wage=q.wage;o.workers=q.workers}}return o}
+ if(own){const m=mine().filter(e=>e.k==='farm'||e.k==='bakery').map(e=>day(e.b)??so(e.b)).filter(v=>v!==null);if(m.length)o.food=m.reduce((a,v)=>a+v,0);if(q&&ok(q.wage)&&q.workers>0){o.wage=q.wage;o.workers=q.workers}}return o}
 let drawn='',shown='';
 function draw(){const o=figures(),key=JSON.stringify(o);if(key===drawn)return;drawn=key;let any=false;
  for(const k in cell){const v=o[k],d=cell[k];d.hidden=v===undefined;if(d.hidden)continue;any=true;d.lastChild.textContent=k==='wage'?`${Math.round(v*10)/10} a day`:num(v);

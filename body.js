@@ -7,7 +7,7 @@ RECIPES.bench.list.splice(1,0,{make:'poultice',need:{petal:2},lv:1,xp:10,all:1},
 const Body=(W,h)=>{const{T,Kit,lathe,bend,ball,cloth}=Models;const R=Math.random,clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),$=q=>document.querySelector(q);
 // in kilos. Anything not named here weighs next to nothing
 const WEIGH={axe:1.6,pick:2.4,rod:.6,rusty:1.5,iron:1.7,steel:1.6,argent:1.5,short:1,falchion:1.9,long:1.9,folded:1.6,great:3.4,bow:1,arrow:.05,shield:3.5,targe:4.5,mail:9,plate:15,leather:3,buckskin:2.5,boarcoat:4,cap:.4,helm:1.8,greathelm:2.6,
- log:2,stick:.3,stone:1,ore:1.6,coal:.8,silver:1.6,ironbar:1.4,steelbar:1.4,silverbar:1.5,tent:4.5,roll:1.8,venison:.8,roast:.7,pork:.8,chop:.7,trout:.5,cooked:.4,bread:.3,honey:.5,hide:1.2,bristle:1.6,pelt:.9,potion:.4,poultice:.1,whetstone:.5,flame:.3,frost:.3,ward:.3,petal:.02,cloak:2,furcloak:3.5,coins:.005};
+ log:2,stick:.3,stone:1,ore:1.6,coal:.8,silver:1.6,ironbar:1.4,steelbar:1.4,silverbar:1.5,tent:4.5,roll:1.8,venison:.8,roast:.7,pork:.8,chop:.7,trout:.5,cooked:.4,stew:.6,bread:.3,honey:.5,hide:1.2,bristle:1.6,pelt:.9,potion:.4,poultice:.1,whetstone:.5,flame:.3,frost:.3,ward:.3,petal:.02,cloak:2,furcloak:3.5,coins:.005};
 const s=()=>h.s(),hurts=()=>s().hurts||(s().hurts={}),edges=()=>s().edge||(s().edge={});
 // armour you have on hangs from the shoulders, so it counts for half
 const weight=()=>s().bag.reduce((a,[k,n])=>a+(WEIGH[k]??.2)*n,0)-['body','head','cloak'].reduce((a,q)=>a+(s().eq[q]?(WEIGH[s().eq[q]]||0)/2:0),0);
