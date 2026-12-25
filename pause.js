@@ -18,7 +18,7 @@ const big=(t,f,c='')=>el('button',{className:'big '+c,textContent:t,onclick:f});
 
 // ---- the pages
 const KEYS=[['Moving',[['W A S D','Walk'],['Shift','Sprint, while your stamina lasts'],['Space','Jump'],['Z','Creep, so animals do not hear you'],['← →','Turn the view, or drag with the mouse'],['V','Through your own eyes, or from behind']]],
- ['Doing things',[['E','Talk, chop, mine, fish, or use what is in front of you'],['R','Swing your sword. With a bow, hold to draw and let go to shoot'],['X','Change between sword and bow'],['F','Eat, or drink when thirsty'],['C','Camp or build'],['1 to 9','Choose a reply'],['T','Say something of your own']]],
+ ['Doing things',[['E','Talk, chop, mine, fish, or use what is in front of you'],['R','Swing your sword. With a bow, hold to draw and let go to shoot'],['X','Change between sword and bow'],['F','Eat, or drink when thirsty'],['C','Camp or build'],['M','Open the map, or select the small one'],['1 to 9','Choose a reply'],['T','Say something of your own']]],
  ['Riding',[['H','Whistle for your horse or camel'],['G','Ride to a place by itself'],['B','Saddlebags']]],
  ['The game',[['Esc','Stop what you are doing. If you are doing nothing, pause'],['P','Pause']]]];
 const PAGES={
@@ -29,23 +29,25 @@ const PAGES={
   body.append(el('div',{className:'in'},slide('music','Music'),slide('sound','Sound effects'),flip('voice','Spoken voices'),flip('eyes','First-person view')),big('Back',()=>show('main')));return null},
  keys(){const l=el('div',{className:'in',tabIndex:0});for(const[t,rows]of KEYS){const d=el('dl');for(const[k,w]of rows)d.append(el('dt',{},...(k==='1 to 9'?[k]:k.split(' ')).map(k=>el('kbd',{textContent:k}))),el('dd',{textContent:w}));l.append(el('h3',{textContent:t}),d)}
   l.append(el('h3',{textContent:'Mouse and touch'}),el('p',{textContent:'Select the ground to walk there, and select anything to use it. Scroll or pinch to zoom.',style:'margin:0'}));body.append(l,big('Back',()=>show('main')));return null}};
-const HEADS={main:'Paused',saves:'Saved games',settings:'Settings',keys:'Controls'};
-function show(p){const was=page;page=p;title.textContent=HEADS[p];at.textContent=p==='main'?h.place():'';at.hidden=p!=='main';title.style.marginBottom=p==='main'?'':'12px';box.classList.toggle('wide',p==='saves'||p==='keys');body.replaceChildren();const f=PAGES[p]();
+// pages that other files add with Pause.page(name, {head, cls, at(), build(body), key(e)}). They are opened by name, and Esc on one goes straight back to the game
+const MORE={};const HEADS={main:'Paused',saves:'Saved games',settings:'Settings',keys:'Controls'};
+function show(p){const was=page;page=p;const own=MORE[p];title.textContent=own?own.head:HEADS[p];at.textContent=own?own.at():p==='main'?h.place():'';at.hidden=p!=='main'&&!own;for(const k in MORE)box.classList.toggle(MORE[k].cls,k===p);title.style.marginBottom=p==='main'?'':'12px';box.classList.toggle('wide',p==='saves'||p==='keys');body.replaceChildren();const f=own?own.build(body):PAGES[p]();
  // coming back, the button you went in by is ready again
  const again=p==='main'&&was&&[...body.querySelectorAll('button')].find(b=>b.textContent===HEADS[was]);(again||f||title).focus({preventScroll:true})}
 
 // ---- stopping and starting the world
 const still=v=>{for(const c of document.body.children)if(c!==box&&c.tagName!=='SCRIPT')c.inert=v};
-function open(){if(on||!h||!h.playing())return;h.before();on=true;since=performance.now();page='';still(true);box.hidden=false;show('main');h.save();h.changed()}
+function open(p){if(on||!h||!h.playing())return;h.before();on=true;since=performance.now();page='';still(true);box.hidden=false;show(p);h.save();h.changed()}
 // gone: another game is starting, or this one is being left
 function close(gone){if(!on)return;on=false;box.hidden=true;body.replaceChildren();still(false);for(const o of later)o.go();h.changed();h.after(!gone)}
 // these come before every other key while the menu is open
 addEventListener('keydown',e=>{if(!on)return;e.stopImmediatePropagation();if(e.metaKey||e.ctrlKey||e.altKey)return;const typing=e.target.matches&&e.target.matches('input:not([type=range])');
- if(e.key==='Escape'||e.code==='KeyP'&&!typing){e.preventDefault();/* the Esc that let go of the mouse may arrive here as well */if(!e.repeat&&performance.now()-since>150)page==='main'||e.code==='KeyP'?close():show('main');return}
+ if(e.key==='Escape'||e.code==='KeyP'&&!typing){e.preventDefault();/* the Esc that let go of the mouse may arrive here as well */if(!e.repeat&&performance.now()-since>150)page==='main'||MORE[page]||e.code==='KeyP'?close():show('main');return}
+ if(MORE[page]&&MORE[page].key(e)){e.preventDefault();return}
  // Tab goes round inside the menu, and the arrows walk its buttons
  if(e.key==='Tab'){const l=[...card.querySelectorAll('button,input,[tabindex="0"]')].filter(b=>!b.disabled&&b.offsetParent),i=l.indexOf(document.activeElement);if(l.length&&(e.shiftKey?i<=0:i===l.length-1)){e.preventDefault();l[e.shiftKey?l.length-1:0].focus()}}
  else if(page==='main'&&(e.key==='ArrowDown'||e.key==='ArrowUp')){e.preventDefault();const l=[...body.querySelectorAll('button')],i=l.indexOf(document.activeElement);l[(i+(e.key==='ArrowDown'?1:i<0?0:-1)+l.length)%l.length].focus()}},true);
 // like setTimeout, but it waits while the game is paused
 function after(f,ms){const o={left:ms,t:0,go(){o.t=performance.now();o.id=setTimeout(()=>{if(on){o.left=0;return}later.delete(o);f()},o.left)},hold(){clearTimeout(o.id);o.left=Math.max(0,o.left-(performance.now()-o.t))}};later.add(o);if(!on)o.go()}
 const freeze=()=>{for(const o of later)o.hold()};
-return{wire(x){h=x},open(){const was=on;open();if(on&&!was)freeze()},close,after,get on(){return on},get page(){return page}}})();
+return{wire(x){h=x},page(n,o){MORE[n]=o},open(p='main'){const was=on;open(p);if(on&&!was)freeze()},close,after,get on(){return on},get at(){return page}}})();

@@ -44,8 +44,8 @@ function stagger(t,a,n){t.stun=.38;t.jolt=clamp(n/t.max,.1,.5)*8;t.ja=a;t.flinch
 // one fighter's blade reaches another. hero blows come through hit(), below
 function land(f,t){const a=ang(f,t);if(t.hero)return h.woundHero(f,f.heavy);if(t.type==='wolf')return h.hitWolf(t,1+Math.floor(R()*f.hit),f);
  if(t.block>0){t.block=.25;t.jolt=1.6;t.ja=a;h.clang(t.x,t.z);f.cd+=.25;return}if(R()>.82){h.whoosh(t.x,t.z);return}hit(t,1+Math.floor(R()*f.hit),f)}
-function hit(t,n,from){const a=from.hero||from.x!==undefined?ang(from,t):t.face+PI;t.hp-=n;h.hurt(t,n);h.puff(t.x,W.ground(t.x,t.z)+1.1,t.z,.14);h.thud(t.x,t.z);if(from&&!from.dead)t.grudge=from;if(t.hp<=0)drop(t,from);else stagger(t,a,n)}
-function drop(t,from){t.st='';t.stun=0;t.block=0;if(t.type==='bandit'){t.dead=70;t.angry=0;t.fall=0;t.tip=R()<.5?-1:1;raid.lost++;if(from&&from.hero){raid.yours++;h.spoils(t)}const left=gang.filter(b=>!b.dead);if(left.length&&(left.length<=raid.n*.34||t.boss&&left.length<=raid.n*.5)){left.forEach(b=>b.mode='flee');say(pick(left),CRY.flee)}}
+function hit(t,n,from){const a=from.hero||from.x!==undefined?ang(from,t):t.face+PI;t.hp-=n;h.hurt(t,n);h.puff(t.x,W.ground(t.x,t.z)+1.1,t.z,.14);h.thud(t.x,t.z);if(from&&!from.dead)t.grudge=from;if(t.hp<=0)drop(t,from);else{stagger(t,a,n);h.yelp(t,n/t.max)}}
+function drop(t,from){h.yelp(t,2);t.st='';t.stun=0;t.block=0;if(t.type==='bandit'){t.dead=70;t.angry=0;t.fall=0;t.tip=R()<.5?-1:1;raid.lost++;if(from&&from.hero){raid.yours++;h.spoils(t)}const left=gang.filter(b=>!b.dead);if(left.length&&(left.length<=raid.n*.34||t.boss&&left.length<=raid.n*.5)){left.forEach(b=>b.mode='flee');say(pick(left),CRY.flee)}}
  else{t.down=40;t.fall=0;t.hp=t.max;t.busy=false;h.log(`${t.name.split(',')[0]} is down. They will be back on their feet in a while.`,'r')}}
 
 // ---- getting about
@@ -69,7 +69,7 @@ function duel(f,t,l,dt){const d=h.dist(f,t),to=ang(f,t),big=t.type==='wolf'?.1:0
  if(f.away>0){f.away-=dt;step(f,to+PI+f.side*.5,2.5,dt)}
  else if(crowd>1&&d<3.6){const w=d<2.7?to+PI:to+f.side*PI/2;step(f,w,1.5,dt)||(f.side*=-1)}
  else if(d>1.8+big)step(f,to+(d<2.8?f.side*.35:0),d>2.8?3.6:2.2,dt);
- else if(f.cd<=0){f.st='swing';f.t=0;f.done=false;f.heavy=f.boss&&R()<.45;f.tempo=f.heavy?1.15:f.boss?.76:.8+R()*.12;if(f.heavy)h.warn(f.x+Math.sin(to)*1.5,f.z+Math.cos(to)*1.5,f.tempo*.63)}
+ else if(f.cd<=0){f.st='swing';f.t=0;f.done=false;f.heavy=f.boss&&R()<.45;f.tempo=f.heavy?1.15:f.boss?.76:.8+R()*.12;h.swing(f,f.tempo*.63,f.heavy);if(f.heavy)h.warn(f.x+Math.sin(to)*1.5,f.z+Math.cos(to)*1.5,f.tempo*.63)}
  else if(R()<.7)step(f,to+f.side*PI/2,.9,dt)||(f.side*=-1);
  show(f,dt,act)}
 // ---- hunting you as a team. hunt: what the gang knows, which they share by shouting. {on, x, z: where you were last seen, lost: seconds since}

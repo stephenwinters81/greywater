@@ -152,16 +152,16 @@ function upstairs(){const k=new Kit(true),w=new Kit(true),g=new Kit(),c=new Kit(
  lamp2=new T.SpotLight(0xffb060,1,9,1.45,.9,.8);lamp2.position.set(X2+1.1,2.6,Z+1.1);lamp2.target.position.set(X2-.5,0,Z-.3);lamp2.castShadow=true;lamp2.shadow.mapSize.set(1024,1024);lamp2.shadow.bias=-.002;lamp2.shadow.radius=3;lamp2.shadow.camera.near=.2;const p=new T.PointLight(0xffa850,.6,5,1.5);p.position.set(X2-1.7,1.0,Z+.95);const p2=new T.PointLight(0xffb868,.6,7,1.4);p2.position.set(X2+.6,1.6,Z);day2=new T.DirectionalLight(0xbfd0ff,.3);day2.position.set(X2+3,4,Z-5);day2.target.position.set(X2,0,Z);hemi2=new T.HemisphereLight(0xb08a78,0x4a3038,.6);scene2.add(lamp2,lamp2.target,p,p2,day2,day2.target,hemi2)}
 
 // ---- the people. A guest is on the way (to), inside (in) or leaving (out)
-const life=()=>h.life(),towns=()=>life().folk.filter(f=>!f.child&&!f.watch&&(f.town||0)===(o.town||0)&&!f.away&&!f.ride&&!f.place&&!f.busy&&!f.bed&&(f.guest||!h.busy(f))),guests=()=>life().folk.filter(f=>f.guest&&f.guest.of===me),watched=()=>on==='tap';
+const life=()=>h.life(),towns=()=>life().folk.filter(f=>!f.child&&!f.watch&&h.from(f)===(o.town||0)&&!f.away&&!f.ride&&!f.place&&!f.busy&&!f.bed&&(f.guest||!h.busy(f))),guests=()=>life().folk.filter(f=>f.guest&&f.guest.of===me),watched=()=>on==='tap';
 const inSeat=s=>guests().find(f=>f.guest.seat===s),pace=v=>v||1.35;
-function want(){if(o.want)return Math.min(SEATS.length-1,o.want());const q=h.hour(),n=q<1.6?2:q<5.5?0:q<8?3:q<11?6:q<14?10:q<17?8:q<21?13:q<22.5?9:q<23.5?5:3;return Math.min(SEATS.length-1,n+(n>4&&h.rain()?2:0))}
+function want(){if(o.want)return Math.min(SEATS.length-1,o.want());const q=h.hour(),n=(h.rain()&&q>6&&q<23?2:0)+(q<1.6?2:q<5.5?0:q<8?3:q<11?6:q<14?10:q<17?8:q<21?13:q<22.5?9:q<23.5?5:3);return Math.max(0,Math.min(SEATS.length-1,n+(n>4&&h.rain()?2:0))-h.gone(o.town||0))}
 const spare=()=>SEATS.find(s=>!inSeat(s)&&!(self&&self.seat===s));
 const behind=s=>({x:X+s.x-sin(s.f)*.55,z:Z+s.z-cos(s.f)*.55});
 // a way across the room to a chair, ending in it
 function toSeat(f){const s=f.guest.seat,b=behind(s);f.path=[...h.find(b.x,b.z,.2,f.x,f.z),{x:X+s.x,z:Z+s.z}]}
 function indoors(f){const s=f.guest.seat;f.guest.st='in';scene.add(f.m.root);f.path=[];f.m.hand&&W.held(f.m.hand);f.m.off&&f.off&&W.held(f.m.off);
  if(watched()){f.x=X+(R()-.5)*.4;f.z=Z+r-.75;f.face=PI;if(s)toSeat(f);h.sfx.door&&quietDoor()}else{f.x=X+(s?s.x:-1);f.z=Z+(s?s.z:1.2);f.face=s?s.f:0}}
-function outdoors(f){W.scene.add(f.m.root);f.x=DOOR.x;f.z=DOOR.z;f.face=DOOR.face;f.guest=null;f.hidden=false;f.at=undefined;const j=f.jobs[f.ji]||f.jobs[0];W.held(f.m.hand,j[5]||f.held||undefined);f.wait=6+R()*8;f.path=h.find(j[0],j[1],.05,f.x,f.z)}
+function outdoors(f){W.scene.add(f.m.root);f.x=DOOR.x;f.z=DOOR.z;f.face=DOOR.face;f.guest=null;f.hidden=false;f.at=undefined;const j=f.jobs[f.ji]||f.jobs[0];if(f.trip){f.path=[];W.held(f.m.hand);return}W.held(f.m.hand,j[5]||f.held||undefined);f.wait=6+R()*8;f.path=h.find(j[0],j[1],.05,f.x,f.z)}
 function invite(f,now){const s=f.serve?null:spare();if(!s&&!f.serve)return false;f.guest={of:me,st:'to',seat:s,stay:60+R()*150,t:0,step:0};if(now)indoors(f);else f.path=h.find(DOOR.x,DOOR.z,.3,f.x,f.z);return true}
 function quietDoor(){h.snd(120,.3,'sine',.05,62);h.snd(230,.09,'sawtooth',.012,190)}
 // called for each of the townsfolk in turn, by life.js. True: this one is being looked after here
@@ -194,8 +194,8 @@ function play(dt){for(const k in game){const q=game[k],l=seats(k),was=q.t;if(sel
 let clink=3;function sounds(dt){if((clink-=dt)<0){clink=1.6+R()*4.5;const l=guests().filter(f=>f.sat);if(!l.length)return;const f=l[R()*l.length|0],v=loud(f.x-X,f.z-Z);R()<.6?h.snd(1700+R()*700,.09,'triangle',.028*v,1500):h.snd(150+R()*50,.12,'sine',.05*v,80)}}
 
 // ---- who ought to be here. One comes or goes at a time
-let next=2;function tend(dt){if(o.open&&!o.open())return;const l=towns();for(const d of l)if(d.serve&&!d.guest)invite(d,true);if((next-=dt)>0)return;next=3+R()*5;const g=l.filter(f=>f.guest&&!f.serve&&f.guest.st!=='out'),n=want(),busy=h.talking();
- const ask=()=>{const c=l.filter(f=>!f.guest&&!f.serve&&!h.due(f)&&f!==busy&&!(f.wait>200)&&!(f.home>t)&&!(f.down>0)&&!(f.flee>0)).sort((a,b)=>(b.regular||0)-(a.regular||0)||R()-.5)[0];if(c)invite(c)},go=()=>{const c=g.filter(f=>f.guest.st==='in'&&f!==busy&&f.sat!==false).sort((a,b)=>b.guest.t-b.guest.stay-a.guest.t+a.guest.stay)[0];if(c)leaves(c)};
+let next=2;function tend(dt){if(o.open&&!o.open())return;const l=towns();for(const d of l)if(d.serve&&!d.guest)invite(d,true);if((next-=dt)>0)return;next=!o.want&&h.rain()?1+R()*1.5:3+R()*5;const g=l.filter(f=>f.guest&&!f.serve&&f.guest.st!=='out'),n=want(),busy=h.talking();
+ const ask=()=>{const c=l.filter(f=>!f.guest&&!f.serve&&!h.due(f)&&f!==busy&&!(f.wait>200)&&!(f.home>t)&&!(f.down>0)&&!(f.flee>0)&&!h.wanted(f)).sort((a,b)=>(b.regular||0)-(a.regular||0)||R()-.5)[0];if(c)invite(c)},go=()=>{const c=g.filter(f=>f.guest.st==='in'&&f!==busy&&f.sat!==false).sort((a,b)=>b.guest.t-b.guest.stay-a.guest.t+a.guest.stay)[0];if(c)leaves(c)};
  const tired=g.find(f=>f.guest.st==='in'&&f!==busy&&(h.due(f)||h.busy(f)));if(tired)leaves(tired);else if(g.length<n)ask();else if(g.length>n)go();else if(R()<.25&&g.some(f=>f.guest.t>f.guest.stay))go()}
 function leaves(f){const s=f.guest.seat;f.home=t+70;f.sat=false;f.guest.st='out';W.held(f.m.hand);W.held(f.m.off);if(watched()){const b=behind(s);f.path=[b,...h.find(X,Z+r-.75,.2,b.x,b.z)]}}
 // everybody in their places at once: at the start, after loading and after a sleep
@@ -259,7 +259,7 @@ function look(cam,all){if(!on)return;const tap=on==='tap',x=cam.x-(tap?X:X2),z=c
  // nor does a lantern hang in front of your eyes
  if(tap)for(const o of hung){const v=Math.hypot(o.x-cam.x,o.z-cam.z)>1.5||cam.y<o.y-.5;o.l.forEach(m=>m.visible=v)}}
 front.of=me;if(o.DOOR)Object.defineProperties(front,{x:{get:()=>DOOR.x-sin(DOOR.face)*.55},z:{get:()=>DOOR.z-cos(DOOR.face)*.55}});
-return Object.defineProperties(me,Object.getOwnPropertyDescriptors({visit,update,look,enter,leave,rise,shut,use,verb,settle,empty,front,out,send(f){if(f.guest.st==='in')leaves(f)},bed,DOOR,free,seats:ALL,X,Z,want,get inside(){return guests().filter(f=>f.guest.st!=='to')},get list(){return on?LIST[on]():[]},get on(){return on},set open(v){lifted=v},get self(){return self},get dice(){return G0},drink(){mugs++},build(){if(!made)build()},
+return Object.defineProperties(me,Object.getOwnPropertyDescriptors({visit,update,look,enter,leave,rise,shut,use,verb,settle,empty,welcome:invite,front,out,send(f){if(f.guest.st==='in')leaves(f)},bed,DOOR,free,seats:ALL,X,Z,want,get inside(){return guests().filter(f=>f.guest.st!=='to')},get list(){return on?LIST[on]():[]},get on(){return on},set open(v){lifted=v},get self(){return self},get dice(){return G0},drink(){mugs++},build(){if(!made)build()},
  // as far as the rest of the country is concerned, somebody in here is at the front door
  seen:e=>e&&e.x>900&&!on&&(e.guest&&e.guest.of===me||e.inn&&!o.town)?{kind:'job',name:e.name,x:DOOR.x,z:DOOR.z,h:1.4}:e,get now(){return t}}))};
 // several taverns as one, for the rest of the game: whichever you are in, or the one a door belongs to

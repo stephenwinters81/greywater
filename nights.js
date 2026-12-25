@@ -1,7 +1,8 @@
 // Where everybody lives, and when they go to bed. As it gets late people leave what they are doing and walk home; in the morning they
 // come out again. The guards of the watch stay up. Any home can be walked into: they all share one room, made the first time you go in,
 // with the people of that house in their beds if they are asleep.
-// Nights(W, h). h: life, npcs, cart, find, pose, hero, hour, snd, lying, cover, talking, inn (the inn's doorstep), room (an Indoors of its own)
+// The same walk home serves when it rains (shelter.js says who and when): then they are up and about in the room, and f.bed.wet is set.
+// Nights(W, h). h: shelter, life, npcs, cart, find, pose, hero, hour, snd, lying, cover, talking, inn (the inn's doorstep), room (an Indoors of its own)
 const Nights=(W,h)=>{
 const T=THREE,{Kit,bend,box,cyl,ball,shade,cloth,C}=Models,PI=Math.PI,sin=Math.sin,cos=Math.cos;
 // ---- the houses. x, z: the middle of the house; ry: the way its door faces; out: how far the doorstep is from the middle; off: how far along the front
@@ -25,37 +26,56 @@ const LATE={harl:[25.8,8.2],nan:[25.6,8],gil:[23.6,7.6],perrin:[23.2,6.4],sorrel
 const hash=s=>{let k=7;for(const c of s)k=(k*31+c.charCodeAt(0))%997;return k/997};
 function hours(f){if(f.hrs)return f.hrs;const k=hash(f.id);return f.hrs=LATE[f.id]||(f.child?[19.2+k*.7,6.9+k*.8]:[21+k*1.5,5.3+(k*7%1)*1.3])}
 const due=f=>{const[a,b]=hours(f),q=h.hour(),e=q<12?q+24:q;return e>=a&&e<b+24};
+// in bed, or in out of the wet
+const wet=f=>h.shelter.wants(f,home(f)),stay=f=>due(f)||wet(f),within=f=>!!(f&&f.bed&&f.bed.st==='in'),abed=f=>within(f)&&!f.bed.wet;
+function mood(f){const w=!due(f)&&wet(f);if(w!==!!f.bed.wet&&(w||due(f))){f.bed.wet=w;f.bed.set=0}}
 // who is left out of it: the watch, wizards, whoever keeps the inn's bar, and anybody busy with something that will not wait
 const BAR={maren:1,dilly:1},bound=f=>f.watch||f.keep||f.magic||BAR[f.id]||f.place||f.busy||f.gone,home=f=>byId.get(f.id);
 let inside=null,t=0;const room=h.room,X=room.X,Z=room.Z;
 
-function indoors(f){f.bed.st='in';f.path=[];const q=home(f).step;f.x=q.x;f.z=q.z;f.hidden=true;f.m.root.visible=false}
+function indoors(f){f.bed.st='in';f.bed.set=0;f.bed.late=inside===home(f);f.path=[];const q=home(f).step;f.x=q.x;f.z=q.z;f.hidden=true;f.m.root.visible=false}
 function out(f){const q=home(f);f.bed=null;f.hidden=false;f.x=q.step.x;f.z=q.step.z;f.face=q.ry;W.scene.add(f.m.root);f.at=undefined}
 const near=(f,d)=>{const p=h.hero();return Math.hypot(f.x-p.x,f.z-p.z)<d};
 const creak=()=>{h.snd(120,.3,'sine',.035,62);h.snd(230,.09,'sawtooth',.009,190)};
 // on the way home, and then in bed. True once they have to be left alone
-function homeward(f,dt,talk){const b=f.bed,q=home(f).step;if(b.st==='to'){const mv=!talk&&h.life().walk(f,dt,f.child?2.2:1.45);b.t+=dt;if(!f.path.length&&!talk){if(Math.hypot(f.x-q.x,f.z-q.z)<1.4||b.n++>3||!near(f,80)){if(near(f,14))creak();indoors(f);return}f.path=h.find(q.x,q.z,.3,f.x,f.z)}
+function homeward(f,dt,talk){const b=f.bed,q=home(f).step;if(b.st==='to'){const mv=!talk&&h.life().walk(f,dt,f.child?b.wet?2.7:2.2:b.wet?1.9:1.45);b.t+=dt;if(!f.path.length&&!talk){if(Math.hypot(f.x-q.x,f.z-q.z)<1.4||b.n++>3||!near(f,80)){if(near(f,14))creak();indoors(f);return}f.path=h.find(q.x,q.z,.3,f.x,f.z)}
   const see=near(f,80);f.m.root.visible=see;f.t+=dt;if(see)h.pose(f.m,f.x,f.z,f.face,dt,{t:f.t,act:talk?'chat':'',look:near(f,4.5)?h.hero():null});return}
  // indoors. You see them only if you are in there with them
- const i=inside===home(f)?inside.who.filter(id=>{const e=person(id);return e&&e.bed&&e.bed.st==='in'}).indexOf(f.id):-1;f.hidden=i<0||i>=BEDS.length;if(f.hidden){f.m.root.visible=false;f.x=q.x;f.z=q.z;return}
+ if(b.wet)return upright(f,dt,talk);
+ const i=inside===home(f)?inside.who.filter(id=>abed(person(id))).indexOf(f.id):-1;f.hidden=i<0||i>=BEDS.length;if(f.hidden){f.m.root.visible=false;f.x=q.x;f.z=q.z;return}
  const c=BEDS[i];if(f.m.root.parent!==room.scene){room.scene.add(f.m.root);W.held(f.m.hand);W.held(f.m.off)}f.m.root.visible=true;f.t+=dt;const s=c.s||1;f.x=X+c.x;f.z=Z+c.z;f.face=c.ry;h.pose(f.m,f.x,f.z,c.ry,dt,{act:'abed',abed:h.lying(c.y),t:f.t+i*2,near:true,turn:60,y:0})}
+// waiting for the rain to stop: grown people take the stools, then stand by the fire or on the rug. Children stand close to the hearth
+const STOOLS=[2.6,-1].map(a=>({x:2.35+sin(a)*.98,z:-.9+cos(a)*.98,f:a+PI,seat:1})),UP=[...STOOLS,{x:.75,z:-1.95,f:PI+.25,act:'stand'},{x:-.7,z:.75,f:2.6,act:'stand'}],LOW=[{x:-.55,z:-1.35,f:PI-.3,act:'stand'},{x:.15,z:-1.15,f:PI,act:'stand'},{x:-1.05,z:-.65,f:2.5,act:'stand'}];
+function upright(f,dt,talk){const b=f.bed,q=home(f),mine=q.who.filter(id=>{const e=person(id);return e&&!!e.child===!!f.child}),s=inside===q?(f.child?LOW:UP)[mine.indexOf(f.id)]:null;f.hidden=!s;if(!s){f.m.root.visible=false;f.path=[];f.x=q.step.x;f.z=q.step.z;return}
+ const x=X+s.x,z=Z+s.z;if(!b.set||f.m.root.parent!==room.scene){b.set=1;room.scene.add(f.m.root);W.held(f.m.hand);W.held(f.m.off);f.path=[];b.at=0;if(b.late){f.x=X;f.z=Z+3.1;f.face=PI}else{f.x=x;f.z=z;b.at=1}b.late=0}
+ f.m.root.visible=true;f.t+=dt;const go=b.off?{x:X,z:Z+3.1}:{x,z};
+ if(!talk&&(b.off||!b.at)){b.at=0;if(!f.path.length)f.path=[...h.find(go.x,go.z,.3,f.x,f.z),go];h.life().walk(f,dt,1.3);b.n=(b.n||0)+dt;if(Math.hypot(f.x-go.x,f.z-go.z)<.15||b.n>9){b.n=0;f.path=[];if(b.off)b.gone=1;else{b.at=1;f.x=x;f.z=z}}else return h.pose(f.m,f.x,f.z,f.face,dt,{t:f.t,near:true})}
+ if(b.at)f.face=s.f;const p=h.hero();h.pose(f.m,f.x,f.z,f.face,dt,{act:b.at&&s.seat?talk||mine.slice(0,2).every(id=>{const e=person(id);return within(e)&&e.bed.wet&&e.bed.at})&&mine.length>1?'gab':'sit':talk?'chat':b.at?s.act:'stand',t:f.t,tt:f.t,sd:f.sd??=Math.random()*6,up:0,go:-1,near:true,turn:9,look:talk||near(f,2.5)?p:null})}
+// may they go out again? If you are in the room with them they walk to the door first
+function parted(f){const b=f.bed;if(inside!==home(f)||f.hidden)return true;if(!b.wet)return!near(f,1.1);b.off=1;return!!b.gone}
+// back to work from wherever they are
+function resume(f){const j=f.jobs&&f.jobs[f.ji||0];if(j&&!f.child){f.path=h.find(j[0],j[1],.05,f.x,f.z);W.held(f.m.hand,j[5]||f.held||undefined);f.wait=6}}
 // the folk of the town, called for each of them in turn by life.js. True: they are being looked after here
-function visit(f,dt,talk){if(f.guest)return false;if(!f.bed){if(!home(f)||bound(f)||f.down>0||f.flee>0||talk||!due(f))return false;
+function visit(f,dt,talk){if(f.guest)return false;if(!f.bed){if(!home(f)||bound(f)||f.down>0||f.flee>0||talk||!stay(f))return false;
   if(f.ride){if(!h.cart().parked)return false;const p=h.cart();f.x=p.x+cos(p.root.rotation.y)*1.5;f.z=p.z-sin(p.root.rotation.y)*1.5;f.up=0}
-  f.bed={st:'to',t:0,n:0};f.path=[];W.held(f.m.hand);if(home(f).inn&&Math.hypot(f.x-h.inn.x,f.z-h.inn.z)<1.6){indoors(f);return true}}
- else if(f.bed.st==='in'&&!talk&&!due(f)&&!(inside&&inside===home(f)&&near(f,1.1))){out(f);if(near(f,14))creak();if(f.ride)f.bed={st:'back',n:0};else{if(f.jobs&&f.jobs[f.ji||0]&&!f.child){const j=f.jobs[f.ji||0];f.path=h.find(j[0],j[1],.05,f.x,f.z);W.held(f.m.hand,j[5]||f.held||undefined);f.wait=6}return false}}
+  f.bed={st:'to',t:0,n:0,wet:!due(f)};f.path=[];W.held(f.m.hand);if(home(f).inn&&Math.hypot(f.x-h.inn.x,f.z-h.inn.z)<1.6){indoors(f);return true}}
+ else if(f.bed.st==='to'&&f.bed.wet&&!talk&&!stay(f)){f.bed=null;resume(f);return false}
+ else if(f.bed.st==='in'&&!talk&&!stay(f)&&parted(f)){out(f);if(near(f,14))creak();if(f.ride)f.bed={st:'back',n:0};else{resume(f);return false}}
+ if(f.bed.st!=='back')stay(f)?(f.bed.off=0,mood(f)):0;
  if(f.bed&&f.bed.st==='back'){const p=h.cart();f.t+=dt;if(!f.path.length){if(Math.hypot(f.x-p.x,f.z-p.z)<2.6||f.bed.n++>3||!near(f,80)){f.bed=null;return false}f.path=h.find(p.x,p.z,1.7,f.x,f.z)}h.life().walk(f,dt,1.5);f.m.root.visible=near(f,80);h.pose(f.m,f.x,f.z,f.face,dt,{t:f.t})}
  else homeward(f,dt,talk);if(f.ride)h.cart().rest(dt);return true}
 // the people who stand at their own post all day, called for each of them in turn by game.js
 function post(n,dt,talk){if(!home(n)||bound(n))return false;n.at0||={x:n.x,z:n.z,ry:n.ry};n.path||=[];n.t||=0;const v=n.at0;
- if(!n.bed){if(talk||!due(n))return false;n.bed={st:'to',t:0,n:0};n.gear=n.held;W.held(n.m.hand);W.held(n.m.off)}
- else if(n.bed.st==='in'&&!talk&&!due(n)&&!(inside===home(n)&&inside)){out(n);n.bed={st:'back',n:0}}
+ if(!n.bed){if(talk||!stay(n))return false;n.bed={st:'to',t:0,n:0,wet:!due(n)};n.gear=n.held;W.held(n.m.hand);W.held(n.m.off)}
+ else if(n.bed.st==='to'&&n.bed.wet&&!talk&&!stay(n)){n.path=[];n.bed={st:'back',n:0}}
+ else if(n.bed.st==='in'&&!talk&&!stay(n)&&(n.bed.wet?parted(n):!(inside===home(n)&&inside))){out(n);n.bed={st:'back',n:0}}
+ if(n.bed.st!=='back'&&stay(n)){n.bed.off=0;mood(n)}
  if(n.bed.st==='back'){n.t+=dt;const l=Math.hypot(n.x-v.x,n.z-v.z);if(!n.path.length){if(l<.15||n.bed.n++>3||!near(n,104)){post0(n);return false}n.path=l<1.8?[{x:v.x,z:v.z}]:h.find(v.x,v.z,1.2,n.x,n.z)}if(!talk)h.life().walk(n,dt,1.4);n.m.root.visible=near(n,104);h.pose(n.m,n.x,n.z,n.face,dt,{t:n.t,act:talk?'chat':''});return true}
  homeward(n,dt,talk);return true}
 function post0(n){n.bed=null;n.hidden=false;n.path=[];const v=n.at0;W.scene.add(n.m.root);n.x=v.x;n.z=v.z;n.ry=n.face=v.ry;if(n.held)W.held(n.m.hand,n.held,n.arg)}
 
 // everybody where they ought to be, at once: at the start, after loading and after a sleep
-function settle(){for(const f of[...h.life().folk,...h.npcs()]){if(!home(f)||bound(f)||f.guest)continue;const post=f.kind==='npc';if(due(f)){if(post){f.at0||={x:f.x,z:f.z,ry:f.ry};f.t||=0}f.bed={st:'in',t:0,n:0};W.held(f.m.hand);indoors(f)}else if(f.bed){if(post)post0(f);else{const j=f.jobs&&f.jobs[f.ji||0];out(f);if(j&&!f.child){f.x=j[0];f.z=j[1];f.path=[]}if(!f.child&&j)W.held(f.m.hand,j[4]||f.held||undefined)}}}}
+function settle(){h.shelter.settle();for(const f of[...h.life().folk,...h.npcs()]){if(!home(f)||bound(f)||f.guest)continue;const post=f.kind==='npc';if(due(f)||wet(f)&&(post||!h.shelter.leans(f,home(f)))){if(post){f.at0||={x:f.x,z:f.z,ry:f.ry};f.t||=0}f.bed={st:'in',t:0,n:0,wet:!due(f)};W.held(f.m.hand);indoors(f)}else if(f.bed){if(post)post0(f);else{const j=f.jobs&&f.jobs[f.ji||0];out(f);if(j&&!f.child){f.x=j[0];f.z=j[1];f.path=[]}if(!f.child&&j)W.held(f.m.hand,j[4]||f.held||undefined)}}}}
 
 // ---- the room. Two cots go up beside the one good bed
 const BEDS=[{x:-2.75,z:-1.1,ry:0,y:.58},{x:-2.35,z:2.3,ry:-.78,y:.36},{x:2.35,z:2.45,ry:.76,y:.36}];let made=false;const cots=[];
@@ -68,13 +88,13 @@ function build(){made=true;for(const b of BEDS.slice(1)){const k=new Kit(true),c
 const blocked=(x,z)=>inside&&cots.some((c,i)=>{if(!c.g.visible)return false;const b=BEDS[i+1],dx=x-X-b.x,dz=z-Z-b.z,u=dx*cos(b.ry)-dz*sin(b.ry),v=dx*sin(b.ry)+dz*cos(b.ry);return Math.abs(u)<.62&&Math.abs(v)<1.15});
 const doorOut={kind:'homeout',name:'the street',x:X,z:Z+4,h:1.5,r:.9},hearth={kind:'hearth',name:'the hearth',x:X,z:Z-3.1,h:1.1,r:.9};
 function enter(hero,q){const p=room.enter(hero);if(!made)build();inside=q;const f=W.room.free;if(!room.own){room.own=f;}W.room.free=(x,z)=>room.own(x,z)&&!blocked(x,z);cots.forEach((c,i)=>c.g.visible=q.who.length>i+1);t=0;update(0,1);return p}
-function leave(hero){const q=inside;inside=null;for(const id of q.who){const f=person(id);if(f&&f.bed&&f.bed.st==='in'){W.scene.add(f.m.root);f.x=q.step.x;f.z=q.step.z;f.hidden=true;f.m.root.visible=false}}room.leave(hero);return q}
-function update(dt,light){if(!inside)return;t+=dt;room.update(dt,light);const l=inside.who.filter(id=>{const e=person(id);return e&&e.bed&&e.bed.st==='in'});cots.forEach((c,i)=>{c.e.visible=l.length>i+1;c.a.visible=!c.e.visible});if(room.quilt)h.cover(room.quilt,l.length?1:0,.5,.58)}
+function leave(hero){const q=inside;inside=null;for(const id of q.who){const f=person(id);if(f&&f.bed&&f.bed.st==='in'){W.scene.add(f.m.root);f.x=q.step.x;f.z=q.step.z;f.path=[];f.bed.set=0;f.hidden=true;f.m.root.visible=false}}room.leave(hero);return q}
+function update(dt,light){if(!inside)return;t+=dt;room.update(dt,light);const l=inside.who.filter(id=>abed(person(id)));cots.forEach((c,i)=>{c.e.visible=l.length>i+1;c.a.visible=!c.e.visible});if(room.quilt)h.cover(room.quilt,l.length?1:0,.5,.58)}
 // back to how it was when the game was made
 const first=homes.map(q=>[q,[...q.who]]);function reset(){homes.length=0;byId.clear();for(const[q,l]of first){q.who=[...l];homes.push(q);for(const id of l)byId.set(id,q);label(q)}}
 function remove(q){const i=homes.indexOf(q);if(i>=0)homes.splice(i,1);for(const id of q.who)byId.delete(id)}
-const asleep=f=>!!(f&&f.bed&&f.bed.st==='in');
+const asleep=f=>!!abed(f);
 const verb=e=>({homein:'Go into',homeout:'Go out to'})[e.kind];
-return{reset,remove,BAR,homes,add,move,label,visit,post,settle,enter,leave,update,due:f=>!!home(f)&&!bound(f)&&due(f),asleep,verb,person,homeOf:id=>byId.get(id),near:()=>inside?[]:homes.filter(q=>!q.inn).map(q=>q.door).filter(d=>near(d,14)),get list(){return[doorOut,hearth]},get on(){return inside},look:(c,all)=>{if(inside)room.look(c,all)},
+return{reset,remove,BAR,homes,add,move,label,visit,post,settle,enter,leave,update,due:f=>!!home(f)&&!bound(f)&&due(f),asleep,within,verb,person,homeOf:id=>byId.get(id),near:()=>inside?[]:homes.filter(q=>!q.inn).map(q=>q.door).filter(d=>near(d,14)),get list(){return[doorOut,hearth]},get on(){return inside},look:(c,all)=>{if(inside)room.look(c,all)},
  // as far as the rest of the country is concerned, somebody asleep is at their own front door
- seen:e=>asleep(e)&&!inside?{kind:'job',name:e.name,x:home(e).door.x,z:home(e).door.z,h:1.4}:e}};
+ seen:e=>within(e)&&!inside?{kind:'job',name:e.name,x:home(e).door.x,z:home(e).door.z,h:1.4}:e}};
