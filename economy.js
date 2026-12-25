@@ -66,7 +66,7 @@ function morning(){n.day++;tally();for(const t of TOWNS){const L=LAND[t],o=n.t[t
 const lift=(t,k,q)=>{const s=n.t[t].s;s[k]=clamp(s[k]+q,5,100)};
 const made=(t,k,sec)=>{const w=SECS[t][k];if(w)lift(t,k,LAND[t].make[k]/w*sec)};
 const load=()=>{const m=LAND[0].make;lift(0,'stone',m.stone/LOADS);lift(0,'iron',m.iron/LOADS);lift(0,'food',6/LOADS)};
-const eats=(t,k)=>LAND[t].use[k]+(k==='food'?h.folk().filter(f=>f.newcomer&&(f.town||0)===t).length*.8:0);
+const eats=(t,k)=>LAND[t].use[k]+(k==='food'?h.folk().reduce((n,f)=>n+((f.town||0)!==t?0:f.newcomer||f.adult?1:f.kid?.5:0),0)*.8:0);
 const hunger=dt=>{for(const t of TOWNS)for(const k of KEYS){const q=n.t[t].need;q[k]=Math.min(20,(q[k]||0)+eats(t,k)*dt/DAY)}};
 const need=t=>{const q=n.t[t].need,k=KEYS.reduce((a,b)=>(q[b]||0)>(q[a]||0)?b:a);return q[k]>=4?k:''};
 const use=(t,k)=>{const q=n.t[t].need;lift(t,k,-(q[k]||0));q[k]=0};
@@ -87,7 +87,7 @@ function robbed(t,c){const o=n.t[t];if(!o||!c)return'';if(o.out>60){const q=Math
 const FULL=12,FEW=5,BREW=.8;let ale_=null,aleT=-1;
 function taverns(){const S=h.towns().S,l=[{t:0,name:'the inn at Greywater'},{t:1,name:'the inn at Thornmere'}];if(h.estate().open())l.push({t:2,name:'your tavern'});for(const s of S)if(s&&s.t!==3)for(const b of s.list)if(b.kind==='tavern'&&b.st>=h.towns().last(b))l.push({t:s.t,name:'another tavern'});return l}
 function ale(){const now=n.day*1e3+Math.floor(n.next/60);if(ale_&&aleT===now)return ale_;aleT=now;const l=taverns().length,d=h.folk().filter(f=>f.town!==3&&!f.kid&&!f.child).length,each=d/l,k=clamp((each-FEW)/(FULL-FEW),0,1);return ale_={price:BREW+1.2*k,profit:1.2*k,k,taverns:l,drinkers:d}}
-const drank=t=>{const c=t===3?1.2:ale().profit;if(t===2){const E=h.estate().E;E.purse=Math.min(TILL,E.purse+c)}else{const id=Object.keys(INNS).find(i=>INNS[i]===t);if(id)n.w[id]+=c}};
+const drank=t=>{const c=t===3?1.2:ale().profit;if(t===2)h.estate().earn(c,'drink');else{const id=Object.keys(INNS).find(i=>INNS[i]===t);if(id)n.w[id]+=c}};
 
 // ---- markets. Anybody may shop at any of them, but only if they need to: their town has to be less than well fed, and they
 // have not been yet today. What they buy they carry home, so it is on their own town's shelf afterwards
@@ -109,8 +109,9 @@ function work(t){if(t===2){const e=h.estate();if(!e.open())return 0;const idle=e
 
 // ---- your own building crew. The till pays first, and then you
 const building=()=>{const E=h.estate().E;return!!(E.own&&E.hired&&E.hands&&h.towns().S[2].now)};
-function crew(){if(!building()){n.unpaid=0;return}const E=h.estate().E,a=Math.min(CREW,Math.floor(E.purse)),b=CREW-a;if(h.count('coins')<b){if(!n.unpaid)h.log(`There was no money to pay your builders. They have put down their tools until there is ${P(CREW)} in the till or in your pocket.`,'r');n.unpaid=1;return}
- E.purse-=a;if(b)h.take('coins',b);if(b)h.log(`You pay your builders ${P(b)} for the day${a?', and the till pays the rest':''}.`,'b');else if(n.unpaid)h.log('The till has paid your builders. They are back at work.','g');n.unpaid=0}
+const where=()=>h.estate().purseAt().where==='hall'?'the town’s purse':'the till';
+function crew(){if(!building()){n.unpaid=0;return}const E=h.estate().E,a=Math.min(CREW,Math.floor(E.purse)),b=CREW-a;if(h.count('coins')<b){if(!n.unpaid)h.log(`There was no money to pay your builders. They have put down their tools until there is ${P(CREW)} in ${where()} or in your pocket.`,'r');n.unpaid=1;return}
+ h.estate().pay(a,'crew');if(b)h.take('coins',b);if(b)h.log(`You pay your builders ${P(b)} for the day${a?`, and the rest comes out of ${where()}`:''}.`,'b');else if(n.unpaid)h.log('Your builders have been paid. They are back at work.','g');n.unpaid=0}
 
 // ---- buying and selling
 function trader(id){TALK[id]=()=>{if(h.work().shut(id))return h.say('I have nothing to sell you, and nothing to say to you. Speak to the watch first.',[['Goodbye.',0]]);

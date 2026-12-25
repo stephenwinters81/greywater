@@ -118,7 +118,7 @@ const WORD={food:K.food.word,rest:K.rest.word,warm:K.warm.word,water:['Thirsty',
 const HURRY=' Hold Shift to hurry.';
 const ADVICE={
  food(){const k=h.meal();return(k?`Press F to eat the ${ITEMS[k].n.toLowerCase()}.`:'You have no food. Buy some, or a hot supper from an innkeeper.')+(k||g.food<2?'':HURRY)},
- rest(){return'Sleep in your own bed or at your camp, or rent a bed at an inn.'+(g.rest===2?HURRY:'')},
+ rest(){const b=h.homebed();return(b?`Sleep at home (${b.name}), at your camp, or rent a bed at an inn.`:'Sleep at your camp, or rent a bed at an inn.')+(g.rest===2?HURRY:'')},
  warm(){const eq=h.eq(),k=h.bag().map(b=>b[0]).filter(k=>ITEMS[k]&&ITEMS[k].warm&&ITEMS[k].warm>((ITEMS[eq[ITEMS[k].slot]]||{}).warm||0)).sort((a,b)=>ITEMS[b].warm-ITEMS[a].warm)[0];return k?`Put on the ${ITEMS[k].n.toLowerCase()} from your pack, and get to a fire.`:(W.wx.rain>.3||W.wx.snow>.3)?'Get out of the weather, or warm up by a fire.':'Get to a fire or go indoors.'},
  water(){return h.thirst.n.sips>0&&h.thirst.thirsty()?'Press F to drink from your waterskin.':'Drink at the river, an oasis or the pool in the square.'+(g.water===2?HURRY:'')}};
 const box=el('div',{id:'plight'}),live=el('div',{});live.setAttribute('role','status');live.style.cssText='position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)';$('#hud').append(box,live);const plate={};

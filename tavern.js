@@ -152,7 +152,7 @@ function upstairs(){const k=new Kit(true),w=new Kit(true),g=new Kit(),c=new Kit(
  lamp2=new T.SpotLight(0xffb060,1,9,1.45,.9,.8);lamp2.position.set(X2+1.1,2.6,Z+1.1);lamp2.target.position.set(X2-.5,0,Z-.3);lamp2.castShadow=true;lamp2.shadow.mapSize.set(1024,1024);lamp2.shadow.bias=-.002;lamp2.shadow.radius=3;lamp2.shadow.camera.near=.2;const p=new T.PointLight(0xffa850,.6,5,1.5);p.position.set(X2-1.7,1.0,Z+.95);const p2=new T.PointLight(0xffb868,.6,7,1.4);p2.position.set(X2+.6,1.6,Z);day2=new T.DirectionalLight(0xbfd0ff,.3);day2.position.set(X2+3,4,Z-5);day2.target.position.set(X2,0,Z);hemi2=new T.HemisphereLight(0xb08a78,0x4a3038,.6);scene2.add(lamp2,lamp2.target,p,p2,day2,day2.target,hemi2)}
 
 // ---- the people. A guest is on the way (to), inside (in) or leaving (out)
-const life=()=>h.life(),towns=()=>life().folk.filter(f=>!f.child&&!f.watch&&h.from(f)===(o.town||0)&&!f.away&&!f.ride&&!f.place&&!f.busy&&!f.bed&&(f.guest||!h.busy(f))),guests=()=>life().folk.filter(f=>f.guest&&f.guest.of===me),watched=()=>on==='tap';
+const life=()=>h.life(),towns=()=>life().folk.filter(f=>!f.child&&!f.watch&&h.from(f)===(o.town||0)&&!f.away&&!f.ride&&!f.place&&!f.busy&&!f.bed&&(f.guest?f.guest.of===me:!h.busy(f))),guests=()=>life().folk.filter(f=>f.guest&&f.guest.of===me),watched=()=>on==='tap';
 const inSeat=s=>guests().find(f=>f.guest.seat===s),pace=v=>v||1.35;
 function want(){if(o.want)return Math.min(SEATS.length-1,o.want());const q=h.hour(),n=(h.rain()&&q>6&&q<23?2:0)+(q<1.6?2:q<5.5?0:q<8?3:q<11?6:q<14?10:q<17?8:q<21?13:q<22.5?9:q<23.5?5:3);return Math.max(0,Math.min(SEATS.length-1,n+(n>4&&h.rain()?2:0))-h.gone(o.town||0))}
 const spare=()=>SEATS.find(s=>!inSeat(s)&&!(self&&self.seat===s));

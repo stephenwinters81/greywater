@@ -3,7 +3,7 @@
 // World asks World.room about the floor and what stands in the way; the painter draws World.room.scene while World.room.on.
 const Indoors=(W,h={})=>{
 const T=THREE,{Kit,bend,box,cyl,cone,ball,lathe,shade,smooth,clamp,at,glow,soft,masonry,cloth,C}=Models,PI=Math.PI,R=Math.random,X=h.X||1000,Z=1000,r=4.4,H=2.7;
-const scene=new T.Scene(),room=W.room;scene.background=new T.Color(0x0a0910);if(h.X)(W.rooms||=[]).push(scene);else room.scene=scene;let quilt=null,made=false,on=false,open=0,lid=null,flames=[],lamp=null,fire=null,day=null,panes=null,hemi=null;
+const scene=new T.Scene(),room=W.room;scene.background=new T.Color(0x0a0910);if(h.X)(W.rooms||=[]).push(scene);else room.scene=scene;let cot=[],quilt=null,made=false,on=false,open=0,lid=null,flames=[],lamp=null,fire=null,day=null,panes=null,hemi=null;
 // seen from the back a wall is not there, so you can look in on the room from outside it
 const near=m=>{const q=new T.MeshPhongMaterial({vertexColors:true,map:m.map,bumpMap:m.bumpMap,bumpScale:m.bumpScale,shininess:4,specular:0x0c0c10,side:T.FrontSide,defines:{NOWX:1}});return q};
 const pol=(a,q,y=0)=>[Math.sin(a)*q,y,Math.cos(a)*q];
@@ -17,7 +17,7 @@ const list=[bed,chest,hearth,door,paint];
 
 // whatever stands against the wall on your side of the room is taken away while it would hide the rest
 const sides=[],screens=[];
-function build(){made=true;const k=new Kit(true),st=new Kit(true),g=new Kit(),w=new Kit(true),c=new Kit(true),dk=new Kit(true),dc=new Kit(true),sk=new Kit(true);dk.uv=sk.uv=k.uv=.6;st.uv=.5;w.uv=.5;c.uv=.9;
+function build(){made=true;const k=new Kit(true),st=new Kit(true),g=new Kit(),w=new Kit(true),c=new Kit(true),dk=new Kit(true),dc=new Kit(true),sk=new Kit(true);const k0=k,c0=c,bk=new Kit(true),bc=new Kit(true);bk.uv=.6;bc.uv=.9;dk.uv=sk.uv=k.uv=.6;st.uv=.5;w.uv=.5;c.uv=.9;
  // floorboards, a wall that leans in as it rises, and a tall roof above it, all facing inwards
  w.add(new T.CircleGeometry(r+.1,56).rotateX(-PI/2),0x000000,0,-.02,0);
  for(let i=0;i<22;i++){const u=-r+(i+.5)*(2*r/22),L=2*Math.sqrt(Math.max(0,(r+.05)**2-u*u));for(let s=0,o=-L/2;s<3&&o<L/2-.05;s++){const l=Math.min(L/2-o,L*(.28+R()*.3)+(s===2?9:0));const e=Math.min(l,L/2-o);k.add(box(2*r/22-.018,.05,e-.018),shade(0x6b4e38,.72+R()*.42),u,-.02+R()*.006,o+e/2);o+=e}}
@@ -42,7 +42,7 @@ function build(){made=true;const k=new Kit(true),st=new Kit(true),g=new Kit(),w=
  k.add(cyl(.016,.016,1.3,6),0x22242a,0,1.42,z0+.22,0,0,PI/2).add(cyl(.01,.01,.42,5),0x22242a,0,1.2,z0+.22).add(lathe([[.03,0],[.2,.05],[.25,.18],[.2,.31],[.22,.34]],18),0x2a2c33,0,.68,z0+.22).add(new T.TorusGeometry(.2,.012,5,16,PI),0x22242a,0,1.0,z0+.22);
  for(const[x,a]of[[-.18,.5],[.16,-.45],[0,.05]])k.add(cyl(.07,.08,.75,9),shade(0x3a2a22,1),x,.2,z0+.3,PI/2,a,0);W.logs(k,1.75,0,-r+1.0,.25,3,.62);
  // the bed: a box of oak, straw, linen, and a quilt in patches that hangs over the side
- {const x=-2.75,z=-1.0;for(const[a,b]of[[-.52,-1.05],[.52,-1.05],[-.52,1.05],[.52,1.05]])k.add(cyl(.055,.065,b<0?1.15:.72,9),shade(C.wood,1.4),x+a,b<0?.57:.36,z+b).add(ball(.075,10,8),shade(C.wood,1.7),x+a,b<0?1.18:.75,z+b);
+ {const x=-2.75,z=-1.0,k=h.X?bk:k0,c=h.X?bc:c0;for(const[a,b]of[[-.52,-1.05],[.52,-1.05],[-.52,1.05],[.52,1.05]])k.add(cyl(.055,.065,b<0?1.15:.72,9),shade(C.wood,1.4),x+a,b<0?.57:.36,z+b).add(ball(.075,10,8),shade(C.wood,1.7),x+a,b<0?1.18:.75,z+b);
   k.add(box(1.02,.5,.07),shade(C.plank,1.15),x,.78,z-1.05).add(box(1.02,.24,.07),shade(C.plank,1.1),x,.42,z+1.05);for(const e of[-1,1])k.add(box(.07,.2,2.05),shade(C.plank,1.1),x+e*.52,.34,z);
   c.add(bend(box(.98,.24,2.0,8,3,14),v=>{v.y+=.02*Math.sin(v.x*7)*Math.sin(v.z*5)}),0xcfc4a8,x,.46,z);c.add(bend(ball(1,20,14),v=>v.set(v.x*.36,v.y*.1+.03*(1-v.x*v.x)*(1-v.z*v.z),v.z*.2)),0xe9e2d0,x,.66,z-.74);
   // the quilt is cloth of its own, so that it can be turned back and pulled up
@@ -68,7 +68,7 @@ function build(){made=true;const k=new Kit(true),st=new Kit(true),g=new Kit(),w=
  const l=new Kit(true);l.add(bend(new T.CylinderGeometry(.3,.3,.94,18,1,false,0,PI).rotateZ(PI/2),v=>{v.y*=.62}),oak,0,0,.3);for(const e of[-.36,.36])l.add(new T.TorusGeometry(.305,.022,6,16,PI).rotateY(PI/2),0x3a3d44,e,0,.3,0,0,0,1,.63,1);l.add(box(.1,.13,.04),0xb08d45,0,-.03,.61);lid=l.mesh();lid.position.set(u,.45,v-.3);
  // it opens towards the room
  const hinge=new T.Group();hinge.position.set(u,0,v);hinge.rotation.y=0;lid.position.set(0,.45,-.3);hinge.add(lid);
- const add=(q,m)=>{const o=q.mesh(m);o.position.set(X,0,Z);scene.add(o);return o};add(k);add(st,near(masonry));for(const[a,q,m]of[...sides,[0,dk],[0,dc,cloth],[1.2,sk]])screens.push([a,add(q,m)]);const wall=add(w,near(soft));wall.castShadow=false;add(c,cloth);const gl=add(g,glow);gl.castShadow=false;panes=add(win,new T.MeshBasicMaterial({color:0x8090c0}));panes.castShadow=panes.receiveShadow=false;hinge.position.x+=X;hinge.position.z+=Z;scene.add(hinge);
+ const add=(q,m)=>{const o=q.mesh(m);o.position.set(X,0,Z);scene.add(o);return o};add(k);if(h.X)cot=[add(bk),add(bc,cloth)];add(st,near(masonry));for(const[a,q,m]of[...sides,[0,dk],[0,dc,cloth],[1.2,sk]])screens.push([a,add(q,m)]);const wall=add(w,near(soft));wall.castShadow=false;add(c,cloth);const gl=add(g,glow);gl.castShadow=false;panes=add(win,new T.MeshBasicMaterial({color:0x8090c0}));panes.castShadow=panes.receiveShadow=false;hinge.position.x+=X;hinge.position.z+=Z;scene.add(hinge);
  {const g=Fire.make({roof:1,wide:1.5});g.position.set(X,.13,Z+z0+.33);g.scale.setScalar(.84);scene.add(g);flames.push(g)}
  // light: the fire does most of it, then the candles, then whatever comes in at the windows
  fire=new T.SpotLight(0xff9448,2.3,14,1.35,.7,1.1);fire.position.set(X,1.05,Z+z0+.55);fire.target.position.set(X,.75,Z+2.5);fire.castShadow=true;fire.shadow.mapSize.set(1024,1024);fire.shadow.bias=-.002;fire.shadow.radius=3;fire.shadow.camera.near=.3;scene.add(fire,fire.target);
@@ -79,6 +79,6 @@ function look(cam,all){if(!on)return;const x=cam.x-X,z=cam.z-Z,q=Math.hypot(x,z)
 let t=0;function update(dt,light){if(!on)return;t+=dt;Fire.tick(t,null,null,true);
  const f=Fire.flicker(t);fire.intensity=2.3*f;fire.position.x=X+.03*Math.sin(t*6);lamp.intensity=.75*(1+.04*Math.sin(t*13));day.intensity=.12+.5*light;hemi.intensity=.5+.32*light;
  panes.material.color.set(0x1c2550).lerp(new T.Color(0xf4d9c0),light);lid.rotation.x+=((open?-1.25:0)-lid.rotation.x)*Math.min(1,dt*7)}
-return{X,Z,scene,get quilt(){return quilt},list,bed,door,update,look,get on(){return on},set open(v){open=v},get made(){return made},build(){if(!made)build()},
+return{X,Z,scene,get quilt(){return quilt},get cot(){return cot},list,bed,door,update,look,get on(){return on},set open(v){open=v},get made(){return made},build(){if(!made)build()},
  // the hero belongs to one scene or the other
  enter(hero){if(!made)build();on=true;Object.assign(room,{on,scene,free,X,Z});scene.add(hero.root);return{x:X,z:Z+3.1,face:PI}},leave(hero){on=room.on=false;open=0;W.scene.add(hero.root)}}};

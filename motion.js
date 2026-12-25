@@ -81,6 +81,7 @@ function idle(m,o,t){const P=stance(),s=o.seed,w=smooth(-.55,.55,Math.sin(t*.31+
 // what the hands carry changes how the arms hang
 function carry(m,o,P,v){const run=smooth(2.1,3.7,v),go=smooth(.2,1,v),c=Math.cos(TAU*(o.ph-.03))*go;
  if(m.off.children.length&&m.off.children[0].userData.shield)P.arm[0]=[P.arm[0][0]*.35+.22,.2,mix(1.05,1.4,run),.5];
+ else if(m.off.children.length&&m.off.children[0].userData.name==='baby'){P.arm[0]={at:[-.05,1.09+.008*c,.25],wide:.8};if(!m.tool)P.arm[1]={at:[.1,1.03+.008*c,.24],wide:.8};P.hd[0]+=.1}
  if(!m.tool)return;const n=m.tool.userData.name;
  if(hangs(m)){P.arm[1]=[P.arm[1][0]*.35,.17,.2,.05];P.sway=c*.1;P.sp[2]-=.03}
  else if(n==='mug'||n==='tray'){P.arm[1]={at:n==='mug'?[.2,1.02,.3]:[.27,1.1+.01*c,.26],dir:[0,1,0],wide:.7};P.tool={a:[0,1,0],e:n==='mug'?[-1,0,0]:[0,0,1]}}

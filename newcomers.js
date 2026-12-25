@@ -14,7 +14,7 @@ const any=l=>l[R()*l.length|0],day=()=>{const q=h.hour();return q>=6.6&&q<16.6},
 // ---- the three questions
 const space=t=>h.towns.S[t].list.filter(b=>b.kind==='house'&&b.st>=h.towns.last(b)&&(!b.home||b.home.who.length<2));
 function beds(t){if(t===2)return Math.max(0,Math.min(own().MOST-live().length,space(2).reduce((n,b)=>n+2-(b.home?b.home.who.length:0),0)+Math.max(0,HALL-own().lodgers().length)));
- const s=h.towns.S[t];return Math.max(0,Math.min(h.towns.LIMIT-s.new.length-(s.left||0),space(t).reduce((n,b)=>n+2-(b.home?b.home.who.length:0),0)))}
+ const s=h.towns.S[t];return Math.max(0,Math.min(h.towns.LIMIT-s.new.length-(s.left||0)-h.family().adults(t),space(t).reduce((n,b)=>n+2-(b.home?b.home.who.length:0),0)))}
 // days of food in store, as the economy counts it. In your town the tavern's kitchen feeds the first eight, and after that it is up to the stalls
 function food(t){const e=h.econ();if(t===2){const n=live().length,s=own().E.stock;return n<=HALL?2:e&&e.food?e.food(2):(s.veg+s.bread)/n}return e&&e.food?e.food(t):2}
 // in your town: the farm, the bakery and the market, and one craft for every three people there to buy from it
@@ -84,8 +84,10 @@ function hear(f){const a=look(2),bye=[['Goodbye.',0]],E=own().E,craft=f.name.spl
 
 // ---- leaving for good. Hired hands, keepers and the families who were always here stay whatever happens
 const idle=f=>f&&!f.trip&&!f.bed&&!f.guest&&!f.errand&&!f.away&&!f.pack&&!f.toil&&!f.hidden&&!(f.down>0||f.flee>0||f.fall>0)&&h.talking()!==f;
-function restless(t,why){if(t===2){const E=own().E,l=E.who.map(w=>[w,folk(w[0])]).filter(q=>q[1]&&!q[1].passing).reverse();return(l.find(q=>!q[0][1])||(why==='food'?l[0]:null)||[])[1]}const l=h.towns.S[t].new;return l.length?folk('new'+l[l.length-1]):null}
-function part(f,t){const move=t===2?own().farewell(f):0;h.towns.forget(f.id);if(move===2)return;// a traveller who had stopped here simply stops calling it home
+function restless(t,why){if(t===2){const E=own().E,l=E.who.map(w=>[w,folk(w[0])]).filter(q=>q[1]&&!q[1].passing&&h.family().loose(q[1])).reverse();return(l.find(q=>!q[0][1])||(why==='food'?l[0]:null)||[])[1]}return h.towns.S[t].new.map(n=>folk('new'+n)).filter(f=>f&&h.family().loose(f)).pop()||null}
+// a married couple goes together, and takes the children along
+function part(f,t){const l=h.family().with(f);for(const e of l)part1(e,t);for(const e of l)h.family().forget(e.id)}
+function part1(f,t){const move=t===2?own().farewell(f):0;h.towns.forget(f.id);if(move===2)return;// a traveller who had stopped here simply stops calling it home
  h.nights.drop(f.id);if(move){f.back=move;h.nights.back(f.id)}else TALK[f.id]=()=>hear(f);away(f,move?move.t:t)}
 function leaving(f,dt,talk){const a=f.off_;if(talk){show(f,dt,'chat',{look:hero()});return}a.s+=dt;
  // one of the old townspeople goes home; anybody else goes on down the road
@@ -94,7 +96,7 @@ function leaving(f,dt,talk){const a=f.off_;if(talk){show(f,dt,'chat',{look:hero(
 const WHY={food:['There is not enough to eat here. I am sorry.','I cannot live on air. I am going where there is bread.'],work:['There is nothing for me to do here. I am off.','No work, no wages. I will try somewhere else.']};
 function mood(t,dt){const q=T[t],l=food(t)<HUNGRY,i=work(t)<0;q.hunger=l?q.hunger+dt:Math.max(0,q.hunger-dt*3);q.idle=i?q.idle+dt:Math.max(0,q.idle-dt*3);const why=q.hunger>=DAY?'food':q.idle>=DAY?'work':'',f=why&&restless(t,why);if(!f){q.told=null;return}
  if(!q.told||q.told[0]!==f.id){q.told=[f.id,why];if(t===2&&gap(hero(),own().LAND)<130||t!==2&&near(f,30))h.log(`${first(f)} is thinking of leaving ${town(t).name}. There is ${why==='food'?'not enough food':'no work for them'}.`,'r')}
- if(Math.max(q.hunger,q.idle)<DAY*2||!day()||!idle(f)||h.towns.busy(f)&&t!==2||h.raided(t))return;
+ if(Math.max(q.hunger,q.idle)<DAY*2||!day()||!h.family().with(f).every(idle)||h.towns.busy(f)&&t!==2||h.raided(t))return;
  q.told=null;q.hunger=Math.min(q.hunger,DAY*1.4);q.idle=Math.min(q.idle,DAY*1.4);if(near(f,26))h.say2(f,any(WHY[why]));part(f,t);if(near(f,130))h.log(`${first(f)} has left ${town(t).name}, because there was ${why==='food'?'not enough food':'no work'}.`,'r');h.save()}
 
 // ---- every frame, and for each person in turn before anything else has a say (life.js). True: they are being looked after here

@@ -27,13 +27,13 @@ function facts({b,k,i}){const[,one,many,job,call]=GOOD[k],w=E().who.filter(q=>q[
  const l=day(b),t=so(b),ready=c?c.filter(v=>v>=1).length*PICK:null;
  return{name:`Your ${call||k}${same?' '+(i+1):''}`,main:l!==null?`${n(l)} a day`:t===null?'':t?`${n(t)} so far today`:call?'Nothing made yet':'Nothing brought in yet',today:l!==null&&t!==null?`${num(t)} so far today`:'',ready:ready===null?'':ready?`${num(ready)} ready to pick`:'Nothing ripe yet',who:f?`${f.name.split(',')[0]} works here`:'Nobody works here yet'}}
 function figures(){const own=estate.open(),q=h.econ&&h.econ.ledger?h.econ.ledger():null,o={};
- if(own)o.till=q&&ok(q.till)?q.till:E().purse;
+ if(own)o.till=q&&ok(q.till)?q.till:E().purse;if(own&&estate.treasury&&estate.treasury.at==='hall')o.where='hall';
  const b=q&&ok(q.box)?q.box:0;if(b>0)o.box=b;
  if(own){const m=mine().filter(e=>e.k==='farm'||e.k==='bakery').map(e=>day(e.b)??so(e.b)).filter(v=>v!==null);if(m.length)o.food=m.reduce((a,v)=>a+v,0);if(q&&ok(q.wage)&&q.workers>0){o.wage=q.wage;o.workers=q.workers}}return o}
 let drawn='',shown='';
 function draw(){const o=figures(),key=JSON.stringify(o);if(key===drawn)return;drawn=key;let any=false;
  for(const k in cell){const v=o[k],d=cell[k];d.hidden=v===undefined;if(d.hidden)continue;any=true;d.lastChild.textContent=k==='wage'?`${Math.round(v*10)/10} a day`:num(v);
-  d.title={till:`${num(v)} coins in the till at your tavern. Tamsin hands them over when you ask.`,box:`${num(v)} coins in your strongbox at the inn.`,food:`Your farms and bakery bring ${num(v)} vegetables and loaves to your market in a day. The Town tab has each one.`,wage:`Your building crew: ${num(o.workers||0)} people at ${Math.round(v*10)/10} coins a day each, while something is going up.`}[k];d.setAttribute('role','img');d.setAttribute('aria-label',d.title)}
+  if(k==='till')d.querySelector('span').textContent=o.where?'Town purse':'At your tavern';d.title={till:o.where?`${num(v)} coins in the town’s purse, at your meeting house.`:`${num(v)} coins in the till at your tavern. Tamsin hands them over when you ask.`,box:`${num(v)} coins in your strongbox at the inn.`,food:`Your farms and bakery bring ${num(v)} vegetables and loaves to your market in a day. The Town tab has each one.`,wage:`Your building crew: ${num(o.workers||0)} people at ${Math.round(v*10)/10} coins a day each, while something is going up.`}[k];d.setAttribute('role','img');d.setAttribute('aria-label',d.title)}
  box.hidden=!any;$('#purse span').textContent=any?'Coins on hand':'Coins'}
 // the nearest of your farms and bakeries, while you stand by it. put() is the game's own way of pinning a label to a place
 function sign(put,on){let e=null,d=1e9;if(on){const p=h.hero();for(const q of mine()){const r=Math.hypot(q.b.x-p.x,q.b.z-p.z);if(r<h.size(q.k)+3.2&&r<d){d=r;e=q}}}
