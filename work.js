@@ -1,7 +1,7 @@
 // Earning your keep: days of paid work done by your own hand, bills that fall due, and what each town thinks of you.
 // Everything here is saved under s.work. The game hands in what it needs through h.
 const Work=(W,h)=>{ // h: log, banner, say, count, take, give, xp, hero, hour, folk, npcs, walk, act, stop, tool, dress, sfx, puff, horse, stabled, unhire, ui, save, close
-const{clamp,scene}=W,T=THREE,$=q=>document.querySelector(q),DAY=W.DAY,TOWN=['Greywater','Thornmere'],dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z),townAt=p=>p.z>330?1:0,coins=n=>`${n} coin${n===1?'':'s'}`,short=n=>n.replace(/^Old /,'').split(/[ ,]/)[0];
+const{clamp,scene}=W,T=THREE,$=q=>document.querySelector(q),DAY=W.DAY,TOWN=['Greywater','Thornmere','','Saffra'],dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z),townAt=p=>p.x>176?3:p.z>330?1:0,coins=n=>`${n} coin${n===1?'':'s'}`,short=n=>n.replace(/^Old /,'').split(/[ ,]/)[0];
 
 // ---- the tasks. act: how the body moves. every: seconds from one stroke to the next. hit: the point of the movement that counts, 0 to 1. rate: how many movements to one second of the animation
 const HOW={
@@ -32,20 +32,20 @@ odette:{how:'hoe',pay:10,verb:'Hoe',thing:'the cabbages',ask:'The cabbages are l
 bram:{how:'hang',pay:9,verb:'Hang up',thing:'the fish',ask:'Fish to hang and only two hands on me. Both racks, tails up.',done:'Neat work. You will smell of it until spring, mind.',at:[[12.7,428,1.15],[11.9,423.9,1.3]]},
 tilda:{carry:3,pay:10,load:'a smoked trout',ask:'Three orders, three smoked trout. Fast feet, please, there is a cat about.',done:'Did the cat get any? Then you have earned this.'},
 garrick:{how:'smith',pay:17,trust:10,verb:'Draw out',thing:'the iron',ask:'Boat nails, a hundred or so. The rhythm is the job. Find it and it does itself.',done:'You have an ear for it. Good.',of:[[42.6,433.6,.95]],n:14},
-ivo:{how:'look',pay:20,trust:15,night:1,verb:'Look out from',thing:'this post',ask:'Fancy a night round? Four posts, a good look from each. Mostly you will see owls.',done:'Nothing but owls? Perfect.',at:[[24.6,416,3.1],[47.6,428,1.5],[36,447,.2],[14.6,433.2,-1.6]]}};
-const LAWMEN={hild:0,ivo:1};
+ivo:{how:'look',pay:20,trust:15,night:1,verb:'Look out from',thing:'this post',ask:'Fancy a night round? Four posts, a good look from each. Mostly you will see owls.',done:'Nothing but owls? Perfect.',at:[[24.6,416,3.1],[47.6,428,1.5],[36,447,.2],[14.6,433.2,-1.6]]},...Saffra.JOBS};
+const LAWMEN={hild:0,ivo:1,rashid:3},TOWNS=[0,1,3];// standing is kept by town number; 2 is the player's own town, and has none
 // what a town calls you, from worst to best
 const KNOWN=[[-100,'Not welcome'],[-39,'Mistrusted'],[-9,'Stranger'],[10,'Known face'],[30,'Good neighbour'],[60,'Trusted']],title=t=>KNOWN.reduce((a,k)=>n.rep[t]>=k[0]?k:a)[1];
-const fresh=()=>({rep:[0,0],job:null,again:{},owe:{},let:{},next:DAY,hired:0});
+const fresh=()=>({rep:[0,0,0,0],job:null,again:{},owe:{},let:{},next:DAY,hired:0});
 let n=fresh(),on=null,spots=[],armed=0,tick=0;
-const all=()=>[...h.npcs(),...h.folk()],who=id=>all().find(p=>p.id===id),townOf=id=>(who(id)||{}).town?1:0,job=()=>n.job&&JOBS[n.job.id];
+const all=()=>[...h.npcs(),...h.folk()],who=id=>all().find(p=>p.id===id),townOf=id=>townIn((who(id)||{}).town),job=()=>n.job&&JOBS[n.job.id];
 
 // ---- standing. Good work and paid bills raise it slowly. Blows and unpaid bills lower it fast
 function deed(t,v,why){const was=title(t);n.rep[t]=clamp(n.rep[t]+v,-100,100);const now=title(t);if(why)h.log(why,v<0?'r':'g');if(now!==was){if(v>0){h.log(`${TOWN[t]} now thinks of you as: ${now.toLowerCase()}.`,'g');h.banner(now,TOWN[t],2.4)}else h.log(`${TOWN[t]} now thinks of you as: ${now.toLowerCase()}.`,'r')}h.ui()}
 // a price with somebody in that town. way 1: they pay you. way -1: you pay them
 const deal=(id,c,way)=>{const k=(clamp(n.rep[townOf(id)],-60,80)+h.edge())/400;return Math.max(1,Math.round(c*(1+k*way)))};
 const shut=id=>n.rep[townOf(id)]<=-40;
-function struck(e,down){const p=h.hero();if(!e||(e.kind!=='npc'&&e.kind!=='folk'&&dist(e,{x:0,z:20})>60&&dist(e,{x:34,z:430})>50))return;const person=e.kind==='npc'||e.kind==='folk',t=person?e.town?1:0:townAt(p);deed(t,person?down?-10:-2:-1,person&&down?`Word of that goes round ${TOWN[t]} quickly.`:'')}
+function struck(e,down){const p=h.hero();if(!e||(e.kind!=='npc'&&e.kind!=='folk'&&dist(e,{x:0,z:20})>60&&dist(e,{x:34,z:430})>50&&dist(e,Desert)>50))return;const person=e.kind==='npc'||e.kind==='folk',t=person?townIn(e.town):townAt(p);deed(t,person?down?-10:-2:-1,person&&down?`Word of that goes round ${TOWN[t]} quickly.`:'')}
 
 // ---- bills. Each person you owe has a slate: what for, how much, and how long the oldest part has waited
 const total=id=>n.owe[id]?Object.values(n.owe[id].l).reduce((a,b)=>a+b,0):0,DUE=3*DAY;
@@ -59,8 +59,8 @@ function rent(id){if(!n.let[id])return false;const o=n.owe[id];if(o&&o.l.rent){d
  const c=deal(id,25,-1);owe(id,c,'rent');h.log(`Another week's rent is due to ${short(who(id).name)}: ${coins(c)}.`,'b');return true}
 const FEED=2;
 function newDay(){for(const id in n.owe){const o=n.owe[id],t=townOf(id),nm=short((who(id)||{name:id}).name);if(o.age>DUE)deed(t,total(id)<10?-1:-3,`Your bill with ${nm} is late, and people have noticed. You owe ${coins(total(id))}.`);else if(o.age>DUE-DAY)h.log(`You owe ${nm} ${coins(total(id))}. Pay by tomorrow.`,'b')}
- if(h.horse()&&!h.stabled()){if(!n.hired){n.hired=1;h.log(`Marrick carts hay for your horse at ${coins(FEED)} a day, on his slate. A stable of your own costs nothing.`,'b')}owe('marrick',FEED,'stabling')}
- for(let t=0;t<2;t++)if(n.rep[t]<0)n.rep[t]=Math.min(0,n.rep[t]+1)}
+ if(h.horse()&&!h.stabled()){if(!n.hired){n.hired=1;h.log(`Marrick sends feed for your animals at ${coins(FEED)} a day, on his slate. A stable of your own costs nothing.`,'b')}owe('marrick',FEED,'stabling')}
+ for(const t of TOWNS)if(n.rep[t]<0)n.rep[t]=Math.min(0,n.rep[t]+1)}
 
 // ---- taking a job
 const gem=new T.OctahedronGeometry(.13),gold=new T.MeshBasicMaterial({color:0xffc766}),ringM=new T.MeshBasicMaterial({color:0xffc766,transparent:true,opacity:.75,depthWrite:false}),ringG=new T.RingGeometry(.42,.5,40).rotateX(-Math.PI/2);
@@ -71,7 +71,7 @@ function openNear(x,z){for(let r=0;r<4;r+=.4)for(let a=0;a<6.28;a+=.6){const X=x
 function lay(){spots=[];const q=n.job,j=job();if(!j||j.carry)return;const boss=who(q.id),H=HOW[j.how];const l=j.at?j.at.map(([x,z,f])=>({...openNear(x,z),f})):j.of?j.of.map(([x,z,d],i,a)=>beside(x,z,d,i,a.length>1)||{...openNear(x,z),f:0}):j.near.map(([x,z])=>({...openNear(boss.x+Math.cos(boss.ry)*x+Math.sin(boss.ry)*z,boss.z-Math.sin(boss.ry)*x+Math.cos(boss.ry)*z),f:boss.ry+Math.PI}));
  l.forEach((p,i)=>{if((q.did[i]||0)<1)spots.push({kind:'job',name:j.thing,...p,i,h:.5,reach:1.1,n:j.n||H.n})})}
 // who a load is for. Anybody who has gone indoors is swapped for somebody who is still about
-function askers(q,j){if(typeof j.carry==='string')return[j.carry];const t=townOf(q.id),l=h.folk().filter(f=>!f.child&&!f.watch&&!f.hidden&&(f.town?1:0)===t&&f.id!==q.id);l.sort(()=>Math.random()-.5);return l.slice(0,j.carry).map(f=>f.id)}
+function askers(q,j){if(typeof j.carry==='string')return[j.carry];const t=townOf(q.id),l=h.folk().filter(f=>!f.child&&!f.watch&&!f.hidden&&townIn(f.town)===t&&f.id!==q.id);l.sort(()=>Math.random()-.5);return l.slice(0,j.carry).map(f=>f.id)}
 function accept(id){const j=JOBS[id];n.job={id,did:[],mark:0,k:0,to:null};if(j.carry){n.job.to=askers(n.job,j);if(!n.job.to.length){n.job=null;return h.say('Everybody has gone in. Try me in the morning.',[['Goodbye.',0]])}}lay();h.dress();h.sfx.take();draw();h.save();
  h.log(j.carry?`You have ${j.load} for ${n.job.to.map(i=>short(who(i).name)).join(', ')}.`:'The places are marked with a gold ring, and on your map.','b')}
 const left=()=>{const j=job();return j.carry?n.job.to.length:spots.length},grade=()=>n.job.k?n.job.mark/n.job.k:1,ready=()=>!!n.job&&!left();
@@ -120,16 +120,16 @@ const task=document.createElement('div');task.id='quest';task.setAttribute('role
 let shown='';function draw(){const q=n.job,j=job();let t='';if(q){const nm=short(who(q.id).name);t=`<b>Work for ${nm}</b>${ready()?`Go back to ${nm} for your pay`:j.carry?`Take ${j.load} to ${q.to.map(i=>short(who(i).name)).join(', ')}`:`${j.verb} ${j.thing}: ${spots.length} ${spots.length===1?'place':'places'} left`}`}if(t!==shown){shown=t;task.innerHTML=t;task.hidden=!t}}
 // everything that should be marked just now, nearest the point first
 const goals=()=>{const q=n.job;if(!q)return[];return ready()?[h.seen(who(q.id))]:q.to?q.to.map(who).filter(Boolean).map(h.seen):spots};
-function page(){const free=(id,t)=>townOf(id)===t&&!(n.again[id]>0)&&n.rep[t]>=(JOBS[id].trust||-60);return[0,1].map(t=>{const r=n.rep[t],owed=Object.keys(n.owe).filter(id=>townOf(id)===t),l=Object.keys(JOBS).filter(id=>free(id,t)&&!(n.job&&n.job.id===id)),next=KNOWN.find(k=>k[0]>r);
+function page(){const free=(id,t)=>townOf(id)===t&&!(n.again[id]>0)&&n.rep[t]>=(JOBS[id].trust||-60);return TOWNS.map(t=>{const r=n.rep[t],owed=Object.keys(n.owe).filter(id=>townOf(id)===t),l=Object.keys(JOBS).filter(id=>free(id,t)&&!(n.job&&n.job.id===id)),next=KNOWN.find(k=>k[0]>r);
  return`<div class="town"><h3>${TOWN[t]}</h3><p>${title(t)}${next?`. Next: ${next[1].toLowerCase()}`:''}</p><u role="meter" aria-label="Standing in ${TOWN[t]}" aria-valuemin="-100" aria-valuemax="100" aria-valuenow="${Math.round(r)}"><i style="${r<0?`right:50%;width:${-r/2}%;background:#c8503c`:`left:50%;width:${r/2}%;background:#d9a04a`}"></i><i style="left:50%;width:1px;background:#8a9294"></i></u>${owed.map(id=>`<p class="${n.owe[id].age>DUE?'no':''}">You owe ${short(who(id).name)} ${coins(total(id))} (${Object.keys(n.owe[id].l).join(', ')})${n.owe[id].age>DUE?', and it is late':''}.</p>`).join('')}<p>Has work: ${l.length?l.map(id=>short(who(id).name)+(JOBS[id].night?' (at night)':'')).join(', '):'nobody until tomorrow'}.</p></div>`}).join('')+'<p style="margin:0">Work, helping the watch and paying on time raise your standing. Blows and late bills lower it. People who know you give better prices.</p>'}
 function update(dt,clock){pass(dt,true);const g=goals(),p=h.hero();marks.forEach((m,i)=>{const e=on?null:g[i];m.visible=!!e&&!e.hidden&&dist(e,p)<70;if(!m.visible)return;const y=W.ground(e.x,e.z)+(e.up||0),spot=e.kind==='job';m.position.set(e.x,y,e.z);m.children[0].position.y=(spot?1.1:2.75*(e.s||1))+Math.sin(clock*2.4)*.07;m.children[0].rotation.y=clock*1.6;m.children[1].visible=spot;m.children[1].position.y=.05});
  if(armed>0&&(armed-=dt)<=0)h.dress();if((tick+=dt)>1){tick=0;const q=n.job;if(q&&q.to&&typeof job().carry==='number'){let ch=false;q.to=q.to.map(id=>{const e=who(id);if(e&&!e.hidden)return id;const s=askers(q,job()).find(i=>!q.to.includes(i));if(s)ch=true;return s||id});if(ch)h.log('Somebody has gone in for the night. Their neighbour will take it instead.')}draw()}}
 // time goes by, also while you sleep
 function pass(t){for(const k in n.again)if((n.again[k]-=t)<=0)delete n.again[k];for(const k in n.owe)n.owe[k].age+=t;n.next-=t;while(n.next<=0){n.next+=DAY;newDay()}}
 // for the people you talk to
-const seen=e=>{const t=e.town?1:0,q=n.job;return` In ${TOWN[t]} the stranger is ${{'Not welcome':'not welcome, after hurting people or leaving bills unpaid',Mistrusted:'mistrusted',Stranger:'still a stranger','Known face':'a known face who has done honest work','Good neighbour':'thought of as a good neighbour',Trusted:'trusted by nearly everybody'}[title(t)]}.${total(e.id)?` They owe you ${coins(total(e.id))}.`:''}${q&&q.id===e.id?` They are doing a job for you today: ${JOBS[e.id].thing||'carrying '+JOBS[e.id].load}.`:''}`};
+const seen=e=>{const t=townIn(e.town),q=n.job;return` In ${TOWN[t]} the stranger is ${{'Not welcome':'not welcome, after hurting people or leaving bills unpaid',Mistrusted:'mistrusted',Stranger:'still a stranger','Known face':'a known face who has done honest work','Good neighbour':'thought of as a good neighbour',Trusted:'trusted by nearly everybody'}[title(t)]}.${total(e.id)?` They owe you ${coins(total(e.id))}.`:''}${q&&q.id===e.id?` They are doing a job for you today: ${JOBS[e.id].thing||'carrying '+JOBS[e.id].load}.`:''}`};
 return{update,pass,offers,begin,toil,work:doing,blow,end,deed,struck,deal,shut,owe,trusts,rent,settle,total,hand,wants,page,goals,seen,title,accept,ready,JOBS,TOWN,get on(){return on},get spots(){return spots},get n(){return n},get laden(){return!!(n.job&&n.job.to&&n.job.to.length)&&!(armed>0)},
  free(){armed=7},keep(id){n.let[id]=1},verb:()=>job()?job().verb:'Work at',
  save:()=>({rep:n.rep.map(v=>+v.toFixed(1)),job:n.job,again:Object.fromEntries(Object.entries(n.again).map(([k,v])=>[k,Math.round(v)])),owe:n.owe,let:n.let,next:Math.round(n.next),hired:n.hired}),
- load(d){end();n=fresh();armed=0;if(d&&typeof d==='object'){if(Array.isArray(d.rep))n.rep=[0,1].map(i=>clamp(+d.rep[i]||0,-100,100));for(const k in d.again||{})if(JOBS[k]&&d.again[k]>0)n.again[k]=Math.min(+d.again[k],DAY);for(const k in d.owe||{}){const o=d.owe[k];if(who(k)&&o&&o.l){const l={};for(const w in o.l)if(o.l[w]>0)l[String(w).replace(/[^a-z]/g,'')]=Math.round(+o.l[w]);if(Object.keys(l).length)n.owe[k]={age:+o.age||0,l}}}for(const k of['maren','greta'])if(d.let&&d.let[k])n.let[k]=1;if(d.next>0)n.next=Math.min(+d.next,DAY);n.hired=d.hired?1:0;
+ load(d){end();n=fresh();armed=0;if(d&&typeof d==='object'){if(Array.isArray(d.rep))n.rep=[0,1,2,3].map(i=>clamp(+d.rep[i]||0,-100,100));for(const k in d.again||{})if(JOBS[k]&&d.again[k]>0)n.again[k]=Math.min(+d.again[k],DAY);for(const k in d.owe||{}){const o=d.owe[k];if(who(k)&&o&&o.l){const l={};for(const w in o.l)if(o.l[w]>0)l[String(w).replace(/[^a-z]/g,'')]=Math.round(+o.l[w]);if(Object.keys(l).length)n.owe[k]={age:+o.age||0,l}}}for(const k of['maren','greta','zahra'])if(d.let&&d.let[k])n.let[k]=1;if(d.next>0)n.next=Math.min(+d.next,DAY);n.hired=d.hired?1:0;
   const q=d.job;if(q&&JOBS[q.id]&&(!JOBS[q.id].carry||Array.isArray(q.to)))n.job={id:q.id,did:Array.isArray(q.did)?q.did:[],mark:+q.mark||0,k:+q.k||0,to:JOBS[q.id].carry?q.to.filter(who):null,...(Array.isArray(q.part)?{part:q.part}:{})}}lay();draw()}}};

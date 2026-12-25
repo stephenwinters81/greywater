@@ -12,7 +12,7 @@ Object.assign(TRADE.ysolde.sell,{cloak:24});Object.assign(TRADE.greta.sell,{cloa
 const Needs=(W,h)=>{ // h: log, hero, inside, fires, tent, day, ran, busy, riding, eq, coins, pay, sleep, danger, hour, sound, snack, shown, drain
 const{clamp}=W,$=q=>document.querySelector(q),DAY=W.DAY,FULL=100;
 // food: how much each thing fills you. lift: how far a good meal raises your stamina, and for how many seconds
-const FILL={bread:20,veg:14,honey:16,cooked:34,chop:48,roast:55},LIFT={cooked:[1.1,300],chop:[1.2,480],roast:[1.2,480]},SUPPER=[1.2,600];
+const FILL={dates:14,fig:10,melon:18,flatbread:20,bread:20,veg:14,honey:16,cooked:34,chop:48,roast:55},LIFT={cooked:[1.1,300],chop:[1.2,480],roast:[1.2,480]},SUPPER=[1.2,600];
 const fresh=()=>({food:80,rest:90,warm:90,soak:0,lift:1,fed:0,stay:{}});
 let n=fresh(),pend=null,drip=0,redraw=0;
 
@@ -29,9 +29,9 @@ const clothes=()=>Object.values(h.eq()).reduce((a,k)=>a+(ITEMS[k]&&ITEMS[k].warm
 const fireside=p=>{let k=0;for(const f of h.fires())k=Math.max(k,1-clamp((Math.hypot(f.x-p.x,f.z-p.z)-3)/5,0,1));return k};
 const covered=p=>{const t=h.tent();return!!t&&Math.hypot(t.x-p.x,t.z-p.z)<1.9};
 // out in the woods the wind goes straight through thin clothes. 0 in the towns or well wrapped up, 1 deep in the forest in a shirt
-const bite=p=>{if(W.away(p.x)||!W.far)return 0;const out=Math.min(W.far(p.x,p.z),W.smooth(44,74,Math.hypot(p.x-38,p.z-430)));return out<=0?0:out*(.5+.5*W.wild(p.x,p.z).wood)*clamp(1-clothes()/34,0,1)};
+const bite=p=>{if(W.away(p.x)||!W.far||p.x>176)return 0;const out=Math.min(W.far(p.x,p.z),W.smooth(44,74,Math.hypot(p.x-38,p.z-430)));return out<=0?0:out*(.5+.5*W.wild(p.x,p.z).wood)*clamp(1-clothes()/34,0,1)};
 function outlook(){if(h.inside())return{to:FULL,fire:1,cover:true,bite:0};const p=h.hero(),w=W.wx,cover=covered(p),fire=fireside(p),fall=cover?.35:1,thin=bite(p)*(cover?.4:1)*(1-fire);
- const cold=(1-h.day())*28+w.rain*28*fall+w.snow*42*fall+w.white*14+w.fog*8+n.soak*30+thin*50;return{to:clamp(FULL+4-cold+clothes()+fire*70+(h.ran()?8:0),0,FULL),fire,cover,bite:thin}}
+ const cold=(1-h.day())*(28+(p.x>176?30:0))+w.rain*28*fall+w.snow*42*fall+w.white*14+w.fog*8+n.soak*30+thin*50;return{to:clamp(FULL+4-cold+clothes()+fire*70+(h.ran()?8:0),0,FULL),fire,cover,bite:thin}}
 function weather(dt){const o=outlook(),w=W.wx;const wet=o.cover?0:Math.max(w.rain,w.snow*.3)*dryness();
  n.soak=clamp(n.soak+(wet>.05&&wet>n.soak?dt/70*wet:-dt/(o.fire>.4?35:240)),0,1);
  const d=o.to-n.warm;n.warm=clamp(n.warm+(d>0?Math.min(d,dt*(o.fire>.4?5:1.6)):Math.max(d,-dt*clamp(-d/70,.12,1)*(h.lvl('Survival')>=10?.37:.75)*(1+.4*o.bite))),0,FULL);
@@ -60,7 +60,7 @@ const stamina=()=>n.lift*low(n.rest,35,.6)*low(n.food,20,.75),recover=()=>low(n.
 const KIND={food:{at:[35,12],word:['Hungry','Starving'],icon:'<path d="M5 15h22q-1 11-8 12h-6q-7-1-8-12z"/><path d="M12 11q-3-3 0-6m5 6q-3-3 0-6m5 6q-3-3 0-6" fill="none" stroke="currentColor" stroke-width="2"/>',
   told:['You are getting hungry. Press F to eat.','You are weak with hunger. Your wounds will not close until you eat.'],tip:'Eat something with F, or buy a hot supper from an innkeeper.'},
  rest:{at:[30,8],word:['Tired','Exhausted'],icon:'<path d="M20 4A12 12 0 1 0 28 21 10 10 0 0 1 20 4z"/>',
-  told:['You are getting tired. Your arm is slower and your breath is shorter.','You can hardly keep your eyes open. Find somewhere to sleep.'],tip:'Sleep in your own bed, at your camp, or rent a bed from Maren or Greta.'},
+  told:['You are getting tired. Your arm is slower and your breath is shorter.','You can hardly keep your eyes open. Find somewhere to sleep.'],tip:'Sleep in your own bed, at your camp, or rent a bed at an inn or the tea house.'},
  warm:{at:[35,12],word:['Cold','Freezing'],icon:'<path d="M16 3v26M5 9.500l22 13M27 9.500l-22 13M12 5l4 4 4-4M12 27l4-4 4 4M5 15l5-2-1-5M27 17l-5 2 1 5M27 15l-5-2 1-5M5 17l5 2-1 5" fill="none" stroke="currentColor" stroke-width="2.200"/>',
   told:['You are getting cold. A fire, a roof or a warmer coat would help.','You are freezing. Get to a fire or indoors.'],tip:'Stand by a fire, get under cover, or wear a hide coat and a cloak.'}};
 const was={food:0,rest:0,warm:0};
@@ -79,7 +79,7 @@ const about=k=>{const i=ITEMS[k]||{};return[FILL[k]?FILL[k]>45?'very filling':FI
 const seen=()=>{const l=[n.food<20&&'half starved',n.rest<20&&'worn out',n.warm<30&&'chilled to the bone',n.soak>.5&&'soaking wet'].filter(Boolean);return l.length?` The stranger looks ${l.join(' and ')}.`:''};
 
 // ---- a bed at the inn. Maren keeps one in Greywater and Greta in Thornmere: by the night, or yours for a week
-const BED=5,WEEK=25,MEAL=4,INN={maren:{hi:'I can do you a bed or a supper. The bed is dry, and the supper is not trying to be.',stay:'Your room is as you left it. I moved the spider.',eat:'Get that down you. There is more if you are quick.',paid:'A week it is. Second door, and mind the low beam.'},greta:{hi:'A bunk, or a bowl of chowder? The bunk rocks a little. That is only in your head.',stay:'Your bunk is made up, and nobody has slept in it but the cat.',eat:'There! That will put the lake back in you.',paid:'Yours for the week! Hang your coat on the oar.'}};
+const BED=5,WEEK=25,MEAL=4,INN={maren:{hi:'I can do you a bed or a supper. The bed is dry, and the supper is not trying to be.',stay:'Your room is as you left it. I moved the spider.',eat:'Get that down you. There is more if you are quick.',paid:'A week it is. Second door, and mind the low beam.'},greta:{hi:'A bunk, or a bowl of chowder? The bunk rocks a little. That is only in your head.',stay:'Your bunk is made up, and nobody has slept in it but the cat.',eat:'There! That will put the lake back in you.',paid:'Yours for the week! Hang your coat on the oar.'},zahra:{hi:'A room on the roof side, or a dish of lamb and rice? The tea comes with both. The tea comes with everything.',stay:'Your room is swept, and there is water by the bed.',eat:'Slowly! Food like that wants to be talked to.',paid:'The week is yours. Up the steps, blue door, and shoes off.'}};
 const night=()=>{const q=h.hour();return(6-q+24)%24||24};
 function innkeeper(id){const[bedC,weekC,mealC]=[BED,WEEK,MEAL].map(c=>h.deal(id,c));const I=INN[id],end=['Goodbye.',0],back=()=>innkeeper(id),short=()=>say('You are a little short, I am afraid. People here pay for logs, trout and pelts.',[['I see.',back],end]);
  const pay=(c,f)=>()=>h.coins()<c?h.trusts(id,c)?say('You are short tonight. I know you are good for it.',[['Put it on my slate.',()=>{h.owe(id,c,'board');f()}],['I will come back.',back],end]):short():(h.pay(c),f());const bed=()=>{const why=h.danger();if(why){return say('Not now! There is trouble outside. Come back when it is quiet.',[end])}const hrs=night();pend=id==='maren'?()=>h.lodge():()=>{h.sound('door');h.sleep(hrs,1,'You wake in a clean bed, with the smell of bread coming up the stairs.',true)}};

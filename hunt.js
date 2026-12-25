@@ -10,15 +10,17 @@ const KIND={
  hind:{name:'Hind',body:'The hind',mk:()=>Models.deer({s:.92+R()*.12}),hp:13,h:1,r:.62,ear:1.1,walk:1.1,flee:9.6,call:'deer',xp:24,loot:{venison:2,hide:1}},
  stag:{name:'Stag',body:'The stag',mk:()=>Models.deer({stag:1,s:.96+R()*.1}),hp:20,h:1.15,r:.68,ear:1,walk:1.1,flee:9.2,call:'deer',xp:36,loot:{venison:3,hide:2}},
  sow:{name:'Wild pig',body:'The wild pig',mk:()=>Models.boar({s:.86+R()*.1,tusks:0,c:0x4a3b30}),hp:16,h:.6,r:.55,ear:.75,walk:.9,flee:7.4,call:'squeal',xp:24,fight:.25,acc:.55,hit:4,loot:{pork:2,bristle:1}},
- boar:{name:'Wild boar',body:'The boar',mk:()=>Models.boar({s:1.08+R()*.12}),hp:26,h:.75,r:.62,ear:.7,walk:.9,flee:7.6,call:'squeal',xp:42,fight:.8,acc:.7,hit:6,loot:{pork:3,bristle:2}}};
+ boar:{name:'Wild boar',body:'The boar',mk:()=>Models.boar({s:1.08+R()*.12}),hp:26,h:.75,r:.62,ear:.7,walk:.9,flee:7.6,call:'squeal',xp:42,fight:.8,acc:.7,hit:6,loot:{pork:3,bristle:2}},
+ gazelle:{name:'Gazelle',body:'The gazelle',mk:()=>Models.deer({gaz:1,s:.72+R()*.08}),hp:11,h:.8,r:.55,ear:1.2,walk:1.1,flee:10.6,call:'deer',xp:26,loot:{venison:2,hide:1},left:'the gazelle'},
+ jackal:{name:'Jackal',body:'The jackal',mk:()=>Models.wolf(.66+R()*.06,0xa07c50),hp:13,h:.5,r:.5,ear:.9,walk:1.2,flee:8.4,call:'yelp',xp:26,fight:.3,acc:.5,hit:3,loot:{pelt:1},left:'the jackal'}};
 const herds=[],down=[];let wait=.5,seq=0,making=[];
 // shapes to have ready before the first herd appears
 const warm=['hind','stag','boar'].map(t=>ms=>Sculpt.step(()=>{const m=KIND[t].mk();m.mesh.geometry.dispose()},ms));let held=0;
-const TOWNS=[[0,20,62],[34,428,60]],open=(x,z)=>free(x,z)&&free(x+.8,z)&&free(x-.8,z)&&free(x,z+.8)&&free(x,z-.8);
+const TOWNS=[[0,20,62],[34,428,60],[350,292,62]],open=(x,z)=>free(x,z)&&free(x+.8,z)&&free(x-.8,z)&&free(x,z+.8)&&free(x,z-.8);
 const roomy=(x,z)=>W.rim(x,z)<-16&&open(x,z)&&W.pathDist(x,z)>5&&!TOWNS.some(([a,b,r])=>Math.hypot(x-a,z-b)<r)&&!h.camps().some(c=>Math.hypot(c.x-x,c.z-z)<34);
 // a new group, somewhere out of sight but not out of reach
-function settle(kind,at){const p=h.hero();let s=at;for(let i=0;i<60&&!s;i++){const a=R()*6.28,d=48+R()*45,x=p.x+Math.sin(a)*d,z=p.z+Math.cos(a)*d;if(!roomy(x,z)||herds.some(q=>dist(q,{x,z})<42))continue;const w=W.wild(x,z);if(kind==='pig'?w.wood<.25&&w.bog<.3:w.wood>.75)continue;s={x,z}}if(!s)return null;
- const q={id:++seq,fresh:!at,kind,x:s.x,z:s.z,wait:20+R()*40,list:[],call:4+R()*14},l=kind==='pig'?['boar',...Array(1+(R()*3|0)).fill('sow')]:[...(R()<.7?['stag']:[]),...Array(2+(R()*3|0)).fill('hind')];
+function settle(kind,at){const p=h.hero();let s=at;for(let i=0;i<60&&!s;i++){const a=R()*6.28,d=48+R()*45,x=p.x+Math.sin(a)*d,z=p.z+Math.cos(a)*d;if(!roomy(x,z)||herds.some(q=>dist(q,{x,z})<42))continue;const w=W.wild(x,z);if(x>176!==p.x>176||x>176&&W.stream(x,z)<8)continue;if(x<176)if(kind==='pig'?w.wood<.25&&w.bog<.3:w.wood>.75)continue;s={x,z}}if(!s)return null;
+ const q={id:++seq,fresh:!at,kind,x:s.x,z:s.z,wait:20+R()*40,list:[],call:4+R()*14},l=kind==='gazelle'?Array(3+(R()*3|0)).fill('gazelle'):kind==='jackal'?Array(2+(R()*2|0)).fill('jackal'):kind==='pig'?['boar',...Array(1+(R()*3|0)).fill('sow')]:[...(R()<.7?['stag']:[]),...Array(2+(R()*3|0)).fill('hind')];
  const make=t=>{const k=KIND[t];let x=q.x,z=q.z;for(let i=0;i<20;i++){const a=R()*6.28,d=1.5+R()*5;x=q.x+Math.sin(a)*d;z=q.z+Math.cos(a)*d;if(open(x,z))break}const m=k.mk();scene.add(m.root);m.root.rotation.y=R()*6;const e={kind:'game',type:t,...k,k,max:k.hp,m,x,z,wx:x,wz:z,face:m.root.rotation.y,wait:R()*6,herd:q,graze:R()<.6?1:0,know:0,run:0,flinch:0,v:0};m.root.position.set(x,height(x,z),z);q.list.push(e)};if(at)l.forEach(make);else making.push(...l.map(t=>()=>herds.includes(q)&&make(t)));herds.push(q);return q}
 function drop(e){scene.remove(e.m.root);e.m.mesh&&e.m.mesh.geometry.dispose();if(e.m.mesh&&e.m.mesh.skeleton&&e.m.mesh.skeleton.dispose)e.m.mesh.skeleton.dispose()}
 function disband(q){for(const e of q.list)drop(e);herds.splice(herds.indexOf(q),1)}
@@ -55,7 +57,7 @@ function live(e,q,dt,p,near){e.rage=p.playing&&e.rage>0&&dist(e,p)<48?e.rage-dt:
 // a blow or an arrow. An arrow in the head kills whatever it hits. Anywhere else it only wounds: never fatal the first time, and the animal is slower after it.
 // A wounded deer runs. A wounded boar comes after you, and keeps coming
 function hit(e,n,opt={}){if(e.dead)return;const p=h.hero(),head=opt.part==='head';if(head)n=e.hp;const left=e.hp-n;if(opt.arrow&&!head){e.hp=opt.u>.6?Math.min(left,e.max*.48):left;if(!e.wounds)e.hp=Math.max(1,e.hp);e.wounds=(e.wounds||0)+1}else e.hp=left;e.flinch=1;h.hurt(e,Math.max(1,Math.round(n)));h.puff(e.x,ground(e.x,e.z)+e.h,e.z,.2);
- if(e.hp<=0){e.dead=1;e.fall=0;e.tip=R()<.5?-1:1;const q=e.herd;q.list.splice(q.list.indexOf(e),1);e.kind='carcass';e.name=e.type==='boar'||e.type==='sow'?'the boar':'the deer';e.loot={...e.k.loot};if(e.arrows)e.loot.arrow=e.arrows;e.left=W.DAY;down.push(e);h.cry(e.call,e.x,e.z,.9);h.xp('Hunting',e.xp);h.log(head?`A head shot. ${e.body} drops where it stands.`:`${e.body} goes down.`,'g');bolt(q,p,0);if(!q.list.length)herds.splice(herds.indexOf(q),1);return}
+ if(e.hp<=0){e.dead=1;e.fall=0;e.tip=R()<.5?-1:1;const q=e.herd;q.list.splice(q.list.indexOf(e),1);e.kind='carcass';e.name=e.k.left||(e.type==='boar'||e.type==='sow'?'the boar':'the deer');e.loot={...e.k.loot};if(e.arrows)e.loot.arrow=e.arrows;e.left=W.DAY;down.push(e);h.cry(e.call,e.x,e.z,.9);h.xp('Hunting',e.xp);h.log(head?`A head shot. ${e.body} drops where it stands.`:`${e.body} goes down.`,'g');bolt(q,p,0);if(!q.list.length)herds.splice(herds.indexOf(q),1);return}
  h.xp('Hunting',3);const mad=e.charge>0;if(e.fight){e.rage=e.type==='boar'?24:12;e.blows=e.type==='boar'?2:1;if(!mad){charge(e,1);h.log(`${e.body} is wounded, and it is coming for you.`,'r')}bolt(e.herd,p)}
  else{bolt(e.herd,p);e.lag=0;e.run+=3;h.log(`${e.body} is wounded and runs. It is slower now, so go after it.`)}}
 // an arrow that comes down close by is noticed
@@ -98,7 +100,7 @@ function carry(m,show,u,on,a,el){if(!show){if(bow.parent)scene.remove(bow);if(qu
  nock.visible=!!on;nock.position.set(-.012,.012,-dr+.37)}
 
 function update(dt,t){const p=h.hero();if(making.length)making.shift()();
- if(p.playing){wait-=dt;if(wait<=0&&h.busy()&&held++<40)wait=1;if(wait<=0){wait=6+R()*8;const l=herds.filter(q=>dist(q,p)<130);if(l.length<3){const pigs=l.filter(q=>q.kind==='pig').length;settle(pigs<1&&(l.length>1||R()<.4)?'pig':'deer')}}}
+ if(p.playing){wait-=dt;if(wait<=0&&h.busy()&&held++<40)wait=1;if(wait<=0){wait=6+R()*8;const l=herds.filter(q=>dist(q,p)<130);if(l.length<3){const pigs=l.filter(q=>q.kind==='pig').length;settle(p.x>176?l.some(q=>q.kind==='jackal')||R()<.55?'gazelle':'jackal':pigs<1&&(l.length>1||R()<.4)?'pig':'deer')}}}
  for(const q of[...herds]){const d=dist(q,p);if(d>165&&!q.list.some(e=>dist(e,p)<150)){disband(q);continue}
   q.wait-=dt;if(q.wait<0&&!q.list.some(e=>e.run>0||e.know>.3)){q.wait=35+R()*50;for(let i=0;i<12;i++){const a=R()*6.28,l=8+R()*12,x=q.x+Math.sin(a)*l,z=q.z+Math.cos(a)*l;if(roomy(x,z)){q.x=x;q.z=z;for(const e of q.list)e.wait=R()*5}break}}
   if(d<34&&p.playing&&(q.call-=dt)<0){q.call=q.kind==='pig'?2+R()*6:16+R()*30;const e=pick(q.list);if(e&&!(e.run>0))h.cry(q.kind==='pig'?'grunt':'deer',e.x,e.z,q.kind==='pig'?1:.92)}

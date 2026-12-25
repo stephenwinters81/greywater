@@ -2,7 +2,10 @@
 // rain, snow and fog are what is falling or hanging in the air now; wet and white are what it leaves on the ground.
 // The snow and the wet go on in the shader every lit material shares, so roofs, trees and hills all take them. Load this before anything is drawn.
 const Weather=(()=>{
-const W=World,T=THREE,R=Math.random,{clamp,smooth}=W,wx=W.wx={rain:0,snow:0,fog:0,wet:0,white:0,kind:'clear',gust:0};
+const W=World,T=THREE,R=Math.random,{clamp,smooth}=W,wx={rain:0,snow:0,fog:0,wet:0,white:0,kind:'clear',gust:0};
+// it never rains or snows in the desert. What everybody else reads is the weather where you are: the valley's, thinning out as you cross the pass
+let dry=0;W.wx={get kind(){return dry>.5?'clear':wx.kind},get gust(){return wx.gust}};for(const n of['rain','snow','wet','white'])Object.defineProperty(W.wx,n,{get:()=>wx[n]*(1-dry),set:v=>{wx[n]=v}});
+Object.defineProperty(W.wx,'fog',{get:()=>Math.max(wx.fog*(1-dry),dry*Desert.storm.now),set:v=>{wx.fog=v}});
 const WX={x:0,y:0,z:0,w:0};T.ShaderLib.phong.uniforms.wx={value:WX};
 T.ShaderChunk.emissivemap_pars_fragment+='\n#if defined(PHONG)&&!defined(NOWX)\nuniform vec4 wx;\n#endif\n';
 T.ShaderChunk.emissivemap_fragment=`#if defined(PHONG)&&!defined(NOWX)
@@ -30,11 +33,11 @@ const DN=70,drops=Array.from({length:DN},()=>({t:R()}));const splash=new T.Insta
 
 // ---- the sky and the light under it. Runs after World has set them for the time of day
 const c1=new T.Color(),grey=(o,night,noon,day,k)=>{if(k>0)o.lerp(c1.set(night).lerp(new T.Color(noon),day),k)};let last=0;
-W.after.push((t,px,pz,cam,day,o)=>{const dt=clamp(t-last,0,.1);last=t;const{rain:r,snow:s,fog:f}=wx,k=Math.max(r*.85,s*.7,f*.55),{skyU,sun,hemi,edge}=o,fog=W.scene.fog;
+W.after.push((t,px,pz,cam,day,o)=>{const dt=clamp(t-last,0,.1);last=t;dry=smooth(130,190,px);const r=wx.rain*(1-dry),s=wx.snow*(1-dry),f=wx.fog*(1-dry),k=Math.max(r*.85,s*.7,f*.55),{skyU,sun,hemi,edge}=o,fog=W.scene.fog;
  grey(skyU.top.value,0x14162a,0x5a6284,day,k*.85);grey(skyU.mid.value,0x272b48,0x8a86a4,day,k*.85);grey(skyU.low.value,0x3c3f60,0xa8a2b4,day,k*.8);grey(skyU.ember.value,0x4c4a70,0xb4a6b4,day,k*.85);grey(fog.color,0x33364f,s>r?0xa9a8bc:0x8c89a0,day,Math.max(k*.8,f*.7));skyU.storm.value=Math.max(skyU.storm.value,k*.9);
  // light fog: it closes in the distance and leaves what is near alone
- fog.near=34-r*10-s*10-f*20;fog.far=118-r*18-s*22-f*50;sun.intensity*=1-.5*k;edge.intensity=o.edgeI*(1-.6*k);hemi.intensity*=1+.18*s-.08*r;
- WX.x=W.room.on?0:wx.white;WX.y=W.room.on?0:wx.wet;U.t.value=t;U.at.value.copy(cam.position);const g=wx.gust=.6+.4*Math.sin(t*.31)+.25*Math.sin(t*.83);U.wind.value.set(.9*g,.35*g);U.tint.value.set(0xaebfdc).lerp(c1.set(0xe8ecff),s>r?1:0).multiplyScalar(.6+.4*day);
+ fog.near+=(34-r*10-s*10-f*20-fog.near)*(1-dry);fog.far+=(118-r*18-s*22-f*50-fog.far)*(1-dry);sun.intensity*=1-.5*k;edge.intensity=o.edgeI*(1-.6*k);hemi.intensity*=1+.18*s-.08*r;
+ WX.x=W.room.on?0:wx.white*(1-dry);WX.y=W.room.on?0:wx.wet*(1-dry);U.t.value=t;U.at.value.copy(cam.position);const g=wx.gust=.6+.4*Math.sin(t*.31)+.25*Math.sin(t*.83);U.wind.value.set(.9*g,.35*g);U.tint.value.set(0xaebfdc).lerp(c1.set(0xe8ecff),s>r?1:0).multiplyScalar(.6+.4*day);
  rain.visible=r>.02;U.k.value=r;snow.visible=s>.02;US.k.value=s;US.px.value=innerHeight*1.07;splash.visible=r>.05;
  if(splash.visible){for(let i=0;i<DN;i++){const d=drops[i];d.t+=dt*3.6;if(d.t>1){d.t=R()*.3;const a=R()*6.3,q=1.5+Math.sqrt(R())*10;d.x=px+Math.sin(a)*q;d.z=pz+Math.cos(a)*q;const lake=W.POOLS.some(p=>W.shore(p,d.x,d.z)<0);d.y=(lake||W.inRiver(d.x,d.z)&&!W.onBridge(d.x,d.z)?W.ground(d.x,d.z)>-.5&&!lake?W.ground(d.x,d.z):lake?W.POOLS[0].y:-.55:W.ground(d.x,d.z))+.03;d.on=R()<r}const z=d.on?.5+d.t*2.2:0;mt.makeScale(z,1,z).setPosition(d.x||px,d.y||-9,d.z||pz);splash.setMatrixAt(i,mt)}splash.instanceMatrix.needsUpdate=true;splash.material.opacity=.38}});
 
@@ -51,4 +54,4 @@ function update(dt){left-=dt;if(left<=0){if(want==='clear'){const q=R();set(lie>
 // skip ahead to how a spell looks once it has settled in: for loading a game, and for the Help tab's button
 const settle=()=>{for(const n of['rain','snow'])wx[n]=want===n?1:0;wx.fog=want==='fog'?.7:0;if(wx.rain)wx.wet=1;lie=0;wx.white=wx.snow?1:0};
 return{update,set(...a){rest=lie>0?rest:0;set(...a)},settle,wx,get left(){return left},set tell(f){tell=f},name:()=>NAMES[want],save:()=>[want,Math.round(left),Math.round(wx.wet*100),Math.round(wx.white*100),Math.round(lie),Math.round(rest)],load(l){const ok=Array.isArray(l)&&NAMES[l[0]],f=tell;tell=()=>{};set(ok?l[0]:'clear',ok?clamp(+l[1]||60,5,700):undefined);tell=f;wx.wet=ok?clamp(l[2]/100||0,0,1):0;wx.white=ok?clamp(l[3]/100||0,0,1):0;lie=ok?clamp(l[4]??(wx.white>.5?DAY*2:0),0,DAY*4)||0:0;rest=ok?clamp(+l[5]||0,0,DAY*4):0;for(const n of['rain','snow'])wx[n]=want===n?1:0;wx.fog=want==='fog'?.7:0},
- say:()=>want==='rain'?'It is raining.':want==='snow'?'It is snowing.':want==='fog'?'There is a light fog.':wx.white>.4?'It is clear, and there is snow on the ground.':wx.wet>.4?'The rain has just stopped.':'The weather is clear.'}})();
+ say:()=>dry>.5?Desert.storm.now>.3?'A sandstorm is blowing.':'The sky is clear and the sun is fierce by day.':want==='rain'?'It is raining.':want==='snow'?'It is snowing.':want==='fog'?'There is a light fog.':wx.white>.4?'It is clear, and there is snow on the ground.':wx.wet>.4?'The rain has just stopped.':'The weather is clear.'}})();

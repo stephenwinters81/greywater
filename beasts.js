@@ -13,7 +13,7 @@ function rig(s){const root=new T.Group(),b=bone(root,0,0,0),[n0,n1]=s.neck,mid=[
  root.updateMatrixWorld(true);return{root,b,neck:[nA,nB],head,loin,tail,tip,legs,shape:s,hide:new Hide(all)}}
 // which bones pull on a point of the coat
 const pull=s=>{const[n0,n1]=s.neck,dy=n1[0]-n0[0],dz=n1[1]-n0[1],dd=dy*dy+dz*dz,mid=(s.fore[0][1]+s.hind[0][1])/2,line=(J,y)=>{for(let j=0;j<4;j++)if(y>J[j+1][0]||j===3){const k=clamp((J[j][0]-y)/(J[j][0]-J[j+1][0]||1),0,1);return J[j][1]+(J[j+1][1]-J[j][1])*k}};
- return(x,y,z)=>{const o=[];let rest=1;const u=((y-n0[0])*dy+(z-n0[1])*dz)/dd,h=z>mid+.1?smooth(s.nape?s.nape[0]:-.18,s.nape?s.nape[1]:.28,u):0;
+ return(x,y,z)=>{const o=[];let rest=1;const u=((y-n0[0])*dy+(z-n0[1])*dz)/dd,h=z>mid+.1?smooth(s.nape?s.nape[0]:-.18,s.nape?s.nape[1]:.28,u)*(s.brow?smooth(s.brow[0],s.brow[1],z):1):0;
  if(h>0){const b=smooth(.3,.68,u),c=smooth(.72,.94,u);o.push([1,h*(1-b)],[2,h*b*(1-c)],[HEAD,h*b*c]);rest-=h}
  if(z<s.tail[1]+.02&&y>s.hind[2][0]){const t=smooth(0,.09,Math.hypot((z-s.tail[1])*(z<s.tail[1]?1:0),(y-s.tail[0])*.35))*smooth(.09,.05,Math.abs(x))*smooth(s.tail[1]+.02,s.tail[1]-.05,z)*rest;if(t>0){const k=smooth(-.5,1.3,((y-s.tail[0])*(s.tip[0]-s.tail[0])+(z-s.tail[1])*(s.tip[1]-s.tail[1]))/((s.tip[0]-s.tail[0])**2+(s.tip[1]-s.tail[1])**2));o.push([TAIL,t*(1-k)],[TAIL+1,t*k]);rest-=t}}
  const f=z>mid,J=f?s.fore:s.hind,q=s.soft,up=smooth(J[0][0]+q*.7,J[1][0],y)*smooth(s.r*1.7,s.r*.6,Math.abs(z-line(J,Math.min(y,J[0][0]))))*smooth(s.x*.15,s.x*.75,Math.abs(x)),own=smooth(s.belly+q*.25,s.belly-q*.35,y),l=Math.max(up,own)*rest;
@@ -106,11 +106,14 @@ const deerSkin=stag=>once('deer'+stag,()=>{const c=new Clay();
  c.add(limb([0,1.045,-.56],[0,.955,-.645],.04,.018,.8),.03).keep((x,y)=>.002-y,.004);
  c.press((x,y,z)=>.0025*Math.sin(z*41+y*17)*Math.sin(y*37+x*23)*smooth(.6,.8,y)+(stag&&y>.95&&z>.38&&z<.72?.012*Math.max(0,Math.sin(y*52+z*30+Math.sin(x*48)*1.3))*smooth(1.46,1.3,y):0));
  return weigh(c.skin([-.24,0,-.74],[.24,1.7,1.06],.0165,.06),pull(D))});
-function deer(o={}){const m=rig(D),h=m.hide,st=!!o.stag,c=o.c||(st?0x6e4a34:0x85583a),dark=tone(c,.45),pale=new T.Color(0xc9b08c);
+function deer(o={}){const m=rig(D),h=m.hide,st=!!o.stag,c=o.c||(st?0x6e4a34:o.gaz?0xb0824e:0x85583a),dark=tone(c,o.goat?.8:.45),pale=new T.Color(o.pale||0xc9b08c),pale2=c=>o.pale||0xc9b08c;
  h.add(deerSkin(st),(x,y,z)=>y<.05?M.leather:M.fur,(x,y,z)=>{col.set(c).multiplyScalar(.94+.08*Math.sin(x*55+z*38));col.lerp(mix.copy(dark),.6*smooth(1.0,1.1,y)*(z<.35?1:0)+(st&&z>.36&&y>.95&&y<1.42?.55*smooth(.36,.52,z):0)+(y<.5?.25:0));
   // pale underneath, inside the ears, under the chin, and round the tail
   const b=Math.max(smooth(.86,.76,y)*smooth(.62,.72,y)*(Math.abs(x)<.12?.8:.2),z<-.47&&y>.72?smooth(-.47,-.55,z)*.95*(Math.abs(x)<.095?1:.4):0,z>.72&&y<1.46?.6:0,Math.abs(x)>.08&&y>1.56&&z>.705?.7:0);col.lerp(mix.copy(pale),b);if(z<-.56&&y>.94&&Math.abs(x)<.05)col.lerp(mix.copy(dark),.6);
   if(z>.985)col.set(0x17120f);if(y<.05)col.set(0x1c1713);return col});
+ if(o.gaz||o.goat){// ringed horns that lean back: long and curved like a bow on a gazelle, short and swept on a goat
+  const k=new Kit(true),P=o.goat?[[.035,1.55,.72],[.05,1.68,.66],[.075,1.75,.56],[.11,1.75,.45]]:[[.033,1.55,.735],[.05,1.7,.7],[.075,1.86,.62],[.07,2.0,.57],[.05,2.1,.6]];for(const q of[-1,1]){const u=new T.CatmullRomCurve3(P.map(p=>V(q*p[0],p[1],p[2]))),g=new T.TubeGeometry(u,26,1,9),pos=g.attributes.position,v=V(),ce=V();for(let i=0;i<pos.count;i++){const t=Math.floor(i/10)/26;u.getPointAt(Math.min(1,t),ce);v.fromBufferAttribute(pos,i).sub(ce).multiplyScalar(((o.goat?.024:.019)*(1-t)+.004)*(1+.14*(Math.floor(i/10)&1)*(1-t)));pos.setXYZ(i,ce.x+v.x,ce.y+v.y,ce.z+v.z)}g.computeVertexNormals();k.add(g,(x,y)=>col.set(0x2c221c).lerp(mix.set(0x7a6650),.5*smooth(1.6,2,y)))}
+  if(o.goat)k.add(new T.ConeGeometry(.022,.17,7),pale2(c),0,1.3,.93,PI+.15);h.add(k.geo(),M.leather,null,HEAD)}
  const e=new Kit(true);for(const q of[-1,1]){e.add(ball(.0175,14,12),0x140c08,q*.0565,1.5135,.811);e.add(ball(.003,5,4),0xffffff,q*.072,1.521,.817)}h.add(e.geo(),M.eye,null,HEAD);
  if(st){const k=new Kit(true),bone=(x,y,z)=>col.set(0x6b5038).lerp(mix.set(0xd6c6a4),smooth(1.75,2.15,y)*.8).multiplyScalar(.8+.25*Math.abs(Math.sin(y*60+x*40)));
   for(const q of[-1,1]){const tube=(P,a,b)=>{const u=new T.CatmullRomCurve3(P.map(p=>V(q*p[0],p[1],p[2]))),g=new T.TubeGeometry(u,18,1,8),pos=g.attributes.position,v=V(),ce=V();for(let i=0;i<pos.count;i++){const t=Math.floor(i/9)/18;u.getPointAt(Math.min(1,t),ce);v.fromBufferAttribute(pos,i).sub(ce).multiplyScalar((a+(b-a)*t)*(1+.12*Math.sin(t*30+i)));pos.setXYZ(i,ce.x+v.x,ce.y+v.y,ce.z+v.z)}g.computeVertexNormals();k.add(g,bone)};
@@ -134,5 +137,5 @@ function boar(o={}){const m=rig(B),h=m.hide,c=o.c||0x3d332d,pale=tone(c,1.9);
  h.add(boarSkin(),(x,y,z)=>y<.045||z>.94?M.leather:M.fur,(x,y,z)=>{col.set(c).multiplyScalar(.9+.2*Math.abs(Math.sin(z*50+y*33+x*21)));col.lerp(mix.copy(pale),.45*smooth(.62,.42,y)*smooth(.2,.4,y)+(z>.68&&z<.94?.28:0));col.lerp(mix.set(0x120f0e),.6*smooth(.76,.86,y)*(z<.5?1:.2)+.7*smooth(.3,.18,y));if(z>.945)col.set(0x5a4340);if(y<.045)col.set(0x171311);return col});
  const e=new Kit(true),t=new Kit(true);for(const q of[-1,1]){e.add(ball(.0115,12,10),0x1a0d08,q*.0755,.578,.705);e.add(ball(.0022,5,4),0xffffff,q*.086,.584,.709);if(o.tusks!==0){const u=new T.CatmullRomCurve3([V(q*.045,.4,.86),V(q*.078,.41,.885),V(q*.092,.455,.89),V(q*.082,.5,.875)]);const g=new T.TubeGeometry(u,12,.0095,8),p=g.attributes.position,a=V(),b=V();for(let i=0;i<p.count;i++){const k=Math.floor(i/9)/12;u.getPointAt(k,b);a.fromBufferAttribute(p,i).sub(b).multiplyScalar(1.1-k*.95);p.setXYZ(i,b.x+a.x,b.y+a.y,b.z+a.z)}t.add(g,0xe6dcc2)}}h.add(e.geo(),M.eye,null,HEAD);if(o.tusks!==0)h.add(t.geo(),M.leather,null,HEAD);
  return Object.assign(hold(m,h,o.s||1.05),{boar:1})}
-return{wolf,horse,sheep,deer,boar}})();
+return{wolf,horse,sheep,deer,boar,beastTools:{rig,pull,hold,geo}}})();
 Object.assign(Models,Beasts);

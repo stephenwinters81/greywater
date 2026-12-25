@@ -16,10 +16,12 @@ const pod=(x,z,ry,r,who)=>({x,z,ry,out:r+.75,who});
 const long=(x,z,ry,w,off,who)=>({x,z,ry,out:w+.6,off,town:1,who});
 const INN={label:'the inn',inn:1,x:-9.5,z:12.5,ry:.55,out:3,step:h.inn};
 [{...INN,who:['ysolde','harl','nan','gil','sorrel','perrin','dilly','maren','rolf']},pod(-13,24.5,1.35,2.1,['edda','nell','aldous']),pod(13,26.5,-1.2,2.3,['brannoc','osric']),pod(-4.4,33.2,2.8,1.8,['wenna','pip','petra']),pod(6,34.6,-2.7,1.7,['bettany','rafe','linnet']),pod(22.5,14.6,-.4,2,['oswin','tobin','jory']),pod(-24.6,8.6,.5,2.2,['corin','marrick','wil']),pod(-43.5,8,.9,2.2,['hesk']),
- {...long(43,415.5,-.62,2.9,-.8,['greta','ingrid']),label:'the Upturned Keel'},long(22,411.5,.42,1.75,.4,['una','tilda','wren']),long(53,425,-1.45,1.75,.4,['garrick']),long(51,438.5,-2.25,1.75,.4,['bram','teo','sunniva']),long(38,447,2.95,1.75,.4,['rowan','odette']),long(23.5,446,2.35,1.75,.4,['colm']),long(61,412,-1.0,1.75,.4,['hamish'])].forEach(add);
+ {...long(43,415.5,-.62,2.9,-.8,['greta','ingrid']),label:'the Upturned Keel'},long(22,411.5,.42,1.75,.4,['una','tilda','wren']),long(53,425,-1.45,1.75,.4,['garrick']),long(51,438.5,-2.25,1.75,.4,['bram','teo','sunniva']),long(38,447,2.95,1.75,.4,['rowan','odette']),long(23.5,446,2.35,1.75,.4,['colm']),long(61,412,-1.0,1.75,.4,['hamish']),
+ // Saffra: blocks with a doorstep in the middle of the front
+ ...[[363,267.5,-.55,3.9,['zahra','tariq','khalil','nasir'],'the tea house'],[340.6,266,.95,3.2,['samira','dunya']],[330,271.5,.85,3.1,['nura']],[325,281.5,1.25,3.1,['musa']],[322.5,301.6,2.0,3.2,['idris','sami']],[328,312.5,2.35,3.1,['bashir','layla']],[338.4,319.5,1.9,3.1,['yusuf','hakim']],[356.2,323.6,-1.75,3.1,['omar','farid','karima']]].map(([x,z,ry,out,who,label])=>({x,z,ry,out,town:3,who:who.filter(id=>id!=='khalil'&&id!=='nasir'),...(label?{label}:{})}))].forEach(add);
 
 // ---- the hours each of them keeps. Past midnight counts on from 24
-const LATE={harl:[25.8,8.2],nan:[25.6,8],gil:[23.6,7.6],perrin:[23.2,6.4],sorrel:[22.6,6],petra:[20.6,4.6],linnet:[20.6,4.6],rowan:[23,5.6],greta:[24,5.4]};
+const LATE={harl:[25.8,8.2],nan:[25.6,8],gil:[23.6,7.6],perrin:[23.2,6.4],sorrel:[22.6,6],petra:[20.6,4.6],linnet:[20.6,4.6],rowan:[23,5.6],greta:[24,5.4],zahra:[24,5.6],bashir:[22.6,7.4]};
 const hash=s=>{let k=7;for(const c of s)k=(k*31+c.charCodeAt(0))%997;return k/997};
 function hours(f){if(f.hrs)return f.hrs;const k=hash(f.id);return f.hrs=LATE[f.id]||(f.child?[19.2+k*.7,6.9+k*.8]:[21+k*1.5,5.3+(k*7%1)*1.3])}
 const due=f=>{const[a,b]=hours(f),q=h.hour(),e=q<12?q+24:q;return e>=a&&e<b+24};

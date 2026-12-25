@@ -8,9 +8,11 @@ const CANTER=10.5,AHEAD=42;
 // ---- places. r: how near is near enough
 const HERE=[{name:'Greywater',note:'the south gate',x:-1.5,z:39,r:1.5,town:1},{name:'Thornmere',note:'the lakeside town',x:15.5,z:413,r:1.5,town:1},
  {name:'The river',note:'the bank by the bridge',x:-4.5,z:W.riverZ(-4.5)+5,r:2.5},{name:'The lake',note:'the jetty at Thornmere',x:16.5,z:439.5,r:2},
- {name:'The windmill',note:'on the hill',x:W.MILL.x-3.5,z:W.MILL.z+6,r:3},{name:'The pasture',note:'sheep and horses',x:W.PASTURE.x+2,z:W.PASTURE.z+10,r:3},{name:'The quarry',note:'stone and ore',x:W.QUARRY.x,z:W.QUARRY.z,r:4}];
-function places(){const l=HERE.concat(Wilds.LANDMARKS.map(l=>({name:l.name[0].toUpperCase()+l.name.slice(1),wild:1,note:'in the wild country',x:l.x,z:l.z,r:l.r+2.5}))),a=h.house(),b=h.camp();
- if(b)l.unshift({name:'Your camp',note:'',x:b.x,z:b.z,r:4});if(a)l.unshift({name:'Your house',note:'',x:a.x,z:a.z,r:6});l.unshift(h.own());return l}
+ {name:'The windmill',note:'on the hill',x:W.MILL.x-3.5,z:W.MILL.z+6,r:3},{name:'The pasture',note:'sheep and horses',x:W.PASTURE.x+2,z:W.PASTURE.z+10,r:3},{name:'The quarry',note:'stone and ore',x:W.QUARRY.x,z:W.QUARRY.z,r:4},
+ {name:'Saffra',note:'the desert town by the great river',x:314.5,z:291,r:2,town:1},{name:'The great river',note:'the quay at Saffra',x:379.5,z:297,r:2.5}];
+// what lies on the far side of the mountains is left off the list, apart from the towns
+function places(){const east=h.hero().x>150,l=HERE.concat(Wilds.LANDMARKS.map(l=>({name:l.name[0].toUpperCase()+l.name.slice(1),wild:1,note:'in the wild country',x:l.x,z:l.z,r:l.r+2.5}))),a=h.house(),b=h.camp();
+ if(b)l.unshift({name:'Your camp',note:'',x:b.x,z:b.z,r:4});if(a)l.unshift({name:'Your house',note:'',x:a.x,z:a.z,r:6});l.unshift(h.own());return l.filter(q=>q.town||q.x>150===east||q.name.startsWith('Your'))}
 
 // ---- the roads as a net of points a few metres apart, joined where one road meets another
 let net=null;function roads(){if(net)return net;const N=[],key=new Map(),at=(x,z)=>{const k=Math.round(x*2)+','+Math.round(z*2);if(!key.has(k)){key.set(k,N.length);N.push({x,z,to:[]})}return key.get(k)},join=(a,b)=>{if(a===b)return;const d=far(N[a],N[b]);N[a].to.push([b,d]);N[b].to.push([a,d])};
@@ -43,7 +45,7 @@ function update(dt){const o=h.horses.on,p=h.hero();
    else if((t.still+=dt)>1.5){if(Math.hypot(p.x-t.x,p.z-t.z)<1.2){if(t.tries++<5){const l=t.path.splice(0);const q=l.find(q=>far(q,p)>7)||l[l.length-1];const at=l.indexOf(q);t.path.push(...h.find(q.x,q.z,.8,p.x,p.z),...l.slice(at+1))}else{h.ride([]);off(`${o.name} cannot get past here.`)}}else if(t.tries)t.tries-=.25;t.still=0;t.x=p.x;t.z=p.z}}}
  paint()}
 // quieter among houses and people, and a good canter on the open road
-const pace=()=>{const p=h.hero();return!trip?0:W.paved(p.x,p.z)>.2||Math.hypot(p.x,p.z-20)<24||Math.hypot(p.x-34,p.z-430)<26?5.5:CANTER};
+const pace=()=>{const p=h.hero();return!trip?0:W.paved(p.x,p.z)>.2||Math.hypot(p.x,p.z-20)<24||Math.hypot(p.x-34,p.z-430)<26||Math.hypot(p.x-350,p.z-292)<30?5.5:CANTER};
 
 // ---- the list
 const css=$('style',document.head);css.textContent=`#ride{position:fixed;left:50%;bottom:20px;translate:-50% 0;z-index:4;min-height:44px;padding:6px 14px 6px 8px;font-size:17px;white-space:nowrap}#ride[hidden],.talking #ride,#roads[hidden],.talking #roads{display:none}#ride kbd,#roads kbd{display:inline-block;font:700 16px Alegreya,serif;background:var(--bone);color:#121618;min-width:26px;text-align:center;padding:2px 6px;margin-right:8px}
@@ -51,7 +53,7 @@ const css=$('style',document.head);css.textContent=`#ride{position:fixed;left:50
 @media(max-width:760px){#ride{bottom:74px}#side:not(.shut)~#ride{bottom:312px}#roads{bottom:12px;max-height:calc(100vh - 24px);z-index:6}}`;
 const hud=document.getElementById('hud'),chip=$('button',hud,{id:'ride',className:'p',hidden:true}),box=$('div',hud,{id:'roads',className:'p',hidden:true});box.setAttribute('role','dialog');box.setAttribute('aria-label','Ride to');$('h2',box,{textContent:'Ride to'});const rows=$('div',box);let list=[],was='';
 function paint(){const on=!!h.horses.on&&h.ready();if(!on&&!box.hidden)close();const now=!on?'':trip?`Riding to ${low(trip.to.name)}, ${Math.round((length(h.hero(),trip.path)+length(trip.path[trip.path.length-1]||h.hero(),trip.way))/10)*10} m`:'Ride to a place';if(now===was)return;was=now;chip.hidden=!on;chip.textContent='';if(on){$('kbd',chip,{textContent:'G'});chip.append(now)}}
-function open(){if(!h.horses.on)return h.log(h.horses.mine?`Get on ${h.horses.mine.name} first, then press G to choose where to ride. H whistles for them.`:'You need a horse for that. The keeper at a town stable sells them.');
+function open(){if(!h.horses.on)return h.log(h.horses.mine?`Get on ${h.horses.mine.name} first, then press G to choose where to ride. H whistles for them.`:'You need a horse or a camel for that. The keeper at a town stable sells them.');
  const p=h.hero(),d=new Map();list=places();for(const q of list)d.set(q,length(p,route(p,q)));const mine=q=>q.name.startsWith('Your')?0:q.town?1:q.wild?3:2;list.sort((a,b)=>mine(a)-mine(b)||d.get(a)-d.get(b));rows.textContent='';
  const row=(k,name,note,right,go)=>{const b=$('button',rows);b.onclick=()=>{close();go()};$('kbd',b,{textContent:k});const m=$('span',b);$('b',m,{textContent:name});if(note)$('i',m,{textContent:note});$('u',b,{textContent:right})};
  if(trip)row('0','Stop here','','',()=>{h.ride([]);off('You draw rein.')});

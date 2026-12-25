@@ -235,7 +235,7 @@ function draw(text,acts){const g=G0;if(!g)return;box2.hidden=false;box2.replaceC
  const a=document.createElement('div');a.className='acts';for(const[l,f,off]of acts){const b=document.createElement('button');b.className='big';b.textContent=l;b.disabled=!!off;b.onclick=f;a.append(b)}box2.append(a)}
 function dicing(e){sit(e);self.game=1;self.other=-1;G0={};h.hold(true);document.body.classList.add('dicing');stakes('Three dice. Keep the ones you like and throw the rest once more. Three alike beat a pair, and a pair beats anything else.');return{x:X+e.seat.x,z:Z+e.seat.z,face:e.seat.f}}
 function stakes(text){const c=h.count('coins');G0.stake=0;self.other=-1;draw(text+` You have ${coins(c)}.`,[...[1,3,8].map(n=>[`Play for ${n}`,()=>begin(n),c<n]),['Leave the table',()=>h.close()]])}
-const wait=(s,f)=>{const g=G0;setTimeout(()=>{if(G0===g&&g)f()},s*1000)};
+const wait=(s,f)=>{const g=G0;Pause.after(()=>{if(G0===g&&g)f()},s*1000)};
 const HEAVE=1.15;function shake(who,f){const s=self;if(who<0){s.go=0;s.run=HEAVE}else{s.other=who;s.og=0;s.run2=HEAVE}wait(HEAVE*.62,()=>throwDice(who<0?mine.n:who));wait(HEAVE,f)}
 function begin(n){const g=G0;h.take('coins',n);h.save();g.stake=n;g.step='';g.hold=[0,0,0];const l=guests().filter(f=>f.sat&&f.guest.seat&&f.guest.seat.t==='dice').slice(0,3);g.others=l.map(f=>({f,name:name(f),n:f.guest.seat.n,l:null}));g.me={l:null};g.pot=n*(l.length+1);draw('You shake the dice.',[]);
  shake(-1,()=>{g.me.l=[roll(),roll(),roll()];g.step='keep';const l=g.me.l,p=l.find((v,i)=>l.indexOf(v)!==i);g.hold=l.map(v=>p?v===p:v>=5);keep()})}

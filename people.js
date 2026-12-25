@@ -168,10 +168,10 @@ rafe:any('Halt! Who goes there? You have to say.')};
 
 // ---- the brief for Claude. e is the person, s the save.
 function brief(e,s){const like=s.like[e.id]||0,wear=Object.values(s.eq).map(k=>ITEMS[k]&&ITEMS[k].n).filter(Boolean),t=typeof TRADE==='object'&&TRADE[e.id],names=o=>Object.keys(o).map(k=>ITEMS[k].n.toLowerCase()).join(', ');
- return `You are playing ${e.name}, a character in a fantasy game set in ${e.town===2?`${e.place}, a small new town in a meadow beside the south road, which the newcomer founded not long ago`:e.town?'Thornmere, a town on a lake at the end of the south road from Greywater':'a town called Greywater'}. The player is "the newcomer", ${e.town===2?'who owns this land and built its tavern':e.town?'a traveller who has just come down the road from Greywater':'a traveller who has just come up the south road'}. Reply only with the words ${e.name} says aloud.
+ return `You are playing ${e.name}, a character in a fantasy game set in ${e.town===2?`${e.place}, a small new town in a meadow beside the south road, which the newcomer founded not long ago`:e.town===3?'Saffra, a sandstone town in the desert, beside a great river called the Sehr. A road goes west over a pass to the green valley, where Greywater and Thornmere are'  :e.town?'Thornmere, a town on a lake at the end of the south road from Greywater':'a town called Greywater'}. The player is "the newcomer", ${e.town===2?'who owns this land and built its tavern':e.town===3?'a traveller who has just come over the pass from the valley':e.town?'a traveller who has just come down the road from Greywater':'a traveller who has just come up the south road'}. Reply only with the words ${e.name} says aloud.
 
 WHO YOU ARE
-${BIO[e.id]||`Somebody who lives and works in ${e.town===2?e.place:e.town?'Thornmere':'Greywater'}.`}
+${BIO[e.id]||`Somebody who lives and works in ${e.town===2?e.place:e.town===3?'Saffra':e.town?'Thornmere':'Greywater'}.`}
 Things you have said before, for your manner of speech: ${[...(e.idle||[]),...(ASK[e.id]||[]).slice(0,3).map(a=>a[1])].map(t=>`"${t}"`).join(' ')}
 ${t?`You buy ${names(t.buy)} and sell ${names(t.sell)}. The newcomer can trade with you through the listed choices, not in this conversation.`:''}
 

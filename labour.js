@@ -2,7 +2,7 @@
 // Sfx makes every noise from scratch, so there are no sound files. Labour moves bodies and scenery. Neither decides what you gain.
 const Sfx=live=>{ // live() gives the audio context, or null when sound is off
 const R=Math.random;let buf,ctx,out;
-function on(){const c=live();if(!c)return null;if(c!==ctx){ctx=c;buf=c.createBuffer(1,c.sampleRate*2,c.sampleRate);const d=buf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=R()*2-1;const comp=c.createDynamicsCompressor();comp.threshold.value=-14;comp.connect(c.destination);out=c.createGain();out.gain.value=3.4;out.connect(comp)}return c}
+function on(){const c=live();if(!c)return null;if(c!==ctx){ctx=c;buf=c.createBuffer(1,c.sampleRate*2,c.sampleRate);const d=buf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=R()*2-1;const comp=c.createDynamicsCompressor();comp.threshold.value=-14;comp.connect(c.fx||c.destination);out=c.createGain();out.gain.value=3.4;out.connect(comp)}return c}
 // filtered noise: scrapes, splashes, footfalls. at is a delay in seconds
 function hiss(type,f,q,vol,dur,o={}){const c=on();if(!c)return;const t=c.currentTime+(o.at||0),n=c.createBufferSource(),b=c.createBiquadFilter(),g=c.createGain(),a=o.attack||.002;n.buffer=buf;n.loop=true;b.type=type;b.Q.value=q;b.frequency.setValueAtTime(f,t);if(o.to)b.frequency.exponentialRampToValueAtTime(o.to,t+dur);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+a);g.gain.exponentialRampToValueAtTime(.0001,t+a+dur);n.connect(b);b.connect(g);g.connect(out);n.start(t,R()*1.5);n.stop(t+a+dur+.02)}
 // a struck body: a tone that dies away
@@ -124,13 +124,13 @@ function drawLine(a,m,dt,t){const f=a.f,p=f.ph,k=f.t;m.root.updateMatrixWorld(tr
  float.visible=line.visible=true;float.position.set(x,y,z);float.rotation.set(p==='wait'?Math.sin(t*1.7)*.12:0,0,p==='wait'?Math.cos(t*1.3)*.12:0);const c=lg.attributes.position;for(let i=0;i<LN;i++){const u=i/(LN-1);c.setXYZ(i,tip.x+(x-tip.x)*u,Math.max(tip.y+(y+.13-tip.y)*u-Math.sin(u*PI)*sag,tide(f.z)+.02),tip.z+(z-tip.z)*u)}c.needsUpdate=true}
 let stepped=0;
 // what is underfoot
-const floor=(x,z)=>{if(W.away(x))return'wood';if(W.onBridge(x,z)||W.ground(x,z)>W.height(x,z)+.1)return'wood';if(W.paved(x,z)>.45)return'stone';const r=Math.abs(z-W.riverZ(x)),pool=Math.min(...W.POOLS.map(p=>W.shore(p,x,z)));if(r<3.5||pool<.25)return'water';if(r<4.6||pool<2.2)return'mud';if(W.pathDist(x,z)<1.35)return'dirt';
- const f=W.far(x,z);if(f>.3){const w=W.wild(x,z);if(w.bog>.5)return'mud';if(w.wood>.62)return'leaves'}for(const e of W.trees)if(Math.abs(e.x-x)<2.4&&Math.abs(e.z-z)<2.4)return'leaves';return'grass'};
+const floor=(x,z)=>{if(W.away(x))return'wood';if(W.onBridge(x,z)||W.ground(x,z)>W.height(x,z)+.1)return'wood';if(W.paved(x,z)>.45)return'stone';const r=W.stream(x,z),pool=Math.min(...W.POOLS.map(p=>W.shore(p,x,z)));if(r<3.5||pool<.25)return'water';if(r<4.6||pool<2.2)return'mud';if(W.pathDist(x,z)<1.35)return'dirt';
+ if(x>176)return'dirt';const f=W.far(x,z);if(f>.3){const w=W.wild(x,z);if(w.bog>.5)return'mud';if(w.wood>.62)return'leaves'}for(const e of W.trees)if(Math.abs(e.x-x)<2.4&&Math.abs(e.z-z)<2.4)return'leaves';return'grass'};
 // snow and rain lying on the ground, as a foot finds it
 const sky=()=>{const w=W.room.on?{}:W.wx||{};return{snow:smooth(.12,.6,w.white||0),wet:Math.min(1,w.wet||0)}};
 // called every frame, after the hero has been posed
 function update(dt,t,m,act,moving,loud,shake){
- if(moving){const s=Math.sin(m.ph)>0;if(s!==stepped){stepped=s;if(loud){const p=m.root.position,f=floor(p.x,p.z);const v=m.mo?m.mo.v*m.root.scale.x:5;sfx.step(f,.5+.5*smooth(1,5.4,v)+.28*smooth(5.6,8,v),sky());if(f==='water'&&Math.abs(p.z-W.riverZ(p.x))<4.6)ring(p.x,p.z,.6);if(f==='dirt'&&R()<.5&&!(W.wx&&W.wx.wet>.3))puff(p.x,p.y+.08,p.z,.22);if(f==='mud'&&R()<.4)for(let i=0;i<3;i++)bit(dull,p.x,p.y+.05,p.z,{vx:(R()-.5)*1.4,vz:(R()-.5)*1.4,vy:.8+R(),s:[.025,.02,.025],c:0x3a3038,life:1.5})}}}
+ if(moving){const s=Math.sin(m.ph)>0;if(s!==stepped){stepped=s;if(loud){const p=m.root.position,f=floor(p.x,p.z);const v=m.mo?m.mo.v*m.root.scale.x:5;sfx.step(f,.5+.5*smooth(1,5.4,v)+.28*smooth(5.6,8,v),sky());if(f==='water'&&W.stream(p.x,p.z)<4.6)ring(p.x,p.z,.6);if(f==='dirt'&&R()<.5&&!(W.wx&&W.wx.wet>.3))puff(p.x,p.y+.08,p.z,.22);if(f==='mud'&&R()<.4)for(let i=0;i<3;i++)bit(dull,p.x,p.y+.05,p.z,{vx:(R()-.5)*1.4,vz:(R()-.5)*1.4,vy:.8+R(),s:[.025,.02,.025],c:0x3a3038,life:1.5})}}}
  if(act&&act.k==='fish'&&act.f)drawLine(act,m,dt,t);else float.visible=line.visible=trout.visible=false;
  bits(dt);topple(dt,shake);for(const d of dust){if(d.t>1.6)continue;d.t+=dt;const k=d.t/1.6;d.m.scale.setScalar(d.s*(.5+k*1.6));d.m.material.opacity=Math.max(0,.26*(1-k));d.m.position.y+=dt*.25}for(const r of rings){if(r.t>1.3)continue;r.t+=dt;const k=r.t/1.3;r.m.scale.setScalar(r.s*(.12+k*.95));r.m.material.opacity=Math.max(0,.75*(1-k))}
  for(const e of W.trees){if(e.shake>0){e.shake=Math.max(0,e.shake-dt*2.6);e.m.rotation.z=Math.sin(e.shake*22)*.022*e.shake}if(e.grow){e.grow=Math.min(1,e.grow+dt*.7);e.m.scale.setScalar(e.full*(.15+.85*smooth(0,1,e.grow)));if(e.grow>=1)e.grow=0}}}

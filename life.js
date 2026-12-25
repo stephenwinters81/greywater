@@ -2,16 +2,18 @@
 // The people themselves, their jobs and their words are in FOLK, in story.js. No quest rules live here.
 const Life=(W,h)=>{ // h: dist, find, slide, pose, say2, snd, hero() -> {x,z}
 const T=THREE,R=Math.random,PI=Math.PI,{Kit,box,cyl}=Models;
-const body=p=>{const m=W.person({...p.look,s:p.s||1,child:p.child});W.scene.add(m.root);return m};
+// the people of the desert are half a map away when a game begins, so they are modelled bit by bit after it has loaded
+const afar=[];
+const body=p=>{const m=W.person({...p.look,s:p.s||1,child:p.child,later:p.town===3});if(p.town===3)afar.push(m);W.scene.add(m.root);return m};
 const folk=FOLK.map((p,i)=>{const j=p.jobs[0],m=body(p),f={...p,kind:'folk',h:1.2*(p.s||1),r:.75,m,x:j[0],z:j[1],face:j[2]||0,ji:0,path:[],wait:3+R()*8,t:R()*9,v:p.child?2.9+i%3*.15:1.25+R()*.2};take(f,j);if(p.off)W.held(m.off,p.off);return f});
 function take(f,j){W.held(f.m.hand,j[4]||f.held||undefined)}
 const dog=(name,s,c,collar,x,z,o)=>{const m=W.wolf(s,c,collar);W.scene.add(m.root);return{kind:'pet',name,h:.6*s/.7,r:.8,m,x,z,face:0,path:[],wait:2,t:R()*9,v:3.2,...o}};
 const dogs=[dog('Bramble the dog',.62,0x8a5a38,0xa03a3a,2,24,{with:'pip'}),dog('Moss the watch dog',.8,0x5d5a58,0x3f6a8a,-8,18,{with:'hild'}),dog('Barnacle the dog',.66,0x4a4440,0xc08a3a,33,433,{with:'wren'}),dog('Old Biscuit',.55,0xc2a47c,0x4a7a4a,-3.2,25,{home:[-3,25.1]})];
 const hens=Array.from({length:7},(_,i)=>{const m=W.hen([0xb9a08c,0x8a5a3e,0xd8d0c4,0x5a4640][i%4]),x=-13.8+i*.4,z=31+i%3*.6;W.scene.add(m.root);m.root.scale.setScalar(1.15);return{m,x,z,face:R()*6,t:R()*9,wait:R()*4,go:0}});
 // children choose a game, run to it together, then start another
-const SPOTS=[[.4,20.3],[-6.2,23.4],[.6,26.5],[5,21.8],[.5,13.6],[-3.2,30.6],[10.5,20.6],[.3,9.5],[-10.8,17.6],[2.2,33]],SPOTS2=[[33,430],[30,424.6],[36.4,424],[29,436.6],[20.5,431.5],[41,428.5],[33.6,437],[22,422.5]];
-const games=[[0,SPOTS],[1,SPOTS2]].map(([k,l],i)=>({l,kids:folk.filter(f=>f.child&&(f.town||0)===k),t:2+i*3,n:0}));
-const wx=()=>W.wx||{rain:0,snow:0},DRY=[[-4.6,20.4],[39,419.6]];
+const SPOTS=[[.4,20.3],[-6.2,23.4],[.6,26.5],[5,21.8],[.5,13.6],[-3.2,30.6],[10.5,20.6],[.3,9.5],[-10.8,17.6],[2.2,33]],SPOTS2=[[33,430],[30,424.6],[36.4,424],[29,436.6],[20.5,431.5],[41,428.5],[33.6,437],[22,422.5]],SPOTS3=[[350,296.4],[345.6,292],[354.6,292.6],[350,287.4],[346.4,300.6],[354.6,300],[341.6,289],[352.6,282.6]];
+const games=[[0,SPOTS],[1,SPOTS2],[3,SPOTS3]].map(([k,l],i)=>({l,kids:folk.filter(f=>f.child&&(f.town||0)===k),t:2+i*3,n:0}));
+const wx=()=>W.wx||{rain:0,snow:0},DRY=[[-4.6,20.4],[39,419.6],[359,273]];
 const go=(f,x,z)=>{f.path=h.find(x,z,.05,f.x,f.z)};
 function walk(f,dt,v=f.v){if(!f.m.beast)v*=1+.3*wx().rain;const p=f.path[0];if(!p)return false;const dx=p.x-f.x,dz=p.z-f.z,d=Math.hypot(dx,dz),e=h.hero(),q=Math.hypot(e.x-f.x,e.z-f.z);if(d<Math.max(.12,v*dt)){f.path.shift();return true}f.face=Math.atan2(dx,dz);
  if(q<.85&&(e.x-f.x)*dx+(e.z-f.z)*dz>0){f.hold=(f.hold||0)+dt;if(f.hold<2.5)return false}else f.hold=0; // let the hero pass
@@ -40,10 +42,10 @@ function update(dt,t,busy,playing){const e=h.hero();quiet=!!busy||!playing;
   const bob=c.ph*2%1,thrust=bob<.3?bob/.3:1-(bob-.3)/.7,pk=c.pk=(c.pk||0)+((go<.2&&Math.sin(c.t*.9)>-.1?1:0)-(c.pk||0))*Math.min(1,dt*5);c.m.b.rotation.x=pk*.45+(c.run?.12:0)*go;c.m.b.position.y=go*.008*Math.sin(c.ph*Math.PI*4);c.m.head.rotation.x=pk*(1.25+.35*Math.max(0,Math.sin(c.t*11)))+go*.1;c.m.head.position.z=.1+go*(.045*thrust-.015)+pk*.03;c.m.head.position.y=.26-pk*.05}
  if(playing&&!busy){sayT-=dt;if(sayT<0&&!telling){sayT=13+R()*13;const n=[...folk,...h.others()].filter(f=>!f.hidden&&!f.beast&&h.dist(f,e)<11);if(n.length){let f=n[R()*n.length|0];if(f===lastSaid&&n.length>1)f=n[(n.indexOf(f)+1)%n.length];lastSaid=f;const own=folk.includes(f)&&!f.child,o=own&&n.find(q=>q!==f&&folk.includes(q)&&!q.child&&h.dist(q,f)<6.5);if(o&&R()<.6)tell(CHATS[chatN=(chatN+1+(R()*4|0))%CHATS.length].map((t,i)=>[i%2?o:f,t]));else tell([[f,f.idle[R()*f.idle.length|0]]])}}}}
 // a line, then the answer once it has been said. The words also stand over the speaker's head
-let telling=false,lastSaid=null,quiet=false;async function tell(lines){telling=true;try{for(const[f,t]of lines){if(quiet)break;h.say2(f,t);const L=await h.voice(f,t);await new Promise(r=>setTimeout(r,L?L*1000+280+R()*350:2300))}}finally{telling=false}}
+let telling=false,lastSaid=null,quiet=false;async function tell(lines){telling=true;try{for(const[f,t]of lines){if(quiet)break;h.say2(f,t);const L=await h.voice(f,t);await new Promise(r=>Pause.after(r,L?L*1000+280+R()*350:2300))}}finally{telling=false}}
 // the smith strikes, and the iron answers
 let forge={x:6.3,z:16.6};
 function strike(m,on,playing,x=6.3,z=16.6){if(x!==forge.x){forge={x,z};spark.position.set(x,W.ground(x,z)+.9,z)}spark.material.opacity=on?.85:Math.max(0,spark.material.opacity-.05);if(on&&!m.on&&playing)hits('hammer',x,z);m.on=on}
 // somebody comes to live here, or goes away for good
 const join=(p,at)=>{const j=p.jobs[0],m=body(p),f={...p,kind:'folk',h:1.2*(p.s||1),r:.75,m,x:at?at.x:j[0],z:at?at.z:j[1],face:j[2]||0,ji:0,path:[],wait:3+R()*8,t:R()*9,v:1.25+R()*.2};take(f,j);if(p.off)W.held(m.off,p.off);if(at)go(f,j[0],j[1]);folk.push(f);return f},leave=f=>{const i=folk.indexOf(f);if(i>=0)folk.splice(i,1);f.m.root.parent&&f.m.root.parent.remove(f.m.root);f.gone=1};
-return{folk,dogs,hens,update,walk,strike,join,leave,get forge(){return forge},get struck(){const x=struck;struck=false;return x}}};
+return{afar,folk,dogs,hens,update,walk,strike,join,leave,get forge(){return forge},get struck(){const x=struck;struck=false;return x}}};

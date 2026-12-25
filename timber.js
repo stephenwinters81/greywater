@@ -3,7 +3,7 @@
 const Timber=(W,h)=>{
 const T=THREE,{Kit,bend,soft,clamp,smooth}=Models,scene=W.scene,R=Math.random,PI=Math.PI,$=q=>document.querySelector(q);
 // need: good blows to fell one of ordinary size. cut: blows for each length. yield: logs in each. limbs: how the crown divides
-const WOOD={Pine:{need:9,cut:2,yield:1,limbs:5,len:.85,crush:.42,c:0x44362d,leaf:0x4d6a55},Oak:{need:13,cut:4,yield:2,limbs:5,len:.8,crush:.62,c:0x4a3a2e,leaf:0x7d8a4e},'Gnarled tree':{need:8,cut:3,yield:1,limbs:3,len:.8,crush:.8,c:0x4a3d44,leaf:0x5a4a50},Birch:{need:7,cut:2,yield:1,limbs:4,len:.95,crush:.7,c:0xc9c2bd,leaf:0xb99a45}};
+const WOOD={Pine:{need:9,cut:2,yield:1,limbs:5,len:.85,crush:.42,c:0x44362d,leaf:0x4d6a55},Oak:{need:13,cut:4,yield:2,limbs:5,len:.8,crush:.62,c:0x4a3a2e,leaf:0x7d8a4e},'Gnarled tree':{need:8,cut:3,yield:1,limbs:3,len:.8,crush:.8,c:0x4a3d44,leaf:0x5a4a50},Birch:{need:7,cut:2,yield:1,limbs:4,len:.95,crush:.7,c:0xc9c2bd,leaf:0xb99a45},'Date palm':{need:8,cut:2,yield:1,limbs:4,len:.95,crush:.6,c:0x6a4c34,leaf:0x4f7a3c},'Thorn tree':{need:9,cut:3,yield:1,limbs:4,len:.7,crush:.6,c:0x5a4434,leaf:0x66743a}};
 const PACE=1.12,down=[],loose=[];let on=null;
 // the tree that has just been felled, and where you stood. If you are still there when it settles, you go on to its trunk
 let after=null;

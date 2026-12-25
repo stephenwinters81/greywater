@@ -5,7 +5,7 @@ const Ambient=live=>{ // live() gives the audio context, or null when sound is o
 const R=Math.random,PI=Math.PI,clamp=(v,a,b)=>v<a?a:v>b?b:v,sm=(a,b,v)=>{v=clamp((v-a)/(b-a),0,1);return v*v*(3-2*v)},v=(x,d=.1)=>x*(1-d+R()*d*2);
 let ctx,out,room,noise,beds,S={x:0,z:0,yaw:0,day:0};
 function on(){const c=live();if(!c){if(ctx&&out)out.gain.setTargetAtTime(0,ctx.currentTime,.05);return null}if(c!==ctx){ctx=c;const n=c.sampleRate;noise=c.createBuffer(1,n*4,n);const d=noise.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=R()*2-1;
-  const comp=c.createDynamicsCompressor();comp.threshold.value=-20;comp.ratio.value=3;comp.connect(c.destination);out=c.createGain();out.gain.value=0;out.connect(comp);
+  const comp=c.createDynamicsCompressor();comp.threshold.value=-20;comp.ratio.value=3;comp.connect(c.fx||c.destination);out=c.createGain();out.gain.value=0;out.connect(comp);
   // a soft echo, as if from walls and hillsides
   const ir=c.createBuffer(2,n*1.6,n);for(let k=0;k<2;k++){const q=ir.getChannelData(k);let l=0;for(let i=0;i<q.length;i++){const t=i/n;l+=((R()*2-1)-l)*.35;q[i]=l*Math.exp(-t*4.2)*(t<.012?0:1)}}const cv=c.createConvolver();cv.buffer=ir;room=c.createGain();room.gain.value=.5;room.connect(cv);cv.connect(out);
   beds={};for(const[k,type,f,q]of[['wind','bandpass',320,.5],['leaves','highpass',2600,.4],['river','bandpass',620,.55],['brook','bandpass',2100,.8],['fire','lowpass',380,.6],['rain','bandpass',1500,.35],['patter','highpass',3800,.4],['wheels','lowpass',190,1.1]]){const s=c.createBufferSource(),b=c.createBiquadFilter(),g=c.createGain(),p=c.createStereoPanner();s.buffer=noise;s.loop=true;b.type=type;b.frequency.value=f;b.Q.value=q;g.gain.value=0;s.connect(b);b.connect(g);g.connect(p);p.connect(out);s.start(0,R()*3);beds[k]={g:g.gain,f:b.frequency,p:p.pan}}}
@@ -55,11 +55,11 @@ const C={
 const LOUD={grunt:.55,squeal:.8,deer:.8,howl:.8,growl:.85,snarl:1,snap:.8,yelp:.8};
 // a bow let go beside you, and an arrow going into wood
 function shot(k,x,z){const to=on()&&spot(x,z,.7,45,2);if(to)call(to,k,1,.75)||hiss(to,'lowpass',900,1,.5,.06)}
-function cry(k,x,z,low=1){if(!on())return;const to=spot(x,z,LOUD[k]||.6,k==='howl'?70:38,k==='howl'?8:4);if(!to)return;k==='howl'?C.howl(to):k==='baa'?C.baa(to):k==='neigh'?C.whinny(to):k==='bark'?C.bark(to):['grunt','squeal','deer'].includes(k)?call(to,k,low,.8):call(to,k,low)||(k==='snap'?tone(to,180,.3,.05,{to:90}):C.bark(to,k==='yelp'?.6:1.5))}
+function cry(k,x,z,low=1){if(!on())return;const to=spot(x,z,LOUD[k]||.6,k==='howl'||k==='jackal'?70:38,k==='howl'?8:4);if(!to)return;k==='howl'?C.howl(to):k==='baa'?C.baa(to):k==='neigh'?C.whinny(to):k==='bark'?C.bark(to):['grunt','squeal','deer'].includes(k)?call(to,k,low,.8):call(to,k,low)||(k==='jackal'?[0,.5,.85,1.1].forEach((at,i)=>{tone(to,v(620+i*70,.06),.2,.34,{at,attack:.05,to:v(980,.08)})}):k==='snap'?tone(to,180,.3,.05,{to:90}):C.bark(to,k==='yelp'?.6:1.5))}
 let T={growl:.2,cock:4,bird:1,hen:2,sheep:3,dog:8,caw:6,night:3,howl:25,mill:1,pop:0,drip:1,horse:9,gust:0,smith:0,t:0},G=.5;const due=(k,dt,next)=>{T[k]-=dt;if(T[k]>0)return false;T[k]=next();return true},pickOne=l=>l[R()*l.length|0];
-function update(dt,p){S=p;const c=on();if(!c)return;T.t+=dt;const t=T.t,day=p.day,town=1-sm(14,40,Math.min(Math.hypot(p.x,p.z-19),Math.hypot(p.x-33,p.z-430)));
+function update(dt,p){S=p;const c=on();if(!c)return;T.t+=dt;const t=T.t,day=p.day,town=1-sm(14,40,Math.min(Math.hypot(p.x,p.z-19),Math.hypot(p.x-33,p.z-430),Math.hypot(p.x-350,p.z-292)-8)),sand=p.x>176;
  // wind in the leaves, stronger on the hill
- G=.5+.3*Math.sin(t*.21)+.2*Math.sin(t*.53+2);const high=sm(1.5,7,p.high||0);level('wind',.05+.07*G+high*.12,p.x,p.z,1);beds.wind.f.setTargetAtTime(240+200*G+high*120,c.currentTime,1);level('leaves',.006+.016*G*(1-town*.5),p.x,p.z,1);
+ G=.5+.3*Math.sin(t*.21)+.2*Math.sin(t*.53+2);const high=sm(1.5,7,p.high||0);const blown=sand?Desert.storm.now:0;level('wind',.05+.07*G+high*.12+blown*.34,p.x,p.z,1);beds.wind.f.setTargetAtTime(240+200*G+high*120+blown*(260+260*G),c.currentTime,1);level('leaves',sand?.004:.006+.016*G*(1-town*.5),p.x,p.z,1);
  const r=Math.abs(p.z-p.river),w=Math.pow(1-clamp(r/24,0,1),2);level('river',.32*w,p.x,p.river);level('brook',.12*w*w,p.x,p.river);if(w>.3&&due('drip',dt,()=>.1+R()*.5)){const to=spot(p.x+(R()-.5)*8,p.river+(R()-.5)*3,.35,18,.2);to&&C.drip(to)}
  let f=null,fd=16;for(const e of p.fires){const d=far(e.x,e.z);if(d<fd){fd=d;f=e}}level('fire',f?.2*Math.pow(1-fd/16,2):0,f?f.x:p.x,f?f.z:p.z);if(f&&due('pop',dt,()=>.03+R()*R()*.5)){const to=spot(f.x,f.z,.7*(.3+R()),16,.2);to&&C.pop(to)}
  // the cart: rumble, loose boards, hooves
@@ -75,7 +75,7 @@ function update(dt,p){S=p;const c=on();if(!c)return;T.t+=dt;const t=T.t,day=p.da
  const wx=World.wx||{rain:0,snow:0},shut=World.room.on;level('rain',(shut?.05:.2)*wx.rain,p.x,p.z,.8);level('patter',(shut?.09:.05)*wx.rain*(.75+.25*Math.sin(t*1.7)),p.x,p.z,.8);
  if(day>.25&&wx.rain<.3&&wx.snow<.6&&due('bird',dt,()=>(.7+R()*3.2)/(.4+day))){const a=R()*6.3,d=7+R()*18,to=spot(p.x+Math.cos(a)*d,p.z+Math.sin(a)*d,.95,32,2);to&&C.bird(to,R()*4|0)}
  if(due('caw',dt,()=>14+R()*24)){const a=R()*6.3,to=spot(p.x+Math.cos(a)*16,p.z+Math.sin(a)*16,.4,34,1.5);to&&C.caw(to)}
- if(day<.5){if(wx.rain<.3&&wx.white<.4&&due('night',dt,()=>.35+R()*1.1+day*3)){const a=R()*6.3,d=4+R()*14,to=spot(p.x+Math.cos(a)*d,p.z+Math.sin(a)*d,.7*(1-town*.4),24,1);to&&C.cricket(to)}if(due('howl',dt,()=>38+R()*50)){const to=spot(p.x-14,p.z-24,.5,44,4);to&&(R()<.4?C.howl(to):C.owl(to))}}
+ if(day<.5){if(wx.rain<.3&&wx.white<.4&&due('night',dt,()=>.35+R()*1.1+day*3)){const a=R()*6.3,d=4+R()*14,to=spot(p.x+Math.cos(a)*d,p.z+Math.sin(a)*d,.7*(1-town*.4),24,1);to&&C.cricket(to)}if(due('howl',dt,()=>38+R()*50)){const to=spot(p.x-14,p.z-24,.5,44,4);to&&(sand?cry('jackal',p.x-14,p.z-24):R()<.4?C.howl(to):C.owl(to))}}
  if(due('mill',dt,()=>1.5+R()*1.4)){const to=spot(p.mill.x,p.mill.z,.5,30,1);to&&(R()<.6?C.creak(to):C.knock(to))}
  // the smith, heard from across the square
  if(p.smith&&far(p.smith.x,p.smith.z)>9&&p.smith.hit){const to=spot(p.smith.x,p.smith.z,.32,48,1);to&&C.clang(to)}}
