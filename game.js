@@ -450,7 +450,7 @@ const atlas=Atlas(W,{land:()=>({canvas:base,done:()=>strip>=W.NZ,more:chart}),re
 // ---- view and input
 const canvas=$('#view'),W2=W.painter(canvas),cam=new T.PerspectiveCamera(50,1,.15,760);let yaw=.35,pitch=.42,zoom=12.5;const span=()=>inside.on?[3.2,10]:[6,22];
 const eyes=First(W,{cam,canvas,get hero(){return hero},yaw:v=>v===undefined?yaw:(dragged=clock,yaw+=v),say:t=>log(t),lost:()=>{if(!playing||talking||doze)return;if(act||timber.on||work2.on||home.nails)stop();else{held=true;Pause.open()}},changed:()=>{pref();eyeB()}});
-const lod=Distance(W,cam);lod.jobs.push(...hunt.warm,robe.warm,...raids.warm,...life.afar.map(m=>ms=>m.base(ms)));
+const lod=Distance(W,cam);lod.jobs.push(...hunt.warm,robe.warm,...raids.warm,...life.afar.map(m=>ms=>m.base(ms)));Colours.link({folk:()=>life.folk,later:f=>lod.jobs.push(f),estate:()=>estate.E});
 // finish modelling whoever is near. There is more time for it on the title screen, and when a panel is open
 const folkAll=()=>[...npcs,...life.folk,...raids.gang.filter(b=>!b.gone),...dunes.crew()];function ahead(ms){const p=playing?{x:hx,z:hz}:{x:0,z:22};return lod.prepare(tavern.on||barracks.on||nights.on?folkAll():folkAll().map(e=>e.x>900?{m:e.m,...(e.town===2?hall:greytap).DOOR}:e),p,ms||(!playing?14:talking?9:4.5),playing?60:75)}
 function size(){const w=innerWidth,h=innerHeight,d=Math.min(devicePixelRatio||1,1.5)*quality;W2.size(Math.max(2,Math.round(w*d)),Math.max(2,Math.round(h*d)));cam.aspect=w/h;cam.fov=eyes.fov||(w<h?62:50);cam.updateProjectionMatrix()}let quality=1;size();addEventListener('resize',size);

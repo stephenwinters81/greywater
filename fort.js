@@ -25,7 +25,7 @@ function yard(st,cap,g=()=>0){const L=-3.8,M=-1.5,E=.8,B=-1.7,F=1.5,RAIL=-.1,FRO
 
 // ---- the fort: a square hall behind a wall-walk with teeth, a tower at each end, and a gate with a pointed arch
 const STAGES=[{n:'Footing',d:'A ring of cut stone to stand the walls on.'},{n:'Scaffold',d:'Poles and planks to work from.'},{n:'Walls',d:'Sandstone, laid thick and leaning in a little.'},{n:'Towers',d:'A square tower at each end, and teeth along the top.'},{n:'Gate and bunks',d:'The arch and its door, windows, a hearth, tables and six bunks.'},{n:'Practice yard',d:'Two straw targets, two straw men and a rack for the swords.'}];
-function fort(st,o,g=()=>0,col=0x23505c){const A=5.15,B=2.55,CZ=-2.4,DX=-1.3,F=.3,H=3.5,k=new Kit(true),ms=new Kit(true),l=new Kit(),c=new Kit(true);k.uv=.6;ms.uv=.42;c.uv=.9;const low=g(0,CZ)-.6;
+function fort(st,o,g=()=>0,town=3){const hung=[],A=5.15,B=2.55,CZ=-2.4,DX=-1.3,F=.3,H=3.5,k=new Kit(true),ms=new Kit(true),l=new Kit(),c=new Kit(true);k.uv=.6;ms.uv=.42;c.uv=.9;const low=g(0,CZ)-.6;
  walls(ms,A*1.03,.95,B*1.05,CLAY,{z:CZ,y:Math.min(-.6,low),taper:.03});if(st<3)for(let i=0;i<14;i++)ms.add(box(.55,.27,.34),shade(SAND,.85+R()*.3),-5.7+(i%3)*.05+(i/6|0)*.5,g(-5.6,1.4)+.12+(i%3)*.27,1+(i/3|0)%2*.5,0,(R()-.5)*.2);
  if(st>1&&st<5){for(let i=0;i<7;i++){const x=-A-.4+i*(2*A+.8)/6;for(const e of[-1,1])k.add(cyl(.05,.06,H+1.4,7),shade(BEAM,1.2),x,H/2+.4,CZ+e*(B+.45))}for(const y of[1.3,2.7]){for(const e of[-1,1])k.add(cyl(.045,.045,2*A+1.4,7),shade(BEAM,1.3),0,y,CZ+e*(B+.45),0,0,PI/2);if(y>2)k.add(box(2*A+1,.05,.5),shade(C.plank,1.3),0,y+.06,CZ+B+.35)}}
  if(st>2)walls(ms,A*.985,H+(st>3?.55:-.4),B,SAND,{z:CZ,taper:.045,p:2.3});
@@ -34,17 +34,18 @@ function fort(st,o,g=()=>0,col=0x23505c){const A=5.15,B=2.55,CZ=-2.4,DX=-1.3,F=.
   for(const e of[-1,1]){const x=e*(A-.72),h=5.6;walls(ms,1.18,h,1.3,shade(SAND,1.04),{x,y:-.4,z:CZ+B-1.12,taper:.12,p:e});rim(k,1.04,1.14,h-.4,.1,shade(SAND,1.15),x,CZ+B-1.12);for(const a of[-1,1])for(const b of[-1,1])tooth(x+a*.8,h-.1,CZ+B-1.12+b*.9,.95);dome(k,l,x,h-.45,CZ+B-1.12,.66,e<0?TILE.deep:TILE.blue,{drum:.28});
    for(const y of[1.7,3.5])k.add(slab(point(.075,.7),.03),0x1c1210,x,y,CZ+B+.12-.03*y,0,0,0);
    // a long banner down each tower
-   c.add(bend(new T.PlaneGeometry(.56,1.9,10,20),v=>{if(v.y<-.7)v.y+=.24*(1-abs(v.x)/.28);v.z+=.03*sin(v.x*12+v.y*3)}),(X,Y)=>abs(abs(X)-.22)<.03||Math.hypot(X,Y-.45)<.13?0xc9a45c:col,x,3.0,CZ+B+.2,-.03)}
+   const q=Colours.hang({town,w:.66,h:2});q.position.set(x,3.95,CZ+B+.21);q.rotation.x=-.03;hung.push(q)}
   D.catcher(k,1.2,H,CZ-B*.5,2.3,shade(SAND,1.06))}
  if(st>4){door(k,at(DX,.04,F-.1),.72,2.35,0x5a3a2a,TILE.deep);for(const x of[.7,2.7])win(k,l,at(x,1.25,F-.17),.34,1.1);for(const x of[-3,0,3])win(k,l,at(x,1.5,CZ-B+.08,PI),.26,.85);for(const e of[-1,1])win(k,l,at(e*(A*.955),1.5,CZ-.6,e*PI/2),.28,.9);
   for(const e of[-1,1]){const x=DX+e*1.25;k.add(cyl(.02,.02,.4,6),0x2c2e34,x,2.55,F+.12,PI/2);l.add(lathe([[.02,0],[.1,.08],[.11,.18],[.05,.29],[.02,.33]],10),0xffb054,x,2.12,F+.3);k.add(new T.TorusGeometry(.11,.012,5,14),0xb08a40,x,2.3,F+.3,PI/2)}
   k.add(tube([[DX-1.6,3.05,F+.0],[DX,3.12,F+.05],[DX+1.6,3.05,F]],.05,10),shade(BEAM,1.2));
   // round shields on the wall
-  for(const[x,q]of[[1.7,0x2f5a6a],[3.55,0x8a5c2c]])if(x<3.6)k.add(bend(new T.SphereGeometry(.36,26,8,0,2*PI,0,PI*.32),v=>{v.y=(v.y-.115)*1.2}),(X,Y,Z)=>Math.hypot(X,Z)>.28||Math.hypot(X,Z)<.08?0xc9a45c:shade(q,1),x,2.75,F-.1,PI/2);
+  hung.push(Colours.crest({town,round:1,x:1.7,y:2.75,z:F-.02}));
+  for(const[x,q]of[[3.55,0x8a5c2c]])if(x<3.6)k.add(bend(new T.SphereGeometry(.36,26,8,0,2*PI,0,PI*.32),v=>{v.y=(v.y-.115)*1.2}),(X,Y,Z)=>Math.hypot(X,Z)>.28||Math.hypot(X,Z)<.08?0xc9a45c:shade(q,1),x,2.75,F-.1,PI/2);
   jar(k,DX-1.9,g(DX-1.9,F+.35),F+.4,1);jar(k,DX+1.75,g(DX+1.75,F+.35),F+.35,.8,0xb07a50)}
  if(st>5){// a rack of curved swords under a strip of shade, the line the archers stand on, and bales behind the targets
   {const x=3.9,z=F+1.15,y=g(x,z);for(const e of[-1,1])k.add(cyl(.05,.06,1.25,8),shade(BEAM,1.3),x+e*.75,y+.5,z);for(const q of[.45,1.0])k.add(cyl(.035,.035,1.6,7),shade(BEAM,1.5),x,y+q,z,0,0,PI/2);for(let i=0;i<5;i++)k.add(bend(box(.05,1.0,.012,1,12,1),v=>{const t=v.y+.5;v.x+=.16*t*t;v.x*=1}),(X,Y)=>Y<-.36?0x4a2f20:0xb8c2ca,x-.62+i*.29,y+.72,z+.09,-.09)}
   for(let i=0;i<9;i++){const z=1.7+i*.42;ms.add(stoneG(.1),shade(PALE,1.1),1.35+sin(i*2)*.03,g(1.3,z)+.02,z,0,R()*6)}
   for(let i=0;i<4;i++){const z=1.55+i*1.22,y=g(7.75,z);for(let j=0;j<(i%2?1:2);j++)k.add(bend(box(.6,.46,1.12,4,4,8),v=>{v.multiplyScalar(1+.05*sin(v.z*17+v.y*13)*cos(v.x*15))}),(x,y,z)=>new T.Color(0xb8984f).multiplyScalar(.68+.38*abs(sin(x*37+z*23+y*31))),7.8,y+.2+j*.45,z,0,.05-j*.12,0)}}
- const m=k.mesh();m.add(ms.mesh(stoneM));if(c.p.length)m.add(c.mesh(cloth));if(l.p.length)m.add(l.mesh(glow));return m}
+ const m=k.mesh();m.add(ms.mesh(stoneM));if(c.p.length)m.add(c.mesh(cloth));if(l.p.length)m.add(l.mesh(glow));for(const q of hung)m.add(q);return m}
 return{yard,fort,FORT:STAGES}})());

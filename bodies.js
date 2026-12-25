@@ -166,7 +166,7 @@ function brows(o){const strokes=o.scruff&&o.broad&&fine.value<=1;const cl=headCl
 // ---- the whole person. o: colours and clothes, as before
 const thin=()=>fine.value>1?1.55:1; // beaten sheets need small stitches, or they tear
 
-function person(o){const root=new T.Group(),b=bone(root,0,0,0),sk=o.skin||0xb58c6e,robe=!!o.robe,sl=o.sleeve||o.top,trim=o.trim||mixc(o.top,0xc9b485,.38),lea=0x4a3324,HY=1.665,hs=1.13;
+function person(o){const root=new T.Group(),b=bone(root,0,0,0),robe=!!o.robe,lea=0x4a3324,HY=1.665,hs=1.13;let sk,sl,trim;const read=()=>{sk=o.skin||0xb58c6e;sl=o.sleeve||o.top;trim=o.trim||mixc(o.top,0xc9b485,.38)};read();
  const spine=bone(b,0,1,0),head=bone(spine,0,HY-1,.008),arm=e=>{const a=bone(spine,e*SX,SY-1,0);a.rotation.z=e*OUT;const f=bone(a,0,-.275,0),w=bone(f,0,-.25,0);return[a,f,w]},[aL,eL,wL]=arm(-1),[aR,eR,wR]=arm(1),leg=e=>{const l=bone(b,e*.095,HIP,0),k=bone(l,0,-.4,0),f=bone(k,0,-.4,0);return[l,k,f]},[lL,kL,fL]=leg(-1),[lR,kR,fR]=leg(1),cape=bone(spine,0,.44,-.09),hem=bone(cape,0,-.5,-.12),hem2=bone(hem,0,-.41,-.04);
  root.updateMatrixWorld(true);
  // the back bends above the belt, and the foot at the ankle
@@ -177,7 +177,8 @@ function person(o){const root=new T.Group(),b=bone(root,0,0,0),sk=o.skin||0xb58c
  let t,vest,lg,H,hw,fall,at=0;const S=[...(o.night?[]:[
  // clothes
  ()=>{t=top(o),vest=(x,y)=>{const u=(Math.abs(x)-SX)*U[0]+(y-SY)*U[1];return u>.119&&Math.abs(x)>.17&&(y>.95||Math.abs(x)>.36)?sl:y<.99&&!robe?(o.skirt||o.top):o.top};},
- ()=>{h.add(t,cloth,(x,y,z)=>{const c=vest(x,y),low=robe?smooth(.0,.9,y):smooth(.55,.9,y),u=(Math.abs(x)-SX)*U[0]+(y-SY)*U[1];col.set(o.mail?o.mail:c).multiplyScalar(.74+.26*(y>1?1:low));const hem=robe?.075:.6;if(!o.rag&&!o.mail&&(y<hem&&y>(robe?.045:.575)))col.set(trim);if(!o.mail&&u>(robe?.515:.485)&&u<(robe?.55:.51)&&Math.abs(x)>.2&&(y>.95||Math.abs(x)>.36))col.set(trim);return col},pull);},
+ ()=>{const hid=(x,y)=>o.under!==undefined&&((Math.abs(x)-SX)*U[0]+(y-SY)*U[1]<.055||Math.abs(x)<.18||y<.95&&Math.abs(x)<.36);// what lies under a surcoat has its colour, so that nothing shows through from far off
+ h.add(t,o.under===undefined?cloth:(x,y)=>hid(x,y)?M.cloth:cloth,(x,y,z)=>{if(hid(x,y))return tint(o.under,.8);const c=vest(x,y),low=robe?smooth(.0,.9,y):smooth(.55,.9,y),u=(Math.abs(x)-SX)*U[0]+(y-SY)*U[1];col.set(o.mail?o.mail:c).multiplyScalar(.74+.26*(y>1?1:low));const hem=robe?.075:.6;if(!o.rag&&!o.mail&&(y<hem&&y>(robe?.045:.575)))col.set(trim);if(!o.mail&&u>(robe?.515:.485)&&u<(robe?.55:.51)&&Math.abs(x)>.2&&(y>.95||Math.abs(x)>.36))col.set(trim);return col},pull);},
  ()=>{lg=o.leg||0x3a312a;if(!robe)h.add(legs,M.cloth,(x,y)=>tint(lg,.7+.3*smooth(.2,.8,y)),legPull);h.add(boots,M.leather,(x,y)=>tint(o.boot||lea,y>.335?1.3:y<.034?.5:.95),()=>[[0,1]]);},
  // belt, buckle, purse, buttons
  ()=>{const k=new Kit(true);k.add(lathe([[.166,.975],[.181,.982],[.181,1.022],[.166,1.03]],40,{sz:.81}),robe?(o.belt||0x7a6238):shade(lea,.95));sew(k,robe?M.cloth:M.leather);},
@@ -229,11 +230,15 @@ function person(o){const root=new T.Group(),b=bone(root,0,0,0),sk=o.skin||0xb58c
  const detail=(near,now)=>{if(near&&!mesh){if(now)build();else{asked=performance.now();near=false}}if(mesh)mesh.visible=near;if(far)far.visible=!near};
  // the simpler copy is needed at once, unless whoever asked for this person said they can wait
  const base=ms=>far?true:ms?step(()=>base(),ms):(()=>{const was=fine.value;fine.value=2.4;try{far=(plainer||=dress())();plainer=null}finally{fine.value=was}return true})();if(!o.later)base();
+ // other clothes for the same person, made in spare moments while they go on wearing the old ones (see colours.js). dye says what, dyeing does some of it and answers true when it is done
+ let next=null;const atRest=f=>{const now=bones.map(q=>[q.position.clone(),q.quaternion.clone(),q.scale.clone()]),turn=root.rotation.clone();set(rest);root.updateMatrixWorld(true);try{return f()}finally{set(now);root.rotation.copy(turn);root.updateMatrixWorld(true)}};
+ const dye=l=>{o={...l,s:o.s,child:o.child};read();maker=plainer=null;if(next)for(const q of[next.a,next.b])if(q){root.remove(q);q.geometry.dispose()}next={}},swap=(was,now)=>{now.visible=was.visible;root.remove(was);was.geometry.dispose();return now};
+ const dyeing=ms=>!next||!far||step(()=>{const n=next;if(!n.a)atRest(()=>{fine.value=2.4;try{n.a=(n.fa||=dress())();n.a.visible=false}finally{fine.value=1}});if(mesh&&!n.b)atRest(()=>{fine.value=1;n.b=(n.fb||=dress())();n.b.visible=false});far=swap(far,n.a);if(mesh)mesh=swap(mesh,n.b);next=null},ms);
  if(o.eyes){const e=new Kit(true);for(const q of[-1,1])e.add(ball(.014,10,8),o.eyes,q*.038,.005,.1);head.add(e.mesh(glow))}
  root.scale.setScalar((o.s||1)*1.04);if(o.child)head.scale.setScalar(1.24);
  // a person facing +z has their right side at -x. The right hand holds the tool and the left arm wears the shield
  const fist=bone(wL,.022,-.08,.004),off=bone(eR,.055,-.13,.02);off.rotation.y=PI;
- const m={root,b,spine,head,aL:aR,aR:aL,eL:eR,eR:eL,wL:wR,wR:wL,rL:lR,rR:lL,sL:kR,sR:kL,fL:fR,fR:fL,cape,hem:[hem,hem2],hand:fist,off,robe,get far(){return far},base,detail,ready:()=>!!mesh,asked:()=>asked,finish:ms=>mesh?true:step(()=>{build();mesh.visible=false},ms),ph:R()*6,get tool(){return fist.children[0]}};Motion.still(m);return m}
+ const m={root,b,spine,head,aL:aR,aR:aL,eL:eR,eR:eL,wL:wR,wR:wL,rL:lR,rR:lL,sL:kR,sR:kL,fL:fR,fR:fL,cape,hem:[hem,hem2],hand:fist,off,robe,get far(){return far},base,detail,dye,dyeing,ready:()=>!!mesh,asked:()=>asked,finish:ms=>mesh?true:step(()=>{build();mesh.visible=false},ms),ph:R()*6,get tool(){return fist.children[0]}};Motion.still(m);return m}
 const inner=torso(new Clay(),.001,0).add(skirt(1.02,.4,.155,.243,.82,9,.012),.05),torsoIn=(x,y,z)=>inner.at(x,y,z);
-return{more,legs,boots,torso,skirt,pull,legPull,along,person,step,once,bone,face,headClay,weigh,cache,lock,tone}})();
+return{more,styleOf,legs,boots,torso,skirt,pull,legPull,along,person,step,once,bone,face,headClay,weigh,cache,lock,tone}})();
 Models.person=Bodies.person;

@@ -58,8 +58,10 @@ const upward=(u)=>{const a=edge.ang(u),e=edge(a);return new T.Vector3(e[0]*.3,1.
 const straw=()=>shade(0xc8a860,.65+R()*.5);
 
 // the fort in Saffra has the same six stages under other names
+// whose flag it flies: the town's, or yours if you built it for yourself
+const flies=o=>o.owner==='you'&&o.serves===false?2:o.town||0;
 const ST=o=>o.town===3?STAGES.map((s,i)=>({...s,...Desert.FORT[i]})):STAGES;
-function build(st,o,g=()=>0){if(o.town===3)return Desert.fort(st,o,g,TOWN[3].cloth);const town=TOWN[o.town||0],k=new Kit(true),ms=new Kit(true),c=new Kit(true),lit=new Kit();k.uv=.5;ms.uv=.45;c.uv=.9;
+function build(st,o,g=()=>0){if(o.town===3)return Desert.fort(st,o,g,flies(o));const town=TOWN[o.town||0],hung=[],k=new Kit(true),ms=new Kit(true),c=new Kit(true),lit=new Kit();k.uv=.5;ms.uv=.45;c.uv=.9;
  // the footing. Bigger stones below, and a flat one on top of each
  {const n=62;for(let i=0;i<n;i++){const a=edge.ang(i/n),[x,z]=edge(a,.08),y=g(x,CZ+z);if(st>4&&Math.abs(x-DX)<.8&&z>0)continue;for(let Y=y-.1,j=0;Y<.16&&j<5;Y+=.26,j++)ms.add(stoneG(.25+R()*.06),shade(C.stone,.8+R()*.4),x*(1+.01*j)+(R()-.5)*.05,Y+.04,CZ+z+(R()-.5)*.05,R()*3,R()*6)}
   if(st<3)for(let i=0;i<9;i++)ms.add(stoneG(.2+R()*.1),shade(C.stone,.8+R()*.4),-5.9+R()*.9,g(-5.6,1.3)+.1+(i>5?.2:0),1+R()*.8,R()*3,R()*6)}
@@ -89,13 +91,13 @@ function build(st,o,g=()=>0){if(o.town===3)return Desert.fort(st,o,g,TOWN[3].clo
   // round windows, lit from inside, each with a sill and a pair of little shutters
   for(const x of[.75,2.75,-3.5]){const q=edge(Math.atan2(HB,x)),Z=CZ+edge(Math.atan2(HB*(1-Math.abs(x)*.01),x),.24)[1]+.03,M=at(x,1.52,Math.max(Z,F+.16));lit.add(new T.CircleGeometry(.34,22),C.glow,0,0,.02,0,0,0,1,1,1,M);k.add(new T.TorusGeometry(.37,.07,8,28),shade(C.wood,1.7),0,0,.03,0,0,0,1,1,1,M).add(box(.7,.035,.05),shade(C.wood,1.6),0,0,.05,0,0,0,1,1,1,M).add(box(.035,.7,.05),shade(C.wood,1.6),0,0,.05,0,0,0,1,1,1,M).add(box(.9,.07,.24),shade(C.plank,1.3),0,-.45,.1,0,0,0,1,1,1,M);for(const e of[-1,1])k.add(bend(box(.3,.74,.04,4,6,1),v=>{v.x-=e*.09*(1-(v.y*2.4)**2)}),shade(town.cloth,.85),e*.62,0,.05,0,e*-.25,0,1,1,1,M)}
   // the watch's colours, either side of the door, with a gold shield on each
-  for(const e of[-1,1]){const x=DX+e*1.32,Z=F+.62;k.add(tube([[x,2.3,F+.1],[x,2.5,F+.4],[x,2.46,F+.8]],.03,8),0x2c2e34);k.add(cyl(.022,.022,.74,8),wood(1.8),x,2.42,Z,0,0,PI/2);c.add(bend(new T.PlaneGeometry(.62,1.5,14,22),v=>{const d=.75-v.y;if(v.y<-.3)v.y+=.3*smooth(-.3,-.75,v.y)*(1-Math.abs(v.x)/.31);v.z+=.035*sin(v.x*14+d*2)*Math.min(1,d*2)}),(X,Y)=>Math.abs(Math.abs(X)-.25)<.025?0xc9a45c:town.cloth,x,1.66,Z);c.add(bend(new T.CircleGeometry(.15,22),v=>{v.y*=1.25;if(v.y<0)v.x*=1-Math.pow(-v.y/.19,2)*.75;v.z+=.03*(1-(v.x/.15)**2)}),0xd9b468,x,1.82,Z+.045)}
+  for(const e of[-1,1]){const x=DX+e*1.32,Z=F+.62;k.add(tube([[x,2.3,F+.1],[x,2.5,F+.4],[x,2.46,F+.8]],.03,8),0x2c2e34);k.add(cyl(.022,.022,.74,8),wood(1.8),x,2.42,Z,0,0,PI/2);const f=Colours.hang({town:flies(o),w:.66,h:1.6});f.position.set(x,2.41,Z);hung.push(f)}
   k.add(cyl(.008,.008,.3,4),0x2a2024,DX,2.42,F+.68).add(cone(.12,.11,10),0x5d5f6b,DX,2.3,F+.68);lit.add(lathe([[.03,0],[.09,.07],[.09,.17],[.03,.23]],10),C.glow,DX,2.02,F+.68);
   for(let i=0;i<3;i++)W.barrel&&i<2&&W.barrel(k,4.0+i*.75,g(4+i*.75,F+.5),F+.42-i*.35,.8-i*.1);W.logs(k,-4.6,g(-4.6,F+.2),F-.05,.5,5,.9)}
  if(st>5){// the yard. The targets and the straw men move when they are hit, so each is made on its own, below
   // a rack of practice swords by the wall, and a shield or two hung up
   {const x=1.75,z=F+.55,y=g(x,z);for(const e of[-1,1])k.add(tube([[x+e*.62,y-.1,z],[x+e*.6,y+.6,z+.02],[x+e*.64,y+1.1,z-.05]],.05,8),wood(1.5));for(const q of[.35,.92])k.add(tube([[x-.72,y+q,z+.04],[x,y+q-.02,z+.07],[x+.72,y+q,z+.04]],.035,8),wood(1.6));for(let i=0;i<5;i++){const X=x-.46+i*.23,s=(R()-.5)*.08;k.add(box(.05,.92,.022),shade(0xa07a4e,.85+R()*.4),X,y+.62,z+.13,-.12,0,s).add(cyl(.09,.09,.02,8),0x5a3c28,X,y+1.08,z+.075,PI/2+.1,0,0,1,1,.35).add(cyl(.018,.018,.18,7),0x4a3024,X+s,y+1.17,z+.06,-.12,0,s)}}
-  for(const[x,col]of[[-2.35,town.cloth],[3.75,0x7a5238]]){const Z=F+.3;k.add(bend(new T.SphereGeometry(.36,26,8,0,2*PI,0,PI*.32),v=>{v.y=(v.y-.115)*.9}),(X,Y,Z)=>Math.abs(sin(Math.atan2(X,Z)*3))<.12?0xc9a45c:shade(col,1),x,1.32,Z-.06,PI/2,0,0,1.05).add(new T.TorusGeometry(.355,.022,7,30),0x8b949e,x,1.32,Z-.03).add(ball(.075,12,8),0xa8b0b6,x,1.32,Z+.04,0,0,0,1,1,.6)}
+  for(const[x,col]of[[3.75,0x7a5238]]){const Z=F+.3;k.add(bend(new T.SphereGeometry(.36,26,8,0,2*PI,0,PI*.32),v=>{v.y=(v.y-.115)*.9}),(X,Y,Z)=>Math.abs(sin(Math.atan2(X,Z)*3))<.12?0xc9a45c:shade(col,1),x,1.32,Z-.06,PI/2,0,0,1.05).add(new T.TorusGeometry(.355,.022,7,30),0x8b949e,x,1.32,Z-.03).add(ball(.075,12,8),0xa8b0b6,x,1.32,Z+.04,0,0,0,1,1,.6)}
   // a long bench under the eaves
   {const x=3.7,z=F+1.5,y=g(x,z);k.add(bend(box(1.7,.08,.36,8,1,3),v=>{v.y+=.02*sin(v.x*3)}),shade(0x8a6244,1),x,y+.42,z);for(const e of[-1,1])k.add(bend(cyl(.09,.13,.46,10),v=>v),wood(1.4),x+e*.6,y+.18,z)}
   // the line the archers stand behind, a quiver stand, and a low bank of turf and bales behind the targets
@@ -103,7 +105,7 @@ function build(st,o,g=()=>0){if(o.town===3)return Desert.fort(st,o,g,TOWN[3].clo
   for(let i=0;i<4;i++){const z=1.55+i*1.22,y=g(7.75,z);for(let j=0;j<(i%2?1:2);j++)k.add(bend(box(.6,.46,1.12,4,4,8),v=>{const n=1+.05*sin(v.z*17+v.y*13)*cos(v.x*15);v.multiplyScalar(n)}),(x,y,z)=>new T.Color(0xb8984f).multiplyScalar(.68+.38*Math.abs(sin(x*37+z*23+y*31))),7.8,y+.2+j*.45,z,0,.05-j*.12,0)}
   {const x=LINE-.45,z=3.4,y=g(x,z);k.add(lathe([[.13,0],[.17,.2],[.15,.55],[.17,.6]],16),0x6a4a34,x,y,z);for(let i=0;i<9;i++){const a=i*2.4;k.add(cyl(.006,.006,.7,5),0x9a7d58,x+sin(a)*.08,y+.6,z+cos(a)*.08,.1*cos(a),0,-.1*sin(a));k.add(box(.004,.12,.04),i%3?0xd9d2c0:0x9c3a2c,x+sin(a)*.12,y+.9,z+cos(a)*.12,.1*cos(a),a,-.1*sin(a))}}
   for(let i=0;i<240;i++){const m=i%2?MEN[i%4>>1]:BUTTS[i%4>>1],a=R()*6.3,d=Math.sqrt(R())*1.1,x=m.x+sin(a)*d,z=m.z+cos(a)*d;k.add(cone(.01,.22+R()*.2,3),straw(),x,g(x,z)+.03,z,PI/2,R()*6.3)}}
- const m=k.mesh();m.add(ms.mesh(masonry));if(c.p.length)m.add(c.mesh(cloth));if(lit.p.length)m.add(lit.mesh(glow));return m}
+ const m=k.mesh();m.add(ms.mesh(masonry));if(c.p.length)m.add(c.mesh(cloth));if(lit.p.length)m.add(lit.mesh(glow));if(st>5)hung.push(Colours.crest({town:flies(o),x:-2.35,y:1.32,z:F+.27}));for(const f of hung)m.add(f);return m}
 function pegs(g=()=>0){const k=new Kit(true),p=[];for(let i=0;i<12;i++){const[x,z]=edge(edge.ang(i/12));p.push([x,g(x,CZ+z)+.48,CZ+z])}p.forEach((a,i)=>{k.add(cyl(.03,.045,.75,6),0x8a6a4c,a[0],a[1]-.22,a[2]);const b=p[(i+1)%12];k.add(new T.TubeGeometry(new T.LineCurve3(new T.Vector3(...a),new T.Vector3(...b)),2,.012,5),0xe6dcc4)});return k.mesh()}
 // a target: coils of straw rope on three legs, painted in rings. It faces its own +z
 const FACE={y:1.18,r:.62,z:.13,tilt:.1};
@@ -132,7 +134,7 @@ function stand(o,st){clear(o);o.st=st;if(st>=LAST)o.got={};o.m=mesh(o,st);o.y=o.
  if(st>1)for(const x of[-3,0,3]){const p=world(o,x,CZ);W.fader(o.m,p.x,p.z,3);o.fades.push(W.fades[W.fades.length-1])}
  const d=world(o,DX,F+.75),f=world(o,DX,F+1.5);let out=f;for(let r=0;r<3&&!free(out.x,out.z);r+=.25)out=world(o,DX,F+1.5+r);o.door={x:out.x,z:out.z,face:o.ry};o.men=[];o.butts=[];o.list=[];
  if(st<LAST)o.list.push({kind:'plot',name:o.owner==='you'?'your barracks site':`the barracks site`,x:d.x,z:d.z,h:1.2,r:1,reach:2.6,site:o});else{o.list.push({kind:'barracks',name:'the barracks',x:d.x,z:d.z,h:1.4,r:1,reach:2.2,site:o});
-  const col=TOWN[o.town].cloth;MEN.forEach((q,i)=>{const p=world(o,q.x,q.z),m=man(i,col),y=height(p.x,p.z);m.position.set(q.x,y-o.y,q.z);m.rotation.y=PI/2;o.m.add(m);const e={kind:'dummy',name:'the straw man',x:p.x,z:p.z,h:1.3,r:.8,reach:1.95,m,hit:0,dir:0,site:o};o.men.push(e);o.list.push(e)});
+  const col=Colours.OF[flies(o)].main;MEN.forEach((q,i)=>{const p=world(o,q.x,q.z),m=man(i,col),y=height(p.x,p.z);m.position.set(q.x,y-o.y,q.z);m.rotation.y=PI/2;o.m.add(m);const e={kind:'dummy',name:'the straw man',x:p.x,z:p.z,h:1.3,r:.8,reach:1.95,m,hit:0,dir:0,site:o};o.men.push(e);o.list.push(e)});
   BUTTS.forEach(q=>{const p=world(o,q.x,q.z),m=butt(),y=height(p.x,p.z);m.position.set(q.x,y-o.y,q.z);m.rotation.y=-PI/2;o.m.add(m);const e={kind:'butt',name:'the target',x:p.x,z:p.z,h:1.2,r:.8,reach:1.9,m,hit:0,y,face:o.ry-PI/2,stuck:[],site:o};o.butts.push(e);o.list.push(e)})}
  // smoke from the chimney
  if(st>4&&W.halo){const p=world(o,-3.65,CZ-1.35);for(let i=0;i<4;i++){const y=o.y+6.4,m=W.halo(p.x,y,p.z,1,0x9a90b8,.2);m.material.blending=T.NormalBlending;const q=[m,p.x,y,p.z,i/4];W.puffs.push(q);o.puffs.push(q)}}
@@ -188,7 +190,7 @@ const LONG={x:-3.3,z:1.25,w:1.25,d:.5},ROUND={x:2.35,z:1.7,r:.66},DESK={x:5.35,z
 const SEATS=[[LONG.x-.65,LONG.z+.86,PI,'long',0],[LONG.x+.65,LONG.z-.86,0,'long',1],[LONG.x+.65,LONG.z+.86,PI,'long',2],[LONG.x-.65,LONG.z-.86,0,'long',3],[-5.15,-1.0,-PI/2-.25,'fire',0],[-5.15,.55,-PI/2+.25,'fire',1],...[-1.9,.2,2.3].map((a,i)=>[ROUND.x+sin(a)*1.03,ROUND.z+cos(a)*1.03,wrap(a+PI),'dice',i])].map(([x,z,f,t,n])=>({x,z,f,t,n})),CHAIR={x:6.1,z:1.1,f:-PI/2,t:'desk',n:0};
 const RECTS=[...[0,1,2].map(i=>[BUNKS[i*2].x,-3.35,1.1,.5]),[HEAD.x,HEAD.z,.55,1.1],[LONG.x,LONG.z,LONG.w,LONG.d],[DESK.x,DESK.z,DESK.w,DESK.d],[-6.75,-.2,.6,1.35],[4.55,-3.05,.12,1.25],[-5.55,-3.45,.75,.35],[3.7,-3.95,.55,.25],[5.0,3.5,.8,.4]];
 const inFree=(x,z)=>{const a=x-X,b=z-Z;if(Math.pow(Math.abs(a)/(RA-.4),4)+Math.pow(Math.abs(b)/(RB-.4),4)>1)return false;if(RECTS.some(([u,v,w,d])=>Math.abs(a-u)<w+.2&&Math.abs(b-v)<d+.2)||Math.hypot(a-ROUND.x,b-ROUND.z)<ROUND.r+.2)return false;return![...SEATS,CHAIR].some(s=>Math.hypot(a-s.x,b-s.z)<.34)};
-const room=new T.Scene();room.background=new T.Color(0x0a0910);(W.rooms||=[]).push(room);let made=false,on=null,self=null,fire,hemi,day,lamps=[],panes=[],screens=[],quilts=new Map(),flags=[];
+const room=new T.Scene();room.background=new T.Color(0x0a0910);(W.rooms||=[]).push(room);let made=false,on=null,self=null,fire,hemi,day,lamps=[],panes=[],screens=[],quilts=new Map();
 const E=(kind,name,x,z,y,o={})=>({kind,name,x:X+x,z:Z+z,h:y,r:.9,...o}),out=E('bout','the yard',0,RB-.3,1.5),hearth=E('fire','the hearth',-6.1,-.2,1.1,{reach:1.5}),roster=E('roster','the roster',3.7,-3.6,1.5,{reach:1.5}),bunk=E('bunk','the spare bunk',SPARE.x,SPARE.z+.45,.8,{reach:1.4,lie:{x:X+SPARE.x,z:Z+SPARE.z,ry:PI/2,y:SPARE.h,half:.42,get cover(){return quilts.get(SPARE)}}}),SIT=SEATS.map(s=>E('stool',s.t==='fire'?'by the fire':'at the table',s.x,s.z,.75,{reach:1.05,s:1,seat:s}));
 const inner=m=>new T.MeshPhongMaterial({vertexColors:true,map:m.map,bumpMap:m.bumpMap,bumpScale:m.bumpScale,shininess:4,specular:0x0c0c10,side:T.FrontSide,defines:{NOWX:1}}),put=(q,m)=>{const o=q.mesh(m);o.position.set(X,0,Z);room.add(o);if(m===glow)o.castShadow=false;return o};
 const oak=(c=0x7a5a40)=>(x,y,z)=>new T.Color(c).multiplyScalar(.82+.2*Math.abs(sin(x*13+sin(z*4)*.6)));
@@ -236,8 +238,8 @@ function furnish(){made=true;const k=new Kit(true),st=new Kit(true),w=new Kit(tr
   for(const[a,y,col]of[[x-.35,1.85,0x44608c],[x+.4,1.95,0x7a5238]])q.add(bend(new T.SphereGeometry(.34,26,8,0,2*PI,0,PI*.32),v=>{v.y=(v.y-.11)*.9}),(X,Y,Z)=>Math.abs(sin(Math.atan2(X,Z)*3))<.12?0xc9a45c:shade(col,1),a,y,-4.12+.0,PI/2,0,0,1.05).add(new T.TorusGeometry(.32,.02,7,30),0x8b949e,a,y,-4.08).add(ball(.07,12,8),0xa8b0b6,a,y,-4.0)});
  side(0,1,RB-.5,(q,l,s)=>{const M=at(0,0,RB-.08,PI);for(let i=0;i<6;i++){const x=(i-2.5)*.21,H=1.0*Math.sqrt(Math.max(.05,1-(x/.74)**2));q.add(box(.2,1.0+H,.07),shade(0x7a5238,.8+R()*.35),x,(1+H)/2,0,0,0,0,1,1,1,M)}q.add(bend(new T.TorusGeometry(.76,.11,10,34,PI*1.1),v=>{v.y*=1.36}),shade(C.wood,1.6),0,1,.03,0,0,-PI*.05,1,1,1,M);
   q.add(box(1.7,.1,.07),shade(C.plank,1.2),-2.3,1.8,.1,0,0,0,1,1,1,M);[0x2f3a5a,0x24505a,0x4a4038].forEach((col,i)=>s.add(bend(lathe([[.05,0],[.17,-.12],[.2,-.6],[.24,-1.05]],18,{folds:.12}),v=>{v.z*=.5}),col,-2.85+i*.55,1.76,.2,0,.2*i,0,1,1,1,M));W.barrel(q,5.0,0,3.5,.85);W.crate(q,4.35,0,3.55,.5,.3,0x9a7a4a)});
- // the watch's banner over the bunks, blue for Greywater and green for Thornmere
- TOWN.forEach((q,i)=>{const s=new Kit(true);for(const x of[-1.92,.42])s.add(bend(new T.PlaneGeometry(.55,1.25,12,16),v=>{if(v.y<-.25)v.y+=.26*smooth(-.25,-.62,v.y)*(1-Math.abs(v.x)/.275);v.z+=.03*sin(v.x*14)}),(a,b)=>Math.abs(Math.abs(a)-.22)<.022?0xc9a45c:q.cloth,x,2.55,-3.86,.32).add(new T.CircleGeometry(.12,20),0xd9b468,x,2.66,-3.79,.32,0,0,1,1.25,1);const m=put(s,cloth);flags[i]=m});
+ // the banner of whoever holds the town, over the bunks
+ for(const x of[-1.92,.42]){const m=Colours.hang({get side(){return Colours.holder(on?flies(on):0)},w:.55,h:1.25});m.position.set(X+x,3.175,Z-3.86);room.add(m)}
  // round windows
  const glass=(x,e)=>side(0,e,RB-.5,(q,l,s)=>{const M=at(x,1.75,e*(RB-.1),e>0?PI:0);q.add(new T.TorusGeometry(.4,.07,8,28),shade(C.wood,1.6),0,0,0,0,0,0,1,1,1,M).add(box(.8,.04,.05),shade(C.wood,1.6),0,0,0,0,0,0,1,1,1,M).add(box(.04,.8,.05),shade(C.wood,1.6),0,0,0,0,0,0,1,1,1,M);const p=new Kit();p.add(new T.CircleGeometry(.39,26),0xffffff,0,0,-.02,0,0,0,1,1,1,M);const m=p.mesh(new T.MeshBasicMaterial({color:0x8090c0}));m.castShadow=m.receiveShadow=false;m.position.set(X,0,Z);room.add(m);panes.push(m)});
  glass(2.9,1);glass(-4.2,1);glass(5.9,-1);
@@ -374,7 +376,7 @@ function dressed(o){if(!L.later)return;if(!made)L.later(()=>{if(!made)furnish();
 
 // ---- you
 const LIST=()=>[out,hearth,roster,bunk,...SIT.filter(e=>e.seat!==self&&!taken('seat',e.seat))];
-function enter(hero,o){if(!made)furnish();on=o;self=null;Object.assign(W.room,{on:true,scene:room,free:inFree,X,Z});room.add(hero.root);flags.forEach((m,i)=>m.visible=i===o.town);gather();room.updateMatrixWorld(true);return{x:X,z:Z+RB-1.25,face:PI}}
+function enter(hero,o){if(!made)furnish();on=o;self=null;Object.assign(W.room,{on:true,scene:room,free:inFree,X,Z});room.add(hero.root);gather();room.updateMatrixWorld(true);return{x:X,z:Z+RB-1.25,face:PI}}
 function leave(hero){const o=on;on=null;self=null;W.room.on=false;scene.add(hero.root);scatter(o);return o.door}
 function rise(){if(!self)return null;const s=self;self=null;return behind(s)}
 const allowed=()=>on&&(on.owner==='you'||L.rank().n.at>2);

@@ -33,7 +33,7 @@ const Q=2;function paint(){const L=h.land();while(!L.done())L.more();while(row<N
 const cap=n=>n[0].toUpperCase()+n.slice(1),TOWNS=[{name:'Greywater',x:0,z:20},{name:'Thornmere',x:34,z:430},{name:'Saffra',x:350,z:292}];
 const PLACES=[{name:'The lake',x:-26,z:458,water:1},{name:'The great river',x:W.X0+W.NX-172,z:180,water:1},{name:'The windmill',x:W.MILL.x,z:W.MILL.z},{name:'The quarry',x:W.QUARRY.x,z:W.QUARRY.z},{name:'The pasture',x:W.PASTURE.x,z:W.PASTURE.z},{name:'The pass',x:178,z:292,plain:1}];
 if(typeof Sands!=='undefined')PLACES[1].x=Sands.nile(180);
-const names=()=>{const o=h.own();return[...TOWNS.map(t=>({...t,town:1})),{name:o.town?o.name:cap(o.name.replace(/^the /i,'the ')),x:o.x,z:o.z,town:o.town?1:0,mine:1},...PLACES,...Wilds.LANDMARKS.map(l=>({name:cap(l.name),x:l.x,z:l.z}))]};
+const names=()=>{const o=h.own();return[...TOWNS.map((t,i)=>({...t,town:1,side:i>1?i+1:i})),{name:o.town?o.name:cap(o.name.replace(/^the /i,'the ')),x:o.x,z:o.z,town:o.town?1:0,mine:1,side:2},...PLACES,...Wilds.LANDMARKS.map(l=>({name:cap(l.name),x:l.x,z:l.z}))]};
 
 // ---- the view of it: the middle, and dots to the metre
 let cv=null,g=null,k=1,mx=0,mz=0,least=1,wide=0,high=0;const MOST=6,X1=X0+NX*S,Z1=Z0+NZ*S;
@@ -45,6 +45,7 @@ function size(first){const b=cv.parentNode.getBoundingClientRect(),d=Math.min(de
 function zoom(f,x=wide/2,y=high/2){const wx=mx+(x-wide/2)/k,wz=mz+(y-high/2)/k;k=clamp(k*f,least,MOST);mx=wx-(x-wide/2)/k;mz=wz-(y-high/2)/k;hold();draw()}
 // from the buttons and keys: nearer to you, if you are on the part that shows
 function step(f){const p=h.where(),[x,y]=at(p.x,p.z);x>0&&y>0&&x<wide&&y<high?zoom(f,x,y):zoom(f)}
+const flagOf=t=>Colours.picture(Colours.holder(t),108);
 const at=(x,z)=>[wide/2+(x-mx)*k,high/2+(z-mz)*k];
 function draw(){if(!cv)return;g.fillStyle='#0d1114';g.fillRect(0,0,wide,high);g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.drawImage(full,...at(X0,Z0),NX*S*k,NZ*S*k);
  const used=[],ends=[wide-184,74];used.push([wide-175,0,wide,70],[0,0,Math.min(330,wide*.6),80]);
@@ -56,7 +57,7 @@ function draw(){if(!cv)return;g.fillStyle='#0d1114';g.fillRect(0,0,wide,high);g.
  const p=h.where(),me=at(p.x,p.z),all=names().map(n=>({...n,p:at(n.x,n.z)})).filter(n=>seen(...n.p)),mine=h.marks().map(n=>({...n,p:at(n.x,n.z)})).filter(n=>seen(...n.p));used.push([me[0]-13,me[1]-13,me[0]+13,me[1]+13]);
  for(const n of all)if(!n.town&&!n.water&&!n.plain){const[x,y]=n.p;g.save();g.translate(x,y);g.rotate(Math.PI/4);g.fillStyle=n.mine?'#ffd36a':'#efe3c6';g.strokeStyle='#14181a';g.lineWidth=2;g.beginPath();g.rect(-3.6,-3.6,7.2,7.2);g.stroke();g.fill();g.restore();used.push([x-6,y-6,x+6,y+6])}
  // a town, from far off, is three gables. Close to, its own houses show
- for(const n of all)if(n.town&&k<2.6){const[x,y]=n.p;for(const[a,b,s]of[[-7,1,1],[7,1,1],[0,-3,1.25]]){g.beginPath();g.moveTo(x+a-5*s,y+b+6);g.lineTo(x+a-5*s,y+b);g.lineTo(x+a,y+b-6*s);g.lineTo(x+a+5*s,y+b);g.lineTo(x+a+5*s,y+b+6);g.closePath();g.lineWidth=3;g.strokeStyle='#14181a';g.stroke();g.fillStyle=n.mine?'#ffd36a':'#f3dcb2';g.fill()}used.push([x-14,y-12,x+14,y+8])}
+ for(const n of all)if(n.town&&k<2.6){const[x,y]=n.p;for(const[a,b,s]of[[-7,1,1],[7,1,1],[0,-3,1.25]]){g.beginPath();g.moveTo(x+a-5*s,y+b+6);g.lineTo(x+a-5*s,y+b);g.lineTo(x+a,y+b-6*s);g.lineTo(x+a+5*s,y+b);g.lineTo(x+a+5*s,y+b+6);g.closePath();g.lineWidth=3;g.strokeStyle='#14181a';g.stroke();g.fillStyle=n.mine?'#ffd36a':'#f3dcb2';g.fill()}g.drawImage(flagOf(n.side),x+1,y-31,27,18);g.strokeStyle='#e9e1cf';g.lineWidth=2;g.beginPath();g.moveTo(x,y-32);g.lineTo(x,y-9);g.stroke();used.push([x-2,y-33,x+28,y-10]);used.push([x-14,y-12,x+14,y+8])}
  for(const n of mine){ring(...n.p,n.k==='camp'?6:5.5,n.c);if(n.k!=='wizard'){g.beginPath();g.arc(...n.p,2,0,7);g.fillStyle='#14181a';g.fill()}used.push([n.p[0]-7,n.p[1]-7,n.p[0]+7,n.p[1]+7])}
  const big='400 20px Metamorphous,Georgia,serif',mid='700 17px Alegreya,Georgia,serif',it='italic 500 16px Alegreya,Georgia,serif';
  for(const n of all)if(n.town)label(n.name,...n.p,{font:big,must:1,h:24,r:k<2.6?12:22*k*.5,c:n.mine?'#ffd98a':'#fff0d2'});
