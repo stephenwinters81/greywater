@@ -113,7 +113,9 @@ const ways=(()=>{let was=0;const laid=[],bare=[],cut=[];
   const clear=q=>{for(const p of patches)if(Math.hypot(p.x-q.X,p.z-q.Z)<q.r+16)mow(p.o,q.test,q.X,q.Z,q.r);for(const L of tiles.values())if(Math.hypot(L.x-q.X,L.z-q.Z)<q.r+27)for(const{o}of L.extra)mow(o,q.test,q.X,q.Z,q.r)};
   return{patch(L){for(const q of bare)if(Math.hypot(L.x-q.X,L.z-q.Z)<q.r+27)for(const{o}of L.extra)mow(o,q.test,q.X,q.Z,q.r)},
     // points: [[x, z], …]
-    add(points){if(!was)was=segs.length;lay(points);laid.push(points);tread(...box(points));for(let i=1;i<points.length;i++){const a=points[i-1],b=points[i],q={X:(a[0]+b[0])/2,Z:(a[1]+b[1])/2,r:Math.hypot(a[0]-b[0],a[1]-b[1])/2+1.5,test:(x,z)=>segd(x,z,a,b)<1.15};bare.push(q);clear(q)}},
+    add(points){if(!was)was=segs.length;lay(points);laid.push(points);tread(...box(points));for(let i=1;i<points.length;i++){const a=points[i-1],b=points[i],q={X:(a[0]+b[0])/2,Z:(a[1]+b[1])/2,r:Math.hypot(a[0]-b[0],a[1]-b[1])/2+1.5,test:(x,z)=>segd(x,z,a,b)<1.15,of:points};bare.push(q);clear(q)}},
+    // points: a path that was laid, floor: what floor() gave back. The plants come back, except where something else still needs the ground
+    lift(points,floor){for(let i=bare.length;i--;)if(bare[i]===floor||points&&bare[i].of===points)bare.splice(i,1);for(let i=cut.length;i--;){const[o,j,w]=cut[i],a=o.instanceMatrix.array,x=a[j+12],z=a[j+14];if(bare.some(q=>Math.abs(x-q.X)<=q.r&&Math.abs(z-q.Z)<=q.r&&q.test(x,z)))continue;a.set(w,j);o.instanceMatrix.needsUpdate=true;cut.splice(i,1)}const n=laid.indexOf(points);if(n<0)return;laid.splice(n,1);segs.length=was;laid.forEach(lay);tread(...box(points))},
     floor(X,Z,r,test){const q={X,Z,r,test:test||((x,z)=>Math.hypot(x-X,z-Z)<r)};bare.push(q);clear(q);return q},
     clear(){for(let i=cut.length;i--;){const[o,j,w]=cut[i];o.instanceMatrix.array.set(w,j);o.instanceMatrix.needsUpdate=true}cut.length=bare.length=0;if(was)segs.length=was;for(const l of laid)tread(...box(l));laid.length=0},get laid(){return laid}}})();
 // what kind of country a spot is. The four shares add up to about one

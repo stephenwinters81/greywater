@@ -128,7 +128,7 @@ function bandit(b,dt){
 
 // ---- the watch. Gives back true while somebody is on duty and should not get on with their ordinary day
 function threats(f){const night=1-h.day(),see=26-11*night,l=gang.filter(b=>!b.dead&&!b.gone&&b.mode!=='yield'&&(h.dist(b,f)<see||raid.war&&h.war().called(f)||alarm>0&&b.known&&f.post===TOWN&&h.dist(b,TOWN)<30&&60-alarm>h.dist(f,b)/18));if(l.length)for(const b of l)if(h.dist(b,f)<see)b.known=true;
- if(!l.length&&raid&&raid.war)l.push(...h.war().spoil(f));if(!l.length||f.foe&&f.foe.type==='wolf'){const p=h.hero();for(const w of h.wolves)if(!w.dead&&h.dist(w,f.post)<33&&(h.dist(w,f)<9||w.angry>0&&h.dist(w,f)<15&&h.dist(w,p)<8))l.push(w)}return l}
+ if(!l.length&&raid&&raid.war)l.push(...h.war().spoil(f));if(!l.length||f.foe&&f.foe.type==='wolf'){const p=h.hero();for(const w of h.wolves)if(!w.dead&&(f.escort||h.dist(w,f.post)<33)&&(h.dist(w,f)<9||w.angry>0&&h.dist(w,f)<15&&h.dist(w,p)<8))l.push(w)}return l}
 // marching with you. slot 1 to 4: two and two behind your shoulders. Anybody left far behind catches up out of sight
 function follow(f,dt){if(h.war().order(f,dt))return true;const p=h.hero();if(W.away(p.x)||!p.playing)return show(f,dt),true;const a=p.face+PI+(f.lead%2?.55:-.55),r=2.1+1.5*(f.lead-1>>1),q={x:p.x+Math.sin(a)*r,z:p.z+Math.cos(a)*r},d=h.dist(f,p);
  if(d>42){for(let k=0;k<20;k++){const b=p.face+PI+(R()-.5)*1.6,x=p.x+Math.sin(b)*17,z=p.z+Math.cos(b)*17;if(W.free(x,z)&&h.clear(x,z,p.x,p.z)){f.x=x;f.z=z;f.way=null;f.m.mo=null;break}}}

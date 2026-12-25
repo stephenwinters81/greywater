@@ -2,7 +2,7 @@
 // Each field makes room for more houses, one more farm and more people, and lets the market keep more in store.
 // Land(W, h): h is what estate.js gets, and also E, open, near, coins, bin, bought. estate.js asks it what is yours; nothing about the fields is kept anywhere else
 const Land=(()=>{
-const HOME={x:78,z:254,r:30},PRICE=3000;
+const HOME={x:78,z:254,r:30},PRICE=1000;
 // at: the sign, just past the edge of the meadow. more: what a field adds. Rows are only ever added at the end
 const FIELDS=[
  {id:'east',name:'The east field',x:112,z:250,r:26,at:[111.5,252],where:'east of the meadow, toward the cliffs'},
