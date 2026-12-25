@@ -51,7 +51,7 @@ let mix={};// what the last armful from your own market was made of
 function shelf(t,q,m){if(t===2){const s=h.estate().E.stock;if(q<0){let left=-q;mix={};for(const k of['bread','veg']){const c=mix[k]=Math.min(left,Math.floor(s[k]));s[k]-=c;left-=c}return-q-left}if(m)for(const k in m)s[k]+=m[k];else s.veg+=q;return q}
  const o=E().n&&E().n.t[t];if(!o)return 0;const was=o.s.food;if(E().lift)E().lift(t,'food',q);else o.s.food=clamp(was+q,5,100);return Math.abs(o.s.food-was)}
 const store=t=>t===2?Math.floor(h.estate().E.stock.veg)+Math.floor(h.estate().E.stock.bread):E().n&&E().n.t[t]?E().n.t[t].s.food-5:0;
-const hungry=f=>{const e=E(),t=town(f);if(e.hungry)return!!e.hungry(f);return e.food?e.food(t)<.5:false},unpaid=f=>{const e=E(),t=town(f);if(e.unwaged)return e.unwaged(f)>1;const o=e.n&&e.n.t[t];return t===2?!!(e.unpaid&&e.unpaid(2)):!!o&&o.p<e.LAND[t].day*.3};
+const hungry=f=>{const e=E(),t=town(f);return!!(e.hungry&&e.hungry(f))||!!e.food&&e.food(t)<.5},unpaid=f=>{const e=E(),t=town(f);if(e.unwaged)return e.unwaged(f)>1;const o=e.n&&e.n.t[t];return t===2?!!(e.unpaid&&e.unpaid(2)):!!o&&o.p<e.LAND[t].day*.3};
 if(E().pot)E().pot('justice',()=>raid&&raid.has&&raid.k==='coins'?raid.n:0);
 
 // ---- who might

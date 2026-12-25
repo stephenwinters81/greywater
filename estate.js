@@ -28,7 +28,7 @@ Object.assign(HELLO,{tilly:any('Sit anywhere. All the chairs are new.','Tamsin p
 // those of the old townspeople who might leave: grown, with no children, and no post that somebody else would have to fill
 const MOVERS=['linnet','wil','gil','nan','osric','colm'];
 
-const LAND={x:78,z:254,r:30,sign:[60,262],gate:[57.5,263]},PRICE={land:1500,hall:3000,builder:400};
+const LAND={x:78,z:254,r:30,sign:[60,262],gate:[57.5,263]},PRICE={land:1000,hall:3000,builder:400};
 // what the tavern is made of. The coins are asked for once, when it is marked out
 const HALL=[{n:'Footing',d:'Two rings of stone, one big and one small, and beams across.',need:{stone:24,log:8}},{n:'Frame',d:'Tall posts, a ring beam, and the ribs of two roofs.',need:{log:20}},{n:'Walls',d:'Woven sticks between the posts, stone at the foot, clay over the lot.',need:{stick:24,log:12,stone:14}},{n:'Roof',d:'Boards, then shingles from the eaves up.',need:{log:20,stick:18}},{n:'Porch, bar and hearth',d:'Doors, windows, a long bar, and a fire in the middle of the floor.',need:{log:10,stone:18,ironbar:4}}];
 
