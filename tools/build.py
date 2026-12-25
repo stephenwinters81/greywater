@@ -46,8 +46,9 @@ for n in sorted(names | {'index.html'}):
         (out / n).write_text(swap(n, (src / n).read_text()))
     else:
         shutil.copyfile(src / n, out / n)
-    if n == 'retinue.js':  # may already be reworded in the game
-        (out / n).write_text((out / n).read_text().replace("Stephen's rule: whoever", 'The rule: whoever'))
+    text = (out / n).read_text()
+    if "Stephen's rule:" in text:
+        (out / n).write_text(text.replace("Stephen's rule:", 'The rule:'))
 # this copy is public, so no personal names in the code
 named = [p.name for p in out.glob('*.js') if re.search(r'\bstephen\b', p.read_text(), re.I)]
 if named:

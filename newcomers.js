@@ -23,7 +23,7 @@ function work(t){const e=h.econ();if(t===2)return own().openings().length+crafts
 const look=t=>({bed:beds(t)>0,food:food(t)>=FED,work:work(t)>=1}),good=a=>a.bed&&a.food&&a.work;
 
 // ---- somebody sets out
-const spare=t=>{const N=h.towns.NEW,used=n=>h.towns.S.some(s=>s.new.includes(n))||folk('new'+n);const l=N.map((_,n)=>n).filter(n=>(t===3)===!!N[n][2]&&!used(n)),fresh=l.filter(n=>!last.includes(n));return any(fresh.length?fresh:l)};
+const spare=t=>{const N=h.towns.NEW,used=n=>h.towns.S.some(s=>s.new.includes(n))||folk('new'+n);const l=N.map((_,n)=>n).filter(n=>(t===3)===!!N[n][2]&&!used(n)&&!h.recruits().known('new'+n)),fresh=l.filter(n=>!last.includes(n));return any(fresh.length?fresh:l)};
 const road=(t,from)=>{const l=ROADS[t].map(([x,z])=>({x,z})).filter(p=>gap(p,hero())>88);if(!l.length)return null;return from?l.sort((a,b)=>gap(a,from)-gap(b,from))[0]:any(l)};
 const ROADTALK=['It is further than it looks on a map.','My boots were new when I started.','I only want somewhere to put this down.'];
 function set(t){const p=road(t),n=spare(t);if(!p||n===undefined)return false;last.push(n);if(last.length>8)last.shift();const m=h.towns.maker(n,t),from=h.find(p.x,p.z,3,town(t).x,town(t).z).pop()||p;
@@ -38,6 +38,10 @@ function gone(f){local(f,false);drop(f);plain(f);h.life().leave(f);f.m.root.trav
 function settle(f,t,k){local(f,false);drop(f);plain(f);T[t].next=60+R()*80;if(t===2)own().welcome(f,k);else{f.town=t;const l=space(t).sort((a,b)=>(b.home?b.home.who.length:0)-(a.home?a.home.who.length:0));h.towns.adopt(h.towns.S[t],l[0],f)}
  const j=f.jobs[f.ji=0];f.path=h.find(j[0],j[1],.05,f.x,f.z);if(near(f,130))h.log(`${first(f)} is moving to ${town(t).name}.`,'g');h.save()}
 function away(f,t){drop(f);f.errand='settle';f.busy=1;f.wait=999;f.off_={t,s:0,to:null,n:0};f.toil=null;f.path=[];W.held(f.m.hand,'basket');going.push(f)}
+// the watch takes them instead (recruits.js)
+function toWatch(f,t){local(f,false);drop(f);plain(f);T[t].next=60+R()*80;return f}
+// a guard who has handed back the helmet looks for a room again, and leaves if there is none
+function again(n,t,at){if(folk('new'+n)||h.towns.S.some(s=>s.new.includes(n)))return null;const f=h.life().join({...h.towns.maker(n,t),town:t===2?0:t,later:1,jobs:[[at.x,at.z,0,'stand']]},at);f.home_=n;if(beds(t)>0)settle(f,t);else away(f,t);return f}
 const refuse=f=>{const t=f.asks;local(f,false);f.ask=null;T[t].next=70+R()*110;away(f,t)};
 
 // ---- what is said, in the towns that are not yours
@@ -71,20 +75,21 @@ function asking(f,dt,talk){const a=f.ask,t=a.t;a.s+=dt;if(talk){a.met=1;show(f,d
  const n=a.who;if(a.st==='to'){if(!free(n)||gap(n,a.at)>1){a.who=null;return}const q={x:n.x+sin(n.ry)*1.5,z:n.z+cos(n.ry)*1.5},w=walk(f,a,W.free(q.x,q.z)?q:n,W.free(q.x,q.z)?.1:1.5,dt,1.4);if(w<0)a.who=null;if(w>0){a.st='talk';a.c=0;a.i=0;local(f,true)}return}
  // question, answer, thanks
  turn(f,n);a.c-=dt;const h3=near(f,26)&&!h.talking();if(n.down>0||n.sore>0||n.bed)return refuse(f);
- if(a.c<=0){a.c=3.9;const i=a.i++;if(i===0){if(h3)h.say2(f,any(ASKING))}else if(i===1){a.is=look(t);if(h3)h.say2(n,answer(t,a.is))}else if(i===2){if(h3)h.say2(f,any(good(a.is)?THANKS:SORRY))}else return good(a.is)&&good(look(t))?settle(f,t):refuse(f)}
+ if(a.c<=0){a.c=3.9;const i=a.i++;if(i===0){if(h3)h.say2(f,any(ASKING))}else if(i===1){a.is=look(t);if(h3)h.say2(n,answer(t,a.is))}else if(i===2){if(h3)h.say2(f,any(good(a.is)?THANKS:SORRY))}else return good(a.is)&&good(look(t))?settle(f,t):h.recruits().enrol(f,t)||refuse(f)}
  show(f,dt,a.i===2?'stand':'chat',{look:n})}
 
 // ---- in your town: the answer is yours
 const JOB={farm:'The farm needs somebody.',bakery:'The bakery needs somebody.',market:'The market needs somebody behind the stalls.'};
+const watch=(f,l)=>{if(h.recruits().open(2))l.push(['The watch has a bed for you, soup, and two coins a day.',()=>{h.recruits().enrol(f,2,1);h.say('I have carried this basket for four days. I can carry a spear. Where do I go?',[['To the defence chest. They will give you a helmet.',0]])}]);return l};
 function hear(f){const a=look(2),bye=[['Goodbye.',0]],E=own().E,craft=f.name.split(', ')[1];if(!f.ask||f.ask.t!==2)return h.say(f.off_?'I am on my way. Good day to you.':'I am new here. I am looking for somebody to ask about a bed, food and work.',bye);
  const no=()=>{h.say(any(['Thank you for being honest. I will try the next town.','I understand. I may ask again when there is more here.']),bye);refuse(f)};
  const q=`I am looking for a place to live, and people speak well of ${E.name}. Is there a bed for me, food to eat, and work?`;
- if(good(a)){const yes=k=>()=>{if(!good(look(2)))return hear(f);const l=space(2).length;settle(f,2,k);h.say(l?'A door of my own! I will put my basket down before you change your mind.':'A room over the tavern will do very well. Thank you. You will not be sorry.',bye)},l=[...new Set(own().openings())].map(k=>[JOB[k]||own().craft.SHOP[k].ask,yes(k)]);if(crafts()>0)l.push([`Yes. We could use a ${craft}.`,yes()]);return h.say(q,[...l,['Not now, I am sorry.',no]])}
- const miss=[!a.bed&&'a free bed',!a.food&&'enough food in store',!a.work&&'any work going'].filter(Boolean);h.say(`${q} I had a look round on my way in, and I did not see ${miss.join(', or ')}.`,[['You are right. Not yet.',no],['Wait here a little. I will see what I can do.',0]])}
+ if(good(a)){const yes=k=>()=>{if(!good(look(2)))return hear(f);h.taxes().ask(f,()=>{const l=space(2).length;settle(f,2,k);h.say(l?'A door of my own! I will put my basket down before you change your mind.':'A room over the tavern will do very well. Thank you. You will not be sorry.',bye)},()=>refuse(f))},l=[...new Set(own().openings())].map(k=>[JOB[k]||own().craft.SHOP[k].ask,yes(k)]);if(crafts()>0)l.push([`Yes. We could use a ${craft}.`,yes()]);watch(f,l);return h.say(q,[...l,['Not now, I am sorry.',no]])}
+ const miss=[!a.bed&&'a free bed',!a.food&&'enough food in store',!a.work&&'any work going'].filter(Boolean);h.say(`${q} I had a look round on my way in, and I did not see ${miss.join(', or ')}.`,[...watch(f,[]),['You are right. Not yet.',no],['Wait here a little. I will see what I can do.',0]])}
 
 // ---- leaving for good. Hired hands, keepers and the families who were always here stay whatever happens
 const idle=f=>f&&!f.trip&&!f.bed&&!f.guest&&!f.errand&&!f.away&&!f.pack&&!f.toil&&!f.hidden&&!(f.down>0||f.flee>0||f.fall>0)&&h.talking()!==f;
-function restless(t,why){if(t===2){const E=own().E,l=E.who.map(w=>[w,folk(w[0])]).filter(q=>q[1]&&!q[1].passing&&h.family().loose(q[1])).reverse();return(l.find(q=>!q[0][1])||(why==='food'?l[0]:null)||[])[1]}return h.towns.S[t].new.map(n=>folk('new'+n)).filter(f=>f&&h.family().loose(f)).pop()||null}
+function restless(t,why){if(t===2){const E=own().E,l=E.who.map(w=>[w,folk(w[0])]).filter(q=>q[1]&&!q[1].passing&&h.family().loose(q[1])).reverse();return(l.find(q=>!q[0][1])||(why!=='work'?l[0]:null)||[])[1]}return h.towns.S[t].new.map(n=>folk('new'+n)).filter(f=>f&&h.family().loose(f)).pop()||null}
 // a married couple goes together, and takes the children along
 function part(f,t){const l=h.family().with(f);for(const e of l)part1(e,t);for(const e of l)h.family().forget(e.id)}
 function part1(f,t){const move=t===2?own().farewell(f):0;h.towns.forget(f.id);if(move===2)return;// a traveller who had stopped here simply stops calling it home
@@ -93,14 +98,14 @@ function leaving(f,dt,talk){const a=f.off_;if(talk){show(f,dt,'chat',{look:hero(
  // one of the old townspeople goes home; anybody else goes on down the road
  if(f.back){const j=f.back.j,far=!near(f,95)&&!near({x:j[0],z:j[1]},95);if(a.s>8&&far||walk(f,a,{x:j[0],z:j[1]},.4,dt,1.45)||a.s>400){drop(f);f.off_=f.back=f.errand=f.busy=undefined;f.wait=4;f.path=[];if(far){f.x=j[0];f.z=j[1]}W.held(f.m.hand)}return}
  if(!near(f,86)&&a.s>5)return gone(f);a.go||=road(a.t,f)||{x:ROADS[a.t][0][0],z:ROADS[a.t][0][1]};const w=walk(f,a,a.go,3,dt,1.45);if(w){a.go=null;a.to=null;if(a.s>500)return gone(f);show(f,dt,'stand')}}
-const WHY={food:['There is not enough to eat here. I am sorry.','I cannot live on air. I am going where there is bread.'],work:['There is nothing for me to do here. I am off.','No work, no wages. I will try somewhere else.']};
-function mood(t,dt){const q=T[t],l=food(t)<HUNGRY,i=work(t)<0;q.hunger=l?q.hunger+dt:Math.max(0,q.hunger-dt*3);q.idle=i?q.idle+dt:Math.max(0,q.idle-dt*3);const why=q.hunger>=DAY?'food':q.idle>=DAY?'work':'',f=why&&restless(t,why);if(!f){q.told=null;return}
- if(!q.told||q.told[0]!==f.id){q.told=[f.id,why];if(t===2&&gap(hero(),own().LAND)<130||t!==2&&near(f,30))h.log(`${first(f)} is thinking of leaving ${town(t).name}. There is ${why==='food'?'not enough food':'no work for them'}.`,'r')}
- if(Math.max(q.hunger,q.idle)<DAY*2||!day()||!h.family().with(f).every(idle)||h.towns.busy(f)&&t!==2||h.raided(t))return;
- q.told=null;q.hunger=Math.min(q.hunger,DAY*1.4);q.idle=Math.min(q.idle,DAY*1.4);if(near(f,26))h.say2(f,any(WHY[why]));part(f,t);if(near(f,130))h.log(`${first(f)} has left ${town(t).name}, because there was ${why==='food'?'not enough food':'no work'}.`,'r');h.save()}
+const WHY={food:['There is not enough to eat here. I am sorry.','I cannot live on air. I am going where there is bread.'],tax:['I work, and the ledger eats it. I am going.','You can tax an empty house now. Goodbye.'],work:['There is nothing for me to do here. I am off.','No work, no wages. I will try somewhere else.']};
+function mood(t,dt){const q=T[t],l=food(t)<HUNGRY,i=work(t)<0;q.hunger=l?q.hunger+dt:Math.max(0,q.hunger-dt*3);q.idle=i?q.idle+dt:Math.max(0,q.idle-dt*3);const tax=h.taxes().leave(t),why=q.hunger>=DAY?'food':q.idle>=DAY?'work':tax?'tax':'',f=why&&restless(t,why);if(!f){q.told=null;return}
+ if(!q.told||q.told[0]!==f.id){q.told=[f.id,why];if(t===2&&gap(hero(),own().LAND)<130||t!==2&&near(f,30))h.log(`${first(f)} is thinking of leaving ${town(t).name}. ${why==='tax'?'The tax is too high.':why==='food'?'There is not enough food.':'There is no work for them.'}`,'r')}
+ if(Math.max(q.hunger,q.idle)<DAY*2&&!(why==='tax'&&tax>1)||!day()||!h.family().with(f).every(idle)||h.towns.busy(f)&&t!==2||h.raided(t))return;
+ q.told=null;if(why==='tax')h.taxes().left(t);q.hunger=Math.min(q.hunger,DAY*1.4);q.idle=Math.min(q.idle,DAY*1.4);if(near(f,26))h.say2(f,any(WHY[why]));part(f,t);if(near(f,130))h.log(`${first(f)} has left ${town(t).name}, because ${why==='tax'?'the tax was too high':why==='food'?'there was not enough food':'there was no work'}.`,'r');h.save()}
 
 // ---- every frame, and for each person in turn before anything else has a say (life.js). True: they are being looked after here
-let tick=0;function update(dt){tick+=dt;if(tick<1)return;const d=tick;tick=0;for(let t=0;t<4;t++){if(!on(t)||t===2&&!own().open())continue;mood(t,d);const q=T[t];if(coming.some(f=>f.asks===t))continue;if((q.next-=d)<0&&day()&&!h.raided(t)){q.next=20;set(t)}}}
+let tick=0;function update(dt){tick+=dt;if(tick<1)return;const d=tick;tick=0;for(let t=0;t<4;t++){if(!on(t)||t===2&&!own().open())continue;mood(t,d);const q=T[t];if(coming.some(f=>f.asks===t))continue;if((q.next-=d*h.taxes().pull(t))<0&&day()&&!h.raided(t)){q.next=20;set(t)}}}
 function visit(f,dt,talk){if(f.ask){if(f.town===2||f.pack){local(f,false);drop(f);plain(f);return false}// you talked them into your own town instead
   asking(f,dt,talk);return true}if(f.off_){leaving(f,dt,talk);return true}return false}
 // while you sleep the days go by: whoever would have asked has asked, and is there in the morning or is not
@@ -113,4 +118,4 @@ const page=()=>`<div class="town"><h3>Room for newcomers</h3>${[0,1,3,2].filter(
 const save=()=>T.map(q=>[Math.round(q.hunger),Math.round(q.idle)]);
 // loading has already cleared the people themselves away: here the lists are emptied and everybody's own words put back
 function load(d){for(const f of[...coming,...going]){local(f,false);if(f.back){W.held(f.m.hand);f.x=f.back.j[0];f.z=f.back.j[1];f.path=[];f.off_=f.back=f.errand=f.busy=undefined}else{plain(f);f.off_=undefined;if(!f.gone)h.life().leave(f)}}coming.length=going.length=last.length=0;T.forEach((q,t)=>{const a=Array.isArray(d)&&Array.isArray(d[t])?d[t]:[];q.hunger=Math.max(0,+a[0]||0);q.idle=Math.max(0,+a[1]||0);q.told=null;q.next=(t===0?25:20)+R()*70})}
-return{update,visit,pass,page,save,load,beds,food,work,look,set,T,coming,going,part,settle,refuse}};
+return{toWatch,again,away,update,visit,pass,page,save,load,beds,food,work,look,set,T,coming,going,part,settle,refuse}};

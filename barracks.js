@@ -272,12 +272,12 @@ function shoot(e,from){const m=shaft(),d=Math.sqrt(R())*.5,a=R()*6.3,u=sin(a)*d,
 function fly(dt){for(let i=flying.length;i--;){const f=flying[i];f.t+=dt/f.n;if(f.t<1){f.m.position.lerpVectors(f.from,f.to,f.t);f.m.position.y+=.12*sin(PI*f.t);continue}flying.splice(i,1);scene.remove(f.m);L.shot&&L.shot('thunk',f.to.x,f.to.z);if(f.e.m.parent)stick(f.e,f.u,f.v,f.m)}}
 
 // ---- the three turns. Two guards take each: day, evening and night. Every third day they all move round. Hild and Ivo keep hours of their own
-const TURN={merrin:0,wystan:0,joss:1,dunstan:1,freya:2,ada:2,signy:0,lorcan:0,tor:1,piers:1,runa:2,osgar:2,jamal:0,sabra:0,amina:1,halim:2},LEAD={hild:1,ivo:1,rashid:1};
+const TURN={merrin:0,wystan:0,joss:1,dunstan:1,freya:2,ada:2,signy:0,lorcan:0,tor:1,piers:1,runa:2,osgar:2,jamal:0,sabra:0,amina:1,halim:2},LEAD=Captains;
 // [on duty from, to, asleep from, to, in the yard from, to]
 const HOURS=[[6,14,21.5,5,15,17.5],[14,22,23,8,9.5,12],[22,6,7,14,16,18.5]],LEADS=[19,3,4,11,14.5,17],KEEP=[0,0,22,5.5,9.5,11.5],RECRUIT=[[6,18,21.5,5.5,18.5,20],[18,6,7,14,15,17.5]];// two of them, so one has the day and the other the night
 const BILLET=[{x:-7.5,z:15.95,face:.55,name:'the inn'},{x:39.4,z:419.6,face:-.6,name:'the inn'},,{x:360.6,z:271.4,face:-.55,name:'the tea house'}];// where they sleep until there is a barracks
 let days=0,was=-1;const between=(q,a,b)=>a===b?false:a<b?q>=a&&q<b:q>=a||q<b;
-const group=(f,q)=>{const d=Math.floor((q<6?days-1:days)/3);return(((TURN[f.id]??f.turn??0)-d)%3+3)%3},hoursOf=f=>f.keep&&!f.levy?f.watch?RECRUIT[f.id==='wat'?0:1]:KEEP:LEAD[f.id]?LEADS:f.id in TURN||f.levy?HOURS[group(f,L.hour())]:null;
+const group=(f,q)=>{const d=Math.floor((q<6?days-1:days)/3);return(((TURN[f.id]??f.turn??0)-d)%3+3)%3},hoursOf=f=>f.keep&&!f.levy?f.watch?RECRUIT[f.id==='wat'?0:1]:KEEP:f.id in LEAD?LEADS:f.id in TURN||f.levy?HOURS[group(f,L.hour())]:null;
 // what somebody ought to be doing now: duty, yard, hall or sleep
 function plan(f,q=L.hour()){const l=hoursOf(f);if(!l)return'duty';if(between(q,l[0],l[1]))return'duty';if(between(q,l[2],l[3]))return'sleep';const wet=((W.wx||{}).rain||0)>.35;if(!wet&&(between(q,l[4]-Drill.extra(f),l[5])||f.keep&&!f.watch&&between(q,15,17)))return'yard';return'hall'}
 const siteOf=f=>f.keep?f.own?sites.find(o=>whole(o)&&!o.serves):sites.find(o=>whole(o)&&o.serves&&o.town===(f.town||0)):sites.find(o=>whole(o)&&o.serves&&o.town===(f.town||0));
@@ -385,7 +385,7 @@ function use(e){if(e.site&&e.kind==='plot'){site(e.site);return true}
  case'dummy':L.swing(Math.atan2(e.x-h.hero().x,e.z-h.hero().z));return true;case'butt':h.log('Stand back behind the row of stones, take up your bow and shoot. X changes from sword to bow.');return true;
  case'stool':self=e.seat;L.sit({x:X+e.seat.x,z:Z+e.seat.z,face:e.seat.f});return true;
  case'bunk':if(!allowed()){h.log('The bunks are for the watch. Join it, and the spare one is yours.');return true}h.panel('The spare bunk','Clean straw, a thick blanket, and somebody snoring overhead.',home.rests(.95,'You wake to boots on the floor and somebody stirring the porridge.'));return true;
- case'roster':{const o=on,WORDS={duty:'On duty',post:'On duty',yard:'In the practice yard',hall:'Resting in the hall',sleep:'Asleep'},T2=['Day turn','Evening turn','Night turn'];h.panel('The roster',o.serves?'Three turns: day, evening and night. They all move round every three days.':'A headmaster and two recruits.',mine().filter(f=>siteOf(f)===o).map(f=>({icon:'key',name:f.name.split(',')[0],info:((f.watch?Drill.progress(f)+'. ':'')+(f.keep?f.watch?'':'Runs the barracks':LEAD[f.id]?'Leads the evening round':T2[group(f,L.hour())])).trim(),cost:'',off:true,label:f.keep&&!f.watch&&plan(f)==='duty'?'In charge':WORDS[plan(f)]})));return true}}
+ case'roster':{const o=on,WORDS={duty:'On duty',post:'On duty',yard:'In the practice yard',hall:'Resting in the hall',sleep:'Asleep'},T2=['Day turn','Evening turn','Night turn'];h.panel('The roster',o.serves?'Three turns: day, evening and night. They all move round every three days.':'A headmaster and two recruits.',mine().filter(f=>siteOf(f)===o).map(f=>({icon:'key',name:f.name.split(',')[0],info:((f.watch?Drill.progress(f)+'. ':'')+(f.keep?f.watch?'':'Runs the barracks':f.id in LEAD?'Leads the evening round':T2[group(f,L.hour())])).trim(),cost:'',off:true,label:f.keep&&!f.watch&&plan(f)==='duty'?'In charge':WORDS[plan(f)]})));return true}}
  return home.use(e)}
 const VERB={barracks:'Go into',bout:'Go out to',dummy:'Practise on',butt:'Look at',stool:'Sit',bunk:'Sleep in',roster:'Read'},verb=e=>VERB[e.kind];
 // what you learn from straw. It only teaches so much in a day

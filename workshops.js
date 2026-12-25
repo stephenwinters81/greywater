@@ -207,18 +207,21 @@ function make(k,b){const S=SHOP[k],w=of(k),q=SPOT[k],n=k==='candles'?3:1,forge=k
  return[put(b,q.fire,k==='carpentry'?{fx:saw}:fire),put(b,q.work,forge?{fx:(f,dt,hit)=>x.L().life().strike(f.m,hit,true,at.x,at.z)}:{}),...(k==='pottery'?[]:[put(b,q.fire,{secs:q.fire[4]*.6,...(k==='carpentry'?{fx:saw}:{})}),put(b,q.work,forge?{fx:(f,dt,hit)=>x.L().life().strike(f.m,hit,true,at.x,at.z)}:{})]),put(b,q.cool),
   put(b,q.out,{tool:k==='pottery'||k==='candles'||k==='smithy'?'basket':undefined,then:()=>{if(w.raw<1)return;const m=Math.min(n,w.raw,S.cap-w.goods);w.raw-=m;w.goods+=m;b.made=(b.made||0)+m;show(k)}})]}
 const lit=new Map();
-function task(f){const k=JOBS[x.trade(f)],b=k&&one(k);if(!b)return[];const w=of(k),S=SHOP[k];if(w.goods>S.cap-(k==='candles'?3:1))return[];return w.raw<1?fetch(k,b):make(k,b)}
+function task(f){const k=JOBS[x.trade(f)],b=k&&one(k);if(!b)return[];const w=of(k),S=SHOP[k],full=w.goods>S.cap-(k==='candles'?3:1),A=k==='smithy'&&h.arms&&h.arms();
+ // the smithy makes steel for soldiers, and arms for its rack: see armoury.js
+ if(A){const o=A.order(w,full);if(o){const l=w.raw<o.raw?fetch(k,b):make(k,b);if(w.raw>=o.raw)l[l.length-1].then=()=>A.made(o,w);if(l.length)return l}}
+ if(full)return[];return w.raw<1?fetch(k,b):make(k,b)}
 // where they are when there is nothing to make
 function rota(f,put2){const k=JOBS[x.trade(f)],b=k&&one(k);if(!b)return false;const[X,Z]=SHOP[k].counter,[a,c]=SHOP[k].door;put2(b,X,Z-.8,0,'stand');put2(b,a,c-.4,1.2,'sweep','broom');put2(b,a+.5,c+.6,.3,'chat');return true}
 
 // ---- buying. Everybody who lives here comes to want one of these now and then, and goes to the counter for it
 const buyers=new Set();
-function sell(k,n=1){const w=of(k),m=Math.min(n,w.goods);if(m<1)return 0;w.goods-=m;w.due=Math.max(0,w.due-m);x.earn(m*SHOP[k].price,'craft');show(k);return m}
+function sell(k,n=1){const w=of(k),M=h.money(),p=SHOP[k].price,can=M.people(2).reduce((a,f)=>a+M.pocket(f),0)*.5,m=Math.min(n,w.goods,floor(can/p));w.due=Math.max(0,w.due-n);if(m<1)return 0;w.goods-=m;x.earn(M.fund(2,m*p),'craft');show(k);return m}
 function hourly(q,seen,n){if(q<8||q>=18)return;for(const k of LIST){if(!one(k))continue;const w=of(k);w.due=Math.min(4,w.due+n*SHOP[k].want/10);if(w.due<1||w.goods<1)continue;const c=Math.min(floor(w.due),w.goods);if(!seen){sell(k,c);continue}
   for(const f of buyers)if(!f.toil||f.gone)buyers.delete(f);if(buyers.size>1)continue;const f=x.mine().filter(f=>!x.busy(f)&&!f.guest&&!f.bed&&!f.serve&&!f.toil&&!f.hidden&&!(f.down>0)).sort(()=>R()-.5)[0];if(!f)return;const b=one(k),[X,Z]=SHOP[k].counter,o=x.L().nights.homeOf(f.id),d=o&&o.step;buyers.add(f);
   f.toil=[put(b,[X+(R()-.5)*.8,Z+.85,PI,'pick',4,'basket'],{loose:1,then:()=>{sell(k,c)}}),...(d?[{x:d.x,z:d.z,face:(o.ry||0)+PI,act:'pick',secs:2,tool:'basket'}]:[])]}}
 // while you sleep the same work is done, an hour at a time
-function night(q){if(q<7||q>=17.5)return;for(const k of LIST){if(!one(k)||!keeper(k))continue;const w=of(k),S=SHOP[k],n=k==='candles'?3:1;if(w.goods>S.cap-n)continue;if(w.raw<1){if(E().purse<S.cost)continue;x.pay(S.cost,'stuff');w.raw+=S.load;continue}const m=Math.min(n,w.raw);w.raw-=m;w.goods+=m;one(k).made=(one(k).made||0)+m}}
+function night(q){if(q<7||q>=17.5)return;for(const k of LIST){if(!one(k)||!keeper(k))continue;const w=of(k),S=SHOP[k],n=k==='candles'?3:1;if(k==='smithy'&&h.arms&&h.arms().night(w,w.goods>S.cap-n))continue;if(w.goods>S.cap-n)continue;if(w.raw<1){if(E().purse<S.cost)continue;x.pay(S.cost,'stuff');w.raw+=S.load;continue}const m=Math.min(n,w.raw);w.raw-=m;w.goods+=m;one(k).made=(one(k).made||0)+m}}
 
 // ---- fires: the forge, the kiln and the wax pot
 const FIRE={smithy:[-1.55,.42,.92,.62],pottery:[-1.55,.78,.1,.5],candles:[-1.35,1,.03,.4]},fires=new Map();
@@ -230,8 +233,9 @@ let slow=0;function update(dt){if((slow-=dt)>0)return;slow=1.5;kindle()}
 const things=new Map();
 function near(){const o=[];for(const k of LIST){const b=one(k);if(!b)continue;let l=things.get(k);if(!l||l.b!==b){const S=SHOP[k],at=(X,Z,q)=>({...world(b,X,Z),...q});l=[at(S.counter[0],S.counter[1]+.1,{kind:'shop',shop:k,name:S.name,h:.45,r:.9,reach:2})];if(k==='smithy')l.push(at(1.3,.45,{kind:'anvil',name:'Anvil',h:.6,r:.95}),at(-1.55,.75,{kind:'furnace',name:'Forge',h:1.2,r:1.1,reach:2.2}));if(k==='carpentry')l.push(at(-1.35,.2,{kind:'bench',name:'Workbench',h:.9,r:1.1}));l.b=b;things.set(k,l)}o.push(...l)}return o}
 function panel(k){const S=SHOP[k],w=of(k),f=keeper(k),n=w.goods,rows=[],who=f?`${first(f)} works here${w.raw<1&&f.toil?` and ${S.fetch}`:''}.`:`Nobody works here yet. It wants a ${S.job}.`,m=S.raw[0];
- for(const i in S.sells){const c=S.sells[i];rows.push({icon:i,name:h.name(i),info:n?'Made here':'Nothing on the counter just now',cost:`<em class="${h.count('coins')>=c?'ok':'no'}">${coins(c)}</em>`,off:n<1||h.count('coins')<c,label:'Buy',go:()=>{if(h.give(i,1)){h.take('coins',c);w.goods--;x.earn(S.price,'craft');show(k);h.save()}panel(k)}})}
+ for(const i in S.sells){const c=S.sells[i];rows.push({icon:i,name:h.name(i),info:n?'Made here':'Nothing on the counter just now',cost:`<em class="${h.count('coins')>=c?'ok':'no'}">${coins(c)}</em>`,off:n<1||h.count('coins')<c,label:'Buy',go:()=>{if(h.give(i,1)){h.take('coins',c);w.goods--;x.earn(c,'craft');show(k);h.save()}panel(k)}})}
  for(const i in S.raw[1]){const c=h.count(i);if(!c)continue;const q=Math.min(c,Math.max(0,12-w.raw));rows.push({icon:i,name:`Bring ${i==='ironbar'?'iron':m}`,info:`You have ${c} ${h.name(i).toLowerCase()}. It saves a trip.`,cost:'',off:!q,label:q?`Leave ${q}`:'Full',go:()=>{h.take(i,q);w.raw+=q;w.short=0;h.sfx.bench();h.save();panel(k)}})}
+ if(k==='smithy'&&h.arms)rows.push(h.arms().row());
  rows.push({icon:'key',name:'That is all',info:'',cost:'',label:'Close',go:()=>h.close()});
  h.panel(S.name[0].toUpperCase()+S.name.slice(1),`${who} On the counter: ${n} ${S.good[n===1?0:1]}. ${w.short&&w.raw<1?`There is no money in the town’s purse for ${m}.`:w.raw?`Enough ${m} for ${w.raw} more.`:m==='hides'?'The hides are used up.':`The ${m} is used up.`} People here buy them, and it goes to the town.`,rows)}
 

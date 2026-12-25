@@ -33,7 +33,8 @@ bram:{how:'hang',pay:9,verb:'Hang up',thing:'the fish',ask:'Fish to hang and onl
 tilda:{carry:3,pay:10,load:'a smoked trout',ask:'Three orders, three smoked trout. Fast feet, please, there is a cat about.',done:'Did the cat get any? Then you have earned this.'},
 garrick:{how:'smith',pay:17,trust:10,verb:'Draw out',thing:'the iron',ask:'Boat nails, a hundred or so. The rhythm is the job. Find it and it does itself.',done:'You have an ear for it. Good.',of:[[42.6,433.6,.95]],n:14},
 ivo:{how:'look',pay:20,trust:15,night:1,verb:'Look out from',thing:'this post',ask:'Fancy a night round? Four posts, a good look from each. Mostly you will see owls.',done:'Nothing but owls? Perfect.',at:[[24.6,416,3.1],[47.6,428,1.5],[36,447,.2],[14.6,433.2,-1.6]]},...Saffra.JOBS};
-const LAWMEN={hild:0,ivo:1,rashid:3},TOWNS=[0,1,3];// standing is kept by town number; 2 is the player's own town, and has none
+// the night round is the captain's to give out, whoever that is
+const ROUND=JOBS.hild,LAWMEN=Captains,TOWNS=[0,1,3];// standing is kept by town number; 2 is the player's own town, and has none
 // what a town calls you, from worst to best
 const KNOWN=[[-100,'Not welcome'],[-39,'Mistrusted'],[-9,'Stranger'],[10,'Known face'],[30,'Good neighbour'],[60,'Trusted']],title=t=>KNOWN.reduce((a,k)=>n.rep[t]>=k[0]?k:a)[1];
 const fresh=()=>({rep:[0,0,0,0],job:null,again:{},owe:{},let:{},next:DAY,hired:0});
@@ -132,5 +133,7 @@ const seen=e=>{const t=townIn(e.town),q=n.job;return` In ${TOWN[t]} the stranger
 return{update,pass,offers,begin,toil,work:doing,blow,end,deed,struck,deal,shut,owe,trusts,rent,settle,total,hand,wants,page,goals,seen,title,accept,ready,JOBS,TOWN,get on(){return on},get spots(){return spots},get n(){return n},get laden(){return!!(n.job&&n.job.to&&n.job.to.length)&&!(armed>0)},
  free(){armed=7},keep(id){n.let[id]=1},verb:()=>job()?job().verb:'Work at',
  save:()=>({rep:n.rep.map(v=>+v.toFixed(1)),job:n.job,again:Object.fromEntries(Object.entries(n.again).map(([k,v])=>[k,Math.round(v)])),owe:n.owe,let:n.let,next:Math.round(n.next),hired:n.hired}),
+ // from: who led the watch of town t, to: who does now. With nothing at all: back to how the game began
+ post(from,to,t){if(t===undefined||t===0)for(const k in JOBS)if(JOBS[k]===ROUND)delete JOBS[k];if(t===undefined){JOBS.hild=ROUND;return}if(t===0&&to)JOBS[to]=ROUND;if(from&&n.again[from]){if(to)n.again[to]=n.again[from];delete n.again[from]}if(from&&n.job&&n.job.id===from){if(to)n.job.id=to;else{n.job=null;spots=[];h.dress();draw()}}},
  load(d){end();n=fresh();armed=0;if(d&&typeof d==='object'){if(Array.isArray(d.rep))n.rep=[0,1,2,3].map(i=>clamp(+d.rep[i]||0,-100,100));for(const k in d.again||{})if(JOBS[k]&&d.again[k]>0)n.again[k]=Math.min(+d.again[k],DAY);for(const k in d.owe||{}){const o=d.owe[k];if(who(k)&&o&&o.l){const l={};for(const w in o.l)if(o.l[w]>0)l[String(w).replace(/[^a-z]/g,'')]=Math.round(+o.l[w]);if(Object.keys(l).length)n.owe[k]={age:+o.age||0,l}}}for(const k of['maren','greta','zahra'])if(d.let&&d.let[k])n.let[k]=1;if(d.next>0)n.next=Math.min(+d.next,DAY);n.hired=d.hired?1:0;
   const q=d.job;if(q&&JOBS[q.id]&&(!JOBS[q.id].carry||Array.isArray(q.to)))n.job={id:q.id,did:Array.isArray(q.did)?q.did:[],mark:+q.mark||0,k:+q.k||0,to:JOBS[q.id].carry?q.to.filter(who):null,...(Array.isArray(q.part)?{part:q.part}:{})}}lay();draw()}}};

@@ -1,7 +1,7 @@
 // Your place in the valley: stranger, working hand, householder, one of the watch, and captain, who can take guards out to a bandit camp.
 // Saved under s.rank. It leans on work.js for what the towns think of you, and on raids.js for the guards themselves.
 const Rank=(W,h)=>{ // h: log, banner, say, give, work, roof, combat, camps, raids, hero, ui, save
-const DAY=W.DAY,LAWMEN={hild:0,ivo:1,rashid:3},TOWN=['Greywater','Thornmere','','Saffra'],END=['Goodbye.',0],best=()=>Math.max(...h.work().n.rep),dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
+const DAY=W.DAY,LAWMEN=Captains,TOWN=['Greywater','Thornmere','','Saffra'],END=['Goodbye.',0],best=()=>Math.max(...h.work().n.rep),dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 const fresh=()=>({at:0,jobs:0,rounds:0,fights:0,pay:DAY,rest:0});let n=fresh(),party=[],goal=null,tick=0;
 // tests: [what it takes, how far along you are, how far you need to be]
 const RANKS=[
@@ -20,7 +20,7 @@ function did(what){if(what==='job'||what==='round')n.jobs++;if(what==='round')n.
 // ---- guards who come with you
 function muster(t){const l=h.raids().watch.filter(f=>!(f.id in LAWMEN)&&townIn(f.town)===t&&!f.busy&&!f.lead&&!f.hire&&!f.keep&&!(f.down>0)&&(!f.hidden||f.bunk)).slice(0,TAKE[n.at]);if(!l.length)return false;party=l;l.forEach((f,i)=>{f.lead=i+1;f.path.length=0;f.way=null});n.rest=DAY*.5;const p=h.hero();goal=[...h.camps()].sort((a,b)=>dist(a,p)-dist(b,p))[0];h.save();return true}
 // won: the camp is down. They see themselves home either way
-function dismiss(won){if(!party.length)return;for(const f of party){f.lead=0;f.leave=14;f.way=null}if(won)h.raids().say(party[0],['That is that. Well led.','Good work. Home, and supper.']);party=[];goal=null}
+function dismiss(won){if(!party.length)return;party=party.filter(f=>!f.slain);for(const f of party){f.lead=0;f.leave=14;f.way=null}if(won&&party.length)h.raids().say(party[0],['That is that. Well led.','Good work. Home, and supper.']);party=[];goal=null}
 function cleared(){did('fight');if(!party.length)return;const c=n.at>3?30:15;h.give('coins',c);h.wage(n_(),c);h.log(`The town pays you ${c} coins for seeing the guards through it.`,'g');dismiss(true)}
 function offers(id){if(!(id in LAWMEN))return[];const t=LAWMEN[id],o=[],up=RANKS[n.at+1];
  if(up&&up.ask&&n.at>=2)o.push([n.at===2?'I want to join the watch.':'I think I could lead.',()=>{if(!met(n.at+1)){const l=RANKS[n.at+1].tests().filter(([,a,b])=>a<b).map(([w,a,b])=>`${w.toLowerCase()}: ${Math.floor(a)} of ${b}`);return h.say(`Not yet. I would want to see more of you first. (${l.join('; ')})`,[END])}rise();h.say(n.at===3?'You have walked the rounds and stood your ground. That is all there is to it. Five coins a day, and somebody will come with you if you go looking for bandits.':'They listen to you. I have watched them do it. Captain, then. Take whoever I can spare, and bring them back.',[END])}]);
@@ -30,7 +30,7 @@ function offers(id){if(!(id in LAWMEN))return[];const t=LAWMEN[id],o=[],up=RANKS
 
 function update(dt){pass(dt);if((tick+=dt)<1)return;tick=0;look();if(party.length){if(goal&&!h.camps().includes(goal))goal=h.camps()[0]||null;if(!goal)dismiss()}}
 function pass(t){n.rest=Math.max(0,n.rest-t);if(!WAGE[n.at])return;n.pay-=t;while(n.pay<=0){n.pay+=DAY;if(best()>=10){h.give('coins',WAGE[n.at]);h.wage(n_(),WAGE[n.at]);h.log(`Your day's pay from the watch: ${WAGE[n.at]} coins.`,'g')}}}
-function page(){const r=RANKS[n.at],up=RANKS[n.at+1];return`<div class="town"><h3>${r.n}</h3>${r.gives?`<p>${r.gives}</p>`:''}${up?`<p>To become ${n.at===2?'one of the watch':'a '+up.n.toLowerCase()}${up.ask?', ask Hild, Ivo or Rashid once you have':''}:</p>${up.tests().map(([w,a,b])=>`<p class="rk ${a>=b?'ok':''}">${a>=b?'✓':'○'} ${w}${b>1?`: ${Math.min(Math.floor(a),b)} of ${b}`:''}</p>`).join('')}`:''}</div>`}
+function page(){const r=RANKS[n.at],up=RANKS[n.at+1];return`<div class="town"><h3>${r.n}</h3>${r.gives?`<p>${r.gives}</p>`:''}${up?`<p>To become ${n.at===2?'one of the watch':'a '+up.n.toLowerCase()}${up.ask?`, ask ${(l=>l.length>1?l.slice(0,-1).join(', ')+' or '+l.at(-1):l[0]||'whoever leads the watch')(h.raids().watch.filter(f=>f.id in LAWMEN).map(f=>f.name.split(/[ ,]/)[0]))} once you have`:''}:</p>${up.tests().map(([w,a,b])=>`<p class="rk ${a>=b?'ok':''}">${a>=b?'✓':'○'} ${w}${b>1?`: ${Math.min(Math.floor(a),b)} of ${b}`:''}</p>`).join('')}`:''}</div>`}
 const css=document.createElement('style');css.textContent='.town .rk{margin:0 0 3px;color:#b9c0ba}.town .rk.ok{color:#a5dba0}';document.head.append(css);
 return{did,cleared,dismiss,offers,update,pass,page,muster,get n(){return n},get party(){return party},goals:()=>goal?[goal]:[],bonus:()=>n.at>0?1:0,edge:()=>n.at>1?16:0,
  seen:()=>n.at>1?` The stranger is ${['','','a householder here','one of the town watch','a captain of the town watch'][n.at]}.`:'',

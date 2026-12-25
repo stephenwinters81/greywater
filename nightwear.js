@@ -48,12 +48,12 @@ const hanging=(w,l,c,seed)=>{const g=new T.Group(),h=new Sculpt.Hide(),s=once('h
 window.Nightwear=(W,h)=>{
 const HAT=.8,CLOAK=1,TOP=1.5,BOOTS=1.4,made=new Map();
 // figures in between, each made once and kept. The two for the night are the same whatever you wear by day
-function figure(kind){const e=h.eq(),key=kind==='bare'?'bare/'+e.body:kind==='cloak'?'cloak/'+[e.body,e.cloak]:kind;let m=made.get(key);if(!m){for(const k of[...made.keys()])if(k.startsWith(kind+'/')){made.delete(k)}
-  const o=kind==='boots'||kind==='socks'?{...h.look({}),cloak:0,hood:0,night:kind}:kind==='bare'?{...h.look({body:e.body}),cloak:0,hood:0}:{...h.look({body:e.body,cloak:e.cloak}),hood:0};made.set(key,m=W.person({...o,later:true}))}return m}
+function figure(kind){const e=h.eq(),key=kind==='bare'?'bare/'+[e.body,e.over]:kind==='cloak'?'cloak/'+[e.body,e.cloak,e.over]:kind;let m=made.get(key);if(!m){for(const k of[...made.keys()])if(k.startsWith(kind+'/')){made.delete(k)}
+  const o=kind==='boots'||kind==='socks'?{...h.look({}),cloak:0,hood:0,night:kind}:kind==='bare'?{...h.look({body:e.body,over:e.over}),cloak:0,hood:0}:{...h.look({body:e.body,cloak:e.cloak,over:e.over}),hood:0};made.set(key,m=W.person({...o,later:true}))}return m}
 const ready=(m,ms)=>m.base(ms)&&m.finish(ms);
 let on=null;
 // what comes off, in order. at: when in the movement it lets go of the body
-function begin(r){const e=h.eq(),hero=h.hero,look=h.look(e),L=[];if(e.head)L.push({k:'hat',len:HAT,at:.5,to:'cloak'});L.push({k:'cloak',len:CLOAK,at:.46,to:'bare'},{k:'top',len:TOP,at:.42,to:'boots'},{k:'boots',len:BOOTS,at:.4,to:'socks'});
+function begin(r){const e=h.eq(),hero=h.hero,look=h.look(e),L=[];if(e.head||look.crown)L.push({k:'hat',len:HAT,at:.5,to:'cloak'});L.push({k:'cloak',len:CLOAK,at:.46,to:'bare'},{k:'top',len:TOP,at:.42,to:'boots'},{k:'boots',len:BOOTS,at:.4,to:'socks'});
  on={r,L,i:0,t:0,held:false,full:hero,side:r.g,pile:new T.Group(),things:{},loose:null};
  // the pile stands beside the bed, towards the foot of it
  const b=r.b,c=Math.cos(b.ry),n=Math.sin(b.ry),out=r.g*((b.half||.4)+.34),l=.62,x=b.x+c*out+n*l,z=b.z-n*out+c*l,P=on.pile;P.position.set(x,W.ground(x,z),z);P.rotation.y=b.ry;hero.root.parent.add(P);
@@ -67,7 +67,8 @@ function begin(r){const e=h.eq(),hero=h.hero,look=h.look(e),L=[];if(e.head)L.pus
  const metal=look.plate||look.mail||look.scales,y0=on.base,body=metal||look.guard||look.coat||look.top,add=(k,m,y,fly)=>{const o=new T.Group();o.add(m);if(fly)o.add(fly);o.userData.fly=fly;o.userData.flat=m;o.position.y=y;o.visible=false;P.add(o);on.things[k]=o};
  add('cloak',folded([slab(.36,.075,.3,look.cloak)]),y0,hanging(.17,.52,look.cloak));
  add('top',(()=>{const g=new T.Group();g.add(folded([slab(.32,.045,.27,look.coat||look.top)]));g.add(folded([slab(.31,.06,.26,body,.004,.04,0,.05)],metal?Models.metal:look.guard?Models.soft:Models.cloth));return g})(),y0+.07,hanging(.25,.5,body));
- if(e.head){const c=look.helm||look.casque||look.turban||look.scarf||look.hat||0x8a8a8a,k=new Models.Kit(true);k.add(new T.SphereGeometry(1,30,14,0,PI*2,0,PI/2),(x,y)=>tint(c,y<.16?.72:.95),0,0,0,0,0,0,.1,.125,.118);const g=new T.Group();g.add(k.mesh(look.helm&&c!==0x6a4730||look.casque?Models.metal:Models.cloth));add('hat',g,.005);g.parent.position.z=.36}
+ if(e.head){const c=look.helm||look.casque||look.turban||look.scarf||look.hat||0x8a8a8a,k=new Models.Kit(true);k.add(new T.SphereGeometry(1,30,14,0,PI*2,0,PI/2),(x,y)=>tint(c,y<.16?.72:.95),0,0,0,0,0,0,.1,.125,.118);const g=new T.Group();g.add(k.mesh(look.helm&&c!==0x6a4730||look.casque?Models.metal:Models.cloth));if(look.crown){const c=Crown.loose(look);c.position.set(.2,0,.02);g.add(c)}add('hat',g,.005);g.parent.position.z=.36}
+ else if(look.crown){add('hat',Crown.loose(look),.005);on.things.hat.position.z=.36}
  {const k=new Sculpt.Hide();k.add(boots,M.leather,(x,y)=>tint(look.boot||0x4a3324,y>.335?1.3:y<.034?.5:.95));const m=k.mesh(),g=new T.Group();m.scale.setScalar(1.04);m.rotation.y=r.g*PI/2;g.add(m);add('boots',g,0);g.parent.position.set(r.g*.1,0,-.3)}P.updateMatrixWorld(true)}
 function swap(m){const w=h.hero;if(m===w)return;m.root.position.copy(w.root.position);m.root.rotation.copy(w.root.rotation);m.root.visible=w.root.visible;m.mo=w.mo;w.mo=null;const p=w.root.parent;if(p){p.remove(w.root);p.add(m.root)}m.detail(true,true);h.hero=m}
 // what the body looks like with the first n things off

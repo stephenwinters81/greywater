@@ -30,7 +30,7 @@ const Retinue=(W,h)=>{ // h: riders, life, seats, war, raids, rank, horses, town
 const Q=h.riders,{dist,ang,open}=Q,PI=Math.PI,R=Math.random,DAY=W.DAY,TWO=2,folk=()=>h.life().folk,first=f=>f.name.replace(/^Old /,'').split(/[ ,]/)[0];
 const fit=f=>!(f.down>0)&&!f.gone&&!f.enemy&&!f.busy&&!f.lead&&!f.errand&&!f.rout&&!(f.leave>0),soldiers=t=>h.war().soldiers(t);
 // those who are awake first, then the ones who have to be called out of bed. The captains of the watch stay with their towns
-const CAPTAIN={hild:1,ivo:1,rashid:1},pick=(t,k)=>soldiers(t).filter(f=>fit(f)&&!CAPTAIN[f.id]).sort((a,b)=>(a.hidden||a.rs?1:0)-(b.hidden||b.rs?1:0)).slice(0,k);
+const CAPTAIN=Captains,pick=(t,k)=>soldiers(t).filter(f=>fit(f)&&!(f.id in CAPTAIN)&&!(f.own&&f.hidden&&f.rs!=='in')).sort((a,b)=>(a.hidden||a.rs?1:0)-(b.hidden||b.rs?1:0)).slice(0,k);
 const walkHome=f=>{const j=f.jobs&&(f.jobs[f.ji||0]||f.jobs[0]);f.way=null;f.path=[];if(!j)return;if(dist(f,{x:j[0],z:j[1]})>30)f.rout={home:1,n:0,wait:.3,v:2.4,back:[j[0],j[1]]};else f.path=h.find(j[0],j[1],.05,f.x,f.z)};
 
 // ---- your own two. They fall in as you leave a town of yours, stay with you, fight for you, and go back to their posts when you are home
@@ -39,7 +39,7 @@ const within=t=>{const c=h.towns.TOWN[t];return c&&dist(h.hero(),c)<(t===2?(c.ou
 function join(f,i){f.lead=i;f.escort=1;f.leave=0;f.path=[];f.way=null;f.rout=null;f.mt=null;mine.push(f)}
 function drop(f,go=true){const i=mine.indexOf(f);if(i>=0)mine.splice(i,1);f.escort=0;f.up=0;if(f.mt){Q.release(f.mt);f.mt=null}if(go&&!f.gone){f.lead=0;walkHome(f)}}
 function muster(){const p=h.hero(),w=h.war().now;
- for(const f of[...mine])if(f.gone||!folk().includes(f)||f.enemy)drop(f,false);else if(w&&w.party&&w.party.includes(f))drop(f,false);// the raid has them now, and will see them home
+ for(const f of[...mine])if(f.gone||f.slain||!folk().includes(f)||f.enemy)drop(f,false);else if(w&&w.party&&w.party.includes(f))drop(f,false);// the raid has them now, and will see them home
  if(!p.playing&&!p.talking)return;if(!h.rules()){for(const f of[...mine])drop(f);left=null;return}
  const here=Realm.held(2).find(t=>within(t));if(p.away)return;
  if(here!==undefined){left=here;for(const f of[...mine])if((f.own?2:f.town||0)===here&&!f.busy)drop(f);return}
@@ -77,13 +77,13 @@ const indoors=f=>!!f.guest&&!!f.guest.call,hall=t=>!!h.seats()&&h.seats().up(t);
 // whoever received them may leave the high seat again
 function freed(q){const f=q.host===2?null:ruler(q.host);if(f&&f.guest&&f.guest.call)f.guest.call=0}
 function rise(q){q.st='out';q.left=40;freed(q)}
-function over(){if(!trip)return;const q=trip;trip=null;for(const c of q.mounts)Q.release(c);freed(q);for(const f of q.party)if(!f.gone&&indoors(f))h.seats().dismiss(f,true);for(const f of q.party){if(f.gone)continue;f.errand=null;f.up=0;f.trip_=0;walkHome(f)}}
+function over(){if(!trip)return;const q=trip;trip=null;for(const c of q.mounts)Q.release(c);freed(q);for(const f of q.party)if(!f.gone&&indoors(f))h.seats().dismiss(f,true);for(const f of q.party){if(f.gone||f.slain)continue;f.errand=null;f.up=0;f.trip_=0;walkHome(f)}}
 // where each of them is, behind the one in front, two by two
 function place(q,i){if(!i)return q.c;const l=q.trail,k=Math.min(l.length-1,6),a=l[Math.max(0,k)]||q.c,b=l[Math.max(0,k-2)]||q.c,face=k>1?ang(a,b):q.c.face,s=i%2?1:-1,x=a.x+Math.cos(face)*s,z=a.z-Math.sin(face)*s;return{x:W.free(x,z)?x:a.x,z:W.free(x,z)?z:a.z,face}}
 function onward(q,to,dt){const guards=q.party.slice(1);if(guards.some(f=>f.busy)||q.party.some(f=>f.down>0)){q.c.v=0;return false}const c=q.c,at=Q.travel(c,to,7.2,dt,2.2),e=q.trail[0];if(!e||dist(e,c)>.55){q.trail.unshift({x:c.x,z:c.z});if(q.trail.length>14)q.trail.pop()}return at}
 function journey(dt){const q=trip;if(!q)return;const w=h.war().now,p=h.hero(),r=q.party[0];
  // their own town is attacked, or lost, or an old guard has gone: the visit is off
- if(r.gone||r.enemy||Realm.owner(q.o)!==q.o||w&&(w.t===q.o)){const f=q.party,s=door(q.o),seen=dist(q.c,p)<90;over();if(!seen)for(const g of f)if(!g.enemy&&!g.gone&&!g.rout_){g.rout=null;const o=open(s.x,s.z);g.x=o.x;g.z=o.z;walkHome(g)}return}
+ if(r.gone||r.enemy||q.party.some(f=>f.slain)||Realm.owner(q.o)!==q.o||w&&(w.t===q.o)){const f=q.party,s=door(q.o),seen=dist(q.c,p)<90;over();if(!seen)for(const g of f)if(!g.enemy&&!g.gone&&!g.slain&&!g.rout_){g.rout=null;const o=open(s.x,s.z);g.x=o.x;g.z=o.z;walkHome(g)}return}
  if(q.st!=='back'&&q.st!=='out'&&(Realm.owner(q.t)!==q.host||w&&w.t===q.t)&&q.st!=='gather'){q.off=1;q.st==='stay'?rise(q):q.st='back'}
  if(q.st==='gather'){q.left-=dt;const s=door(q.o),near=dist(s,p)<90;let all=true;for(const f of q.party){if(f.guest||f.bed||f.busy){all=false;continue}if(dist(f,s)>3.4)near?all=false:(f.x=s.x,f.z=s.z)}if(q.left<-60)return over();if(all||q.left<0&&q.party.every(f=>!f.guest&&!f.bed&&!f.busy)){q.st='go';q.c.x=s.x;q.c.z=s.z;h.left(q)}return}
  if(q.st==='go'){if(onward(q,door(q.t),dt)){q.st='stay';q.left=q.host===2?DAY*.45:55+R()*40;q.spot=door(q.t);q.met=0;for(const f of q.party){f.m.mo=null}h.arrived(q)}return}

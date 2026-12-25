@@ -49,11 +49,18 @@ function idle(b,dt){if(b.out)return;model(b);if(!b.m)return;const on=seen(b,80);
 function carrier(t){const f=LEAD[t].map(id=>h.folk.find(f=>f.id===id)).find(f=>f&&home(f,t)&&free(f))||h.folk.find(f=>home(f,t)&&free(f));if(!f)return false;const b=beast(t),g=h.towns().TOWN[t].gate,gate={x:g[0],z:g[1],r:1.2},way=AWAY[t].map(([x,z])=>({x,z,r:2})),inn=()=>{const p=at(INN[t]);return p?{x:p.x,z:p.z,r:1.7}:gate};
  const stop=()=>{if(t===3)return null;const m=h.market(t),p=m&&m.spot();return p&&{...p,m}};// only if the town could do with more food
  send(f,{kind:'carry',t,beast:b,v:1.55,steps:[{to:()=>({x:b.x,z:b.z,r:1.3}),act:'pick',secs:9,tool:'',then(){b.out=1;b.set=0;b.trail=[[f.x,f.z],[b.x,b.z]];fill(b,true);h.depart(t)}},{...gate},...way.slice(0,-1),{...way[way.length-1],gone:40},...way.slice(0,-1).reverse().map(q=>({...q})),
-  {to:stop,then(f,p){const n=p&&p.m?p.m.buy(f,h.few(t)):0;if(n){h.paid(t,n*2);if(seen(f,60))h.log(`${f.name.replace(/^Old /,'').split(/[ ,]/)[0]} buys ${n} thing${n>1?'s':''} at your market for ${['Greywater','Thornmere','','Saffra'][t]}.`,'g')}}},{...gate},{to:inn,act:'chat',secs:6,then(){h.arrive(t)}},
+  {to:stop,then(f,p){const n=p&&p.m?p.m.buy(f,h.few(t),1):0;if(n){if(seen(f,60))h.log(`${f.name.replace(/^Old /,'').split(/[ ,]/)[0]} buys ${n} thing${n>1?'s':''} at your market for ${['Greywater','Thornmere','','Saffra'][t]}.`,'g')}}},{...gate},{to:inn,act:'chat',secs:6,then(){h.arrive(t)}},
   {to:()=>{const p=post(t);b.to=p;return{...p,r:.6}},act:'pick',secs:6,then(){b.out=0;fill(b,false)}}]});return true}
 // ---- somebody goes to buy what the household needs
 function shopper(t,k){const s=()=>{const p=at(SHOP[t][k])||at(INN[t]);return p&&{x:p.x,z:p.z,r:1.5}},p=s();if(!p)return false;const l=h.folk.filter(f=>home(f,t)&&f.id!==SHOP[t][k]&&f.jobs&&free(f)&&!(LEAD[t][0]===f.id));if(!l.length)return false;const f=l[R()*l.length|0];
  send(f,{kind:'shop',t,k,steps:[{to:s,act:'chat',secs:4,tool:'basket',then(){h.use(t,k)}},{to:()=>{const q=h.homeOf(f.id),d=q&&q.step;return d?{x:d.x,z:d.z,r:.5}:null},act:'pick',secs:2}]});return true}
+
+// ---- pay day, every day: somebody goes round with a bag of coins, to everybody who has worked. The player's town pays its own
+const round={};
+function payer(t){const l=h.owed(t);if(!l.length)return false;const ok=f=>f&&home(f,t)&&free(f)&&!f.watch,f=(t===2?['treasurer','quill','mabel']:LEAD[t].slice(1)).map(id=>h.folk.find(f=>f.id===id)).find(ok)||h.folk.find(ok);if(!f)return false;
+ const seenTo=new Set(),out=q=>q.x<900&&!q.hidden&&!q.bed&&!q.trip&&!q.away&&!q.gone,next=()=>{let b=null,d=1e9;for(const q of h.owed(t)){if(seenTo.has(q.id)||q===f||!out(q))continue;const r=dist(q,f);if(r<d&&r<110){d=r;b=q}}if(!b)return null;seenTo.add(b.id);return{x:b.x,z:b.z,r:1.7,q:b}};
+ const src=()=>{const q=t===2?h.purse():at(INN[t]);return q&&{x:q.x,z:q.z,r:1.7}},hand=(f,p)=>{const q=p&&p.q;if(!q||!out(q)||dist(q,f)>9)return;const c=h.payone(q);if(c>0&&seen(f,14)&&!f.told){f.told=1;h.log(`${f.name.replace(/^Old /,'').split(/[ ,]/)[0]} is going round with the day’s wages.`,'b')}};f.told=0;
+ send(f,{kind:'wages',t,v:1.5,steps:[{to:src,act:'chat',secs:3,tool:'basket',then(){h.payone(f)}},...Array.from({length:Math.min(24,l.length)},()=>({to:next,act:'chat',secs:1.6,then:hand}))]});return true}
 
 let slow=0,was=true;const out={};
 function update(dt){for(const t of TOWNS)idle(beast(t),dt);if((slow+=dt)<1)return;const s=slow;slow=0;const q=h.hour(),l=h.folk;
@@ -61,7 +68,8 @@ function update(dt){for(const t of TOWNS)idle(beast(t),dt);if((slow+=dt)<1)retur
  // Marrick's cart: stone and ore from the quarry, and flour from the mill, once each time round
  const c=h.cart();if(c.parked&&!was)h.load();was=!!c.parked;
  // the people of the player's town pay for what they have, while they are sitting in the tavern
- for(const f of l)if(f.town===2&&f.guest&&f.guest.st==='in'&&!f.serve&&!f.path.length){const d=h.today();if(f.supDay!==d){f.supDay=d;f.sups=0}f.sup=(f.sup||0)+s;if(f.sup>55&&f.sups<3){f.sup=0;f.sups++;h.drank(2)}}
+ for(const f of l)if(!f.child&&!f.trip&&f.guest&&f.guest.st==='in'&&!f.serve&&!f.path.length){const d=h.today();if(f.supDay!==d){f.supDay=d;f.sups=0}f.sup=(f.sup||0)+s;if(f.sup>55&&f.sups<3){f.sup=0;f.sups++;h.drank(f.town||0,f)}}
+ for(const t of[0,1,2,3]){if(t===2&&!h.open())continue;const d=h.today();const g=round[t]&&round[t].d===d?round[t]:round[t]={d,n:0,at:8};if(q>g.at&&q<16.5&&g.n<4&&!h.raided(t)&&!l.some(f=>f.errand&&f.errand.kind==='wages'&&f.errand.t===t)&&payer(t)){g.n++;g.at=q+1.6}if(q>18&&q<19)h.payall(t)}
  if(q<7||q>17.6)return;for(const t of TOWNS){if(h.raided(t))continue;if(h.due(t)&&q>7.2&&q<13&&carrier(t))h.sent(t);const n=l.filter(f=>f.errand&&f.errand.kind==='shop'&&f.errand.t===t).length;if(!n){const k=h.need(t);if(k)shopper(t,k)}}}
 // while you sleep they get where they were going
 function settle(){for(const f of h.folk){const e=f.errand;if(!e||!e.steps)continue;if(e.beast){const b=e.beast;b.out=0;b.set=0;fill(b,false);Object.assign(b,post(b.t));show(b,seen(b,80))}finish(f);const j=f.jobs&&f.jobs[f.ji||0];if(j){f.x=j[0];f.z=j[1];f.path=[]}}was=true}
