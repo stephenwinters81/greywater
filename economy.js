@@ -87,7 +87,7 @@ function robbed(t,c){const o=n.t[t];if(!o||!c)return'';if(o.out>60){const q=Math
 const FULL=12,FEW=5,BREW=.8;let ale_=null,aleT=-1;
 function taverns(){const S=h.towns().S,l=[{t:0,name:'the inn at Greywater'},{t:1,name:'the inn at Thornmere'}];if(h.estate().open())l.push({t:2,name:'your tavern'});for(const s of S)if(s&&s.t!==3)for(const b of s.list)if(b.kind==='tavern'&&b.st>=h.towns().last(b))l.push({t:s.t,name:'another tavern'});return l}
 function ale(){const now=n.day*1e3+Math.floor(n.next/60);if(ale_&&aleT===now)return ale_;aleT=now;const l=taverns().length,d=h.folk().filter(f=>f.town!==3&&!f.kid&&!f.child).length,each=d/l,k=clamp((each-FEW)/(FULL-FEW),0,1);return ale_={price:BREW+1.2*k,profit:1.2*k,k,taverns:l,drinkers:d}}
-const drank=t=>{const c=t===3?1.2:ale().profit;if(t===2){const E=h.estate().E;E.purse=Math.min(600,E.purse+c)}else{const id=Object.keys(INNS).find(i=>INNS[i]===t);if(id)n.w[id]+=c}};
+const drank=t=>{const c=t===3?1.2:ale().profit;if(t===2){const E=h.estate().E;E.purse=Math.min(TILL,E.purse+c)}else{const id=Object.keys(INNS).find(i=>INNS[i]===t);if(id)n.w[id]+=c}};
 
 // ---- markets. Anybody may shop at any of them, but only if they need to: their town has to be less than well fed, and they
 // have not been yet today. What they buy they carry home, so it is on their own town's shelf afterwards
