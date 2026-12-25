@@ -64,7 +64,7 @@ function payer(t){const l=h.owed(t);if(!l.length)return false;const ok=f=>f&&hom
 
 let slow=0,was=true;const out={};
 function update(dt){for(const t of TOWNS)idle(beast(t),dt);if((slow+=dt)<1)return;const s=slow;slow=0;const q=h.hour(),l=h.folk;
- for(const f of l){const t=f.town||0;if(f.child||t===2)continue;if(!f.path.length&&!f.errand&&!f.bed&&!f.guest&&!f.crew&&!f.hidden&&!(f.down>0)&&!(f.flee>0)&&maker(f)){const j=f.jobs&&f.jobs[f.ji||0];if(j&&!IDLE[j[3]||''])h.made(t,f.makes,s)}}
+ for(const f of l){const t=f.town||0;if(f.child||t===2)continue;if(!f.path.length&&!f.errand&&!f.bed&&!f.guest&&!f.crew&&!f.hidden&&!(f.down>0)&&!(f.flee>0)&&maker(f)){const j=f.jobs&&f.jobs[f.ji||0];if(j&&!IDLE[j[3]||''])h.made(t,f.makes,s*Slow(f))}}
  // Marrick's cart: stone and ore from the quarry, and flour from the mill, once each time round
  const c=h.cart();if(c.parked&&!was)h.load();was=!!c.parked;
  // the people of the player's town pay for what they have, while they are sitting in the tavern

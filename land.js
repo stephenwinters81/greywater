@@ -7,7 +7,7 @@ const HOME={x:78,z:254,r:30},PRICE=1000;
 const FIELDS=[
  {id:'east',name:'The east field',x:112,z:250,r:26,at:[111.5,252],where:'east of the meadow, toward the cliffs'},
  {id:'west',name:'The west field',x:36,z:254,r:24,at:[41.2,250.5],where:'on the far side of the south road'}];
-const BASE={people:16,houses:7,farms:2,veg:24,bread:16},MORE={people:6,houses:3,farms:1,veg:10,bread:6};
+const BASE={people:16,houses:7,farms:2,veg:24,bread:16},MORE={people:12,houses:5,farms:1,veg:16,bread:10};
 // kept clear when Oda picks a place by herself, so that something big can still go there. You may build on it if you like
 const KEPT={x:38,z:260,r:8.5};
 const inside=(l,x,z,r=0)=>Math.hypot(x-l.x,z-l.z)<=l.r-r*.55;

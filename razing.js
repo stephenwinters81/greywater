@@ -73,7 +73,7 @@ function rouse(f,b){if(f.bed){const q=b.home.step;if(f.bed.st==='in'){f.x=q.x;f.
 function mark(b,send){if(b.down||!list().includes(b))return false;const e=E(),est=h.estate(),l=holds(b),to=refuge(b),w=keeper(b),i=est.built(b.kind).indexOf(b);
  if(b.kind==='moot'&&h.home().coffers)h.home().coffers[2].splice(0);if(done(b)){if(b.kind==='market'&&est.built('market').length<2)e.stock.veg=e.stock.bread=0;if(b.kind==='farm'&&i>=0)e.crops.splice(i,1);
   const q=e.wares&&e.wares[b.kind];if(q){if(q.c)for(const k in q.c)q.c[k]=0;for(const k of['raw','goods','due'])if(k in q)q[k]=0}}
- if(send)for(const[k,n]of l)add(h.home().loft,k,n);const left={};for(const k in b.got)if(b.got[k]>0)left[k]=b.got[k];b.got={};if(!send&&l.length||Object.keys(left).length)leave(place(b),left,what(b),send?null:l);
+ if(send)for(const[k,n]of l)add(h.home().loft,k,n);const left={};for(const k in b.got)if(b.got[k]>0)left[k]=b.got[k];b.got={};if(b.kind==='timber'&&done(b))h.yards().empty(b.t,left);if(!send&&l.length||Object.keys(left).length)leave(place(b),left,what(b),send?null:l);
  if(b.home&&b.kind==='house'){const q=b.home,dest=to?h.towns().homeAt(to):e.home;for(const id of[...q.who]){const f=folk(id);if(f)rouse(f,b);h.nights().move(id,dest)}h.nights().remove(q);b.home=null}
  b.down=1;if(w)est.dismiss(w);est.ready();h.towns().stand(b);sign();h.log(`Oda will take down ${what(b)}${h.towns().S[2].now&&h.towns().S[2].now!==b?' once the crew has finished what it is doing':''}.`,'g');if(!b.st)h.towns().lower(h.towns().S[2],b);h.save();return true}
 const place=b=>({x:b.x,z:b.z,ry:b.ry,near:h.towns().SIZE[b.kind].r+1.5});

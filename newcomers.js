@@ -18,8 +18,8 @@ function beds(t){if(t===2)return Math.max(0,Math.min(own().MOST-live().length,sp
 // days of food in store, as the economy counts it. In your town the tavern's kitchen feeds the first eight, and after that it is up to the stalls
 function food(t){const e=h.econ();if(t===2){const n=live().length,s=own().E.stock;return n<=HALL?2:e&&e.food?e.food(2):(s.veg+s.bread)/n}return e&&e.food?e.food(t):2}
 // in your town: the farm, the bakery and the market, and one craft for every three people there to buy from it
-const idlers=()=>own().E.who.filter(w=>!w[1]&&folk(w[0])&&!folk(w[0]).passing),crafts=()=>Math.floor(live().length/3)-idlers().length;
-function work(t){const e=h.econ();if(t===2)return own().openings().length+crafts();if(e&&e.work)return e.work(t);return h.towns.limit(t)-h.towns.S[t].new.length}
+const idlers=()=>own().E.who.filter(w=>!w[1]&&folk(w[0])&&!folk(w[0]).passing&&!h.hands().busy(w[0])),crafts=()=>Math.floor(live().length/3)-idlers().length;
+function work(t){const e=h.econ();if(t===2)return own().openings().length+h.hands().wanted()+crafts();if(e&&e.work)return e.work(t);return h.towns.limit(t)-h.towns.S[t].new.length}
 const look=t=>({bed:beds(t)>0,food:food(t)>=FED,work:work(t)>=1}),good=a=>a.bed&&a.food&&a.work;
 
 // ---- somebody sets out
@@ -79,7 +79,7 @@ function asking(f,dt,talk){const a=f.ask,t=a.t;a.s+=dt;if(talk){a.met=1;show(f,d
  show(f,dt,a.i===2?'stand':'chat',{look:n})}
 
 // ---- in your town: the answer is yours
-const JOB={farm:'The farm needs somebody.',bakery:'The bakery needs somebody.',market:'The market needs somebody behind the stalls.'};
+const JOB={farm:'The farm needs somebody.',bakery:'The bakery needs somebody.',market:'The market needs somebody behind the stalls.',timber:Yards.ASK};
 const watch=(f,l)=>{if(h.recruits().open(2))l.push(['The watch has a bed for you, soup, and two coins a day.',()=>{h.recruits().enrol(f,2,1);h.say('I have carried this basket for four days. I can carry a spear. Where do I go?',[['To the defence chest. They will give you a helmet.',0]])}]);return l};
 function hear(f){const a=look(2),bye=[['Goodbye.',0]],E=own().E,craft=f.name.split(', ')[1];if(!f.ask||f.ask.t!==2)return h.say(f.off_?'I am on my way. Good day to you.':'I am new here. I am looking for somebody to ask about a bed, food and work.',bye);
  const no=()=>{h.say(any(['Thank you for being honest. I will try the next town.','I understand. I may ask again when there is more here.']),bye);refuse(f)};
@@ -89,7 +89,8 @@ function hear(f){const a=look(2),bye=[['Goodbye.',0]],E=own().E,craft=f.name.spl
 
 // ---- leaving for good. Hired hands, keepers and the families who were always here stay whatever happens
 const idle=f=>f&&!f.trip&&!f.bed&&!f.guest&&!f.errand&&!f.away&&!f.pack&&!f.toil&&!f.hidden&&!(f.down>0||f.flee>0||f.fall>0)&&h.talking()!==f;
-function restless(t,why){if(t===2){const E=own().E,l=E.who.map(w=>[w,folk(w[0])]).filter(q=>q[1]&&!q[1].passing&&h.family().loose(q[1])).reverse();return(l.find(q=>!q[0][1])||(why!=='work'?l[0]:null)||[])[1]}return h.towns.S[t].new.map(n=>folk('new'+n)).filter(f=>f&&h.family().loose(f)).pop()||null}
+const loose=t=>(t===2?own().E.who.map(w=>folk(w[0])).filter(f=>f&&!f.passing):h.towns.S[t].new.map(n=>folk('new'+n)).filter(Boolean)).filter(f=>h.family().loose(f));
+function restless(t,why){const g=h.hunger();if(why==='food'&&g.ON){const l=loose(t);return g.leave(t,l)>1&&day()&&g.worst(l.filter(f=>h.family().with(f).every(idle)))||g.worst(l)}if(t===2){const E=own().E,l=E.who.map(w=>[w,folk(w[0])]).filter(q=>q[1]&&!q[1].passing&&h.family().loose(q[1])).reverse();return(l.find(q=>!q[0][1])||(why!=='work'?l[0]:null)||[])[1]}return h.towns.S[t].new.map(n=>folk('new'+n)).filter(f=>f&&h.family().loose(f)).pop()||null}
 // a married couple goes together, and takes the children along
 function part(f,t){const l=h.family().with(f);for(const e of l)part1(e,t);for(const e of l)h.family().forget(e.id)}
 function part1(f,t){const move=t===2?own().farewell(f):0;h.towns.forget(f.id);if(move===2)return;// a traveller who had stopped here simply stops calling it home
@@ -99,10 +100,10 @@ function leaving(f,dt,talk){const a=f.off_;if(talk){show(f,dt,'chat',{look:hero(
  if(f.back){const j=f.back.j,far=!near(f,95)&&!near({x:j[0],z:j[1]},95);if(a.s>8&&far||walk(f,a,{x:j[0],z:j[1]},.4,dt,1.45)||a.s>400){drop(f);f.off_=f.back=f.errand=f.busy=undefined;f.wait=4;f.path=[];if(far){f.x=j[0];f.z=j[1]}W.held(f.m.hand)}return}
  if(!near(f,86)&&a.s>5)return gone(f);a.go||=road(a.t,f)||{x:ROADS[a.t][0][0],z:ROADS[a.t][0][1]};const w=walk(f,a,a.go,3,dt,1.45);if(w){a.go=null;a.to=null;if(a.s>500)return gone(f);show(f,dt,'stand')}}
 const WHY={food:['There is not enough to eat here. I am sorry.','I cannot live on air. I am going where there is bread.'],tax:['I work, and the ledger eats it. I am going.','You can tax an empty house now. Goodbye.'],work:['There is nothing for me to do here. I am off.','No work, no wages. I will try somewhere else.']};
-function mood(t,dt){const q=T[t],l=food(t)<HUNGRY,i=work(t)<0;q.hunger=l?q.hunger+dt:Math.max(0,q.hunger-dt*3);q.idle=i?q.idle+dt:Math.max(0,q.idle-dt*3);const tax=h.taxes().leave(t),why=q.hunger>=DAY?'food':q.idle>=DAY?'work':tax?'tax':'',f=why&&restless(t,why);if(!f){q.told=null;return}
+function mood(t,dt){const q=T[t],l=food(t)<HUNGRY,i=work(t)<0;const g=h.hunger();q.hunger=g.ON?[0,DAY,DAY*2][g.leave(t,loose(t))]:l?q.hunger+dt:Math.max(0,q.hunger-dt*3);q.idle=i?q.idle+dt:Math.max(0,q.idle-dt*3);const tax=h.taxes().leave(t),why=q.hunger>=DAY?'food':q.idle>=DAY?'work':tax?'tax':'',f=why&&restless(t,why);if(!f){q.told=null;return}
  if(!q.told||q.told[0]!==f.id){q.told=[f.id,why];if(t===2&&gap(hero(),own().LAND)<130||t!==2&&near(f,30))h.log(`${first(f)} is thinking of leaving ${town(t).name}. ${why==='tax'?'The tax is too high.':why==='food'?'There is not enough food.':'There is no work for them.'}`,'r')}
  if(Math.max(q.hunger,q.idle)<DAY*2&&!(why==='tax'&&tax>1)||!day()||!h.family().with(f).every(idle)||h.towns.busy(f)&&t!==2||h.raided(t))return;
- q.told=null;if(why==='tax')h.taxes().left(t);q.hunger=Math.min(q.hunger,DAY*1.4);q.idle=Math.min(q.idle,DAY*1.4);if(near(f,26))h.say2(f,any(WHY[why]));part(f,t);if(near(f,130))h.log(`${first(f)} has left ${town(t).name}, because ${why==='tax'?'the tax was too high':why==='food'?'there was not enough food':'there was no work'}.`,'r');h.save()}
+ q.told=null;if(why==='tax')h.taxes().left(t);if(why==='food'&&g.ON)g.left(t);q.hunger=Math.min(q.hunger,DAY*1.4);q.idle=Math.min(q.idle,DAY*1.4);if(near(f,26))h.say2(f,any(WHY[why]));part(f,t);if(near(f,130))h.log(`${first(f)} has left ${town(t).name}, because ${why==='tax'?'the tax was too high':why==='food'?'there was not enough food':'there was no work'}.`,'r');h.save()}
 
 // ---- every frame, and for each person in turn before anything else has a say (life.js). True: they are being looked after here
 let tick=0;function update(dt){tick+=dt;if(tick<1)return;const d=tick;tick=0;for(let t=0;t<4;t++){if(!on(t)||t===2&&!own().open())continue;mood(t,d);const q=T[t];if(coming.some(f=>f.asks===t))continue;if((q.next-=d*h.taxes().pull(t))<0&&day()&&!h.raided(t)){q.next=20;set(t)}}}

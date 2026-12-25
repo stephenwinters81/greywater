@@ -47,7 +47,7 @@ function debit(t,c,why){if(!(c>0))return 0;if(t===2){const e=h.estate();return e
 const PW=()=>n.w,isT=f=>{const k=typeof f==='string'?f:f&&f.id;return k in PURSE?k:''};
 const pocket=f=>{const k=isT(f);return k?n.w[k]:coins.has(f)},take=(f,c)=>{const k=isT(f);if(!k)return coins.take(f,c);const q=Math.min(Math.max(0,c),n.w[k]);n.w[k]-=q;return q},give=(f,c)=>{const k=isT(f);if(k)n.w[k]+=Math.max(0,c);else coins.give(f,c);return c};
 // who lives on wages: everybody grown who has no shop, and is not paid by somebody else already
-const HANDS=['oda','cass','dunn','evie'],grown=(f,t)=>(f.town||0)===t&&!f.child&&!f.kid&&!f.gone&&!f.hire&&!f.passing,people=t=>h.folk().filter(f=>grown(f,t)&&!isT(f)),workers=t=>people(t).filter(f=>!f.levy&&!f.ruler&&!f.clerk&&!(t===2&&(HANDS.includes(f.id)||f.watch)));
+const HANDS=['oda','cass','dunn','evie'],grown=(f,t)=>(f.town||0)===t&&!f.child&&!f.kid&&!f.gone&&!f.hire&&!f.passing,people=t=>h.folk().filter(f=>grown(f,t)&&!isT(f)&&!f.hired),workers=t=>[...people(t),...(t===2?h.folk().filter(f=>f.hired&&!f.gone):[])].filter(f=>!f.levy&&!f.ruler&&!f.clerk&&!(t===2&&(HANDS.includes(f.id)||f.watch)));
 // what a day's work is paid. A poor town pays less and a rich one more, and in the player's town it is always two
 // the player's own town pays 2 to 5. It goes up one coin once the purse has held enough for UP days of the higher pay, five days running,
 // and down one after five days with less than half that for what is paid now. So a large sum put in or taken out for a day changes nothing
@@ -104,9 +104,9 @@ function morning(){n.day++;tally();for(const t of TOWNS){const L=LAND[t],o=n.t[t
  if(h.estate().open()){payall(2);ownPay();accrue(2)}
  coins.census();if(coins.wild<200)coins.lose(coins.abroad(15));debts();crew();h.ui()}
 // ---- wages. What people have earned is added up each morning, and somebody goes round and pays them: see trips.js
-function accrue(t){const w=rate(t);for(const f of workers(t))n.owe[f.id]=Math.min(w*6,(n.owe[f.id]||0)+w);for(const k in n.owe)if(!(n.owe[k]>0)||!who(k))delete n.owe[k]}
+function accrue(t){const w=rate(t);for(const f of workers(t)){const p=f.hired?f.hired.st==='work'?Hands.PAY:0:w;n.owe[f.id]=Math.min(p*6||1e3,(n.owe[f.id]||0)+p)}for(const k in n.owe)if(!(n.owe[k]>0)||!who(k))delete n.owe[k]}
 const owed=t=>workers(t).filter(f=>n.owe[f.id]>0);
-function payone(f){const t=f.town||0,q=debit(t,n.owe[f.id]||0,'wages');n.owe[f.id]-=q;if(q>0)coins.wage(f,q);if(!(n.owe[f.id]>.01))delete n.owe[f.id];return q}
+function payone(f){const t=f.hired?2:f.town||0,q=debit(t,n.owe[f.id]||0,'wages');n.owe[f.id]-=q;if(q>0)coins.wage(f,q);if(!(n.owe[f.id]>.01))delete n.owe[f.id];return q}
 // whoever could not be found has it left at their door
 let short2=-9;function payall(t){for(const f of owed(t))payone(f);if(t===2&&owed(2).length&&n.day-short2>1){short2=n.day;h.log(`There is not enough in ${h.estate().purseAt().name} to pay everybody in your town. They will wait a while, but not for ever.`,'r')}}
 
@@ -114,17 +114,17 @@ let short2=-9;function payall(t){for(const f of owed(t))payone(f);if(t===2&&owed
 const lift=(t,k,q)=>{const s=n.t[t].s;s[k]=clamp(s[k]+q,5,100)};
 const made=(t,k,sec)=>{const w=SECS[t][k];if(w)lift(t,k,LAND[t].make[k]/w*sec)};
 const load=()=>{const m=LAND[0].make;lift(0,'stone',m.stone/LOADS);lift(0,'iron',h.vein?h.vein(m.iron/LOADS):m.iron/LOADS);lift(0,'food',6/LOADS)};
-const eats=(t,k)=>LAND[t].use[k]+(k==='food'?h.folk().reduce((n,f)=>n+((f.town||0)!==t?0:f.newcomer||f.levy||f.adult?1:f.kid?.5:0),0)*.8:0);
+const eats=(t,k)=>LAND[t].use[k]*(k==='timber'?h.burn(t):1)+(k==='food'?h.folk().reduce((n,f)=>n+((f.town||0)!==t?0:f.newcomer||f.levy||f.adult?1:f.kid?.5:0),0)*.8:0);
 const hunger=dt=>{for(const t of TOWNS)for(const k of KEYS){const q=n.t[t].need;q[k]=Math.min(20,(q[k]||0)+eats(t,k)*dt/DAY)}};
 const need=t=>{const q=n.t[t].need,k=KEYS.reduce((a,b)=>(q[b]||0)>(q[a]||0)?b:a);return q[k]>=4?k:''};
 // what a household pays for one of each thing, before the day's prices
 const PAY={food:1,timber:.6,stone:.4,iron:1,cloth:1.4},SELLER={0:{food:'maren',timber:'corin',stone:'brannoc',iron:'brannoc',cloth:'ysolde'},1:{food:'greta',timber:'hamish',stone:'garrick',iron:'garrick',cloth:'greta'},3:{food:'zahra',timber:'idris',stone:'idris',iron:'idris',cloth:'karima'}};
 // whoever has put a little by buys something nice while they are there. Half of it was brought in from outside, and is paid for there
 function treat(t,k,days){let c=0;for(const f of people(t))c+=coins.take(f,Math.max(0,coins.has(f)-25)*Math.min(.5,.035*days));if(c>0){n.w[SELLER[t][k]]+=c/2;coins.send(c/2)}}
-function bought(t,k,q){q=Math.min(q,Math.max(0,n.t[t].s[k]-5));if(!(q>0))return 0;lift(t,k,-q);n.w[SELLER[t][k]]+=fund(t,q*PAY[k]*RATE[n.t[t].b[k]]);treat(t,k,q/eats(t,k));return q}
+function bought(t,k,q){const want=q;q=Math.min(q,Math.max(0,n.t[t].s[k]-5));if(k==='food')h.fed(t,want,q);if(!(q>0))return 0;lift(t,k,-q);n.w[SELLER[t][k]]+=fund(t,q*PAY[k]*RATE[n.t[t].b[k]]);treat(t,k,q/eats(t,k));return q}
 const use=(t,k)=>{const q=n.t[t].need;bought(t,k,q[k]||0);q[k]=0};
 // while you sleep the same work is done, and is added up afterwards
-function drift(days){for(const t of TOWNS){for(const k of KEYS){const q=LAND[t].make[k]*(.8+R()*.4)*days;lift(t,k,t===0&&k==='iron'&&h.vein?h.vein(q):q);bought(t,k,eats(t,k)*days)}sip(t,people(t).length*days)}}
+function drift(days){for(const t of TOWNS){const able=Slow.of(people(t));for(const k of KEYS){const q=LAND[t].make[k]*(.8+R()*.4)*(k==='food'?1:able)*days;lift(t,k,t===0&&k==='iron'&&h.vein?h.vein(q):q);bought(t,k,eats(t,k)*days)}sip(t,people(t).length*days)}}
 const near=t=>{const p=h.hero(),c=h.towns().TOWN[t];return Math.hypot(p.x-c.x,p.z-c.z)<75};
 // every second day somebody leads a packhorse out with what is spare, and comes home with coins, and whatever has run low
 function depart(t){const L=LAND[t],o=n.t[t];let got=0;for(const k of KEYS){const q=o.s[k]-SPARE;if(q>0&&L.make[k]>L.use[k]){got+=q*WORTH[k];o.s[k]=SPARE}}if(L.craft&&o.s[L.from]>=15)got+=L.craft;o.due=0;
@@ -192,7 +192,7 @@ function ledger(){const e=h.estate(),E=e.E;if(!e.open())return null;const on=bui
 // how many days the food in a town would last the people there now
 function food(t){if(t===2){const E=h.estate().E,m=h.folk().filter(f=>f.town===2).length;return m?(E.stock.veg+E.stock.bread+h.estate().craft.cuts())/m:0}const o=n.t[t];return o?Math.max(0,o.s.food-5)/eats(t,'food'):0}
 // how many more people the town could find paid work for. Less than nothing: it cannot pay those it has
-function work(t){if(t===2){const e=h.estate();if(!e.open())return 0;const idle=e.E.who.filter(w=>!w[1]&&/^new/.test(w[0])).length;return Math.max(-1,e.openings().length+Math.min(8,Math.floor(e.E.purse/60))-idle)}const o=n.t[t];return o?Math.round(clamp((o.p/LAND[t].day-.5)*4,-2,4)):0}
+function work(t){if(t===2){const e=h.estate();if(!e.open())return 0;const idle=e.E.who.filter(w=>!w[1]&&/^new/.test(w[0])&&!h.hands().busy(w[0])).length;return Math.max(-1,e.openings().length+h.hands().wanted()+Math.min(8,Math.floor(e.E.purse/60))-idle)}const o=n.t[t];return o?Math.round(clamp((o.p/LAND[t].day-.5)*4,-2,4)):0}
 
 // ---- your own building crew. The till pays first, and then you
 const building=()=>{const E=h.estate().E;return!!(E.own&&E.hired&&E.hands&&h.towns().S[2].now)};

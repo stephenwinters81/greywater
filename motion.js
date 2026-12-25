@@ -211,6 +211,8 @@ function move(m,a){const o=m.mo||={ph:Math.random(),v:0,t:Math.random()*60,seed:
  if(a.look&&!(a.act&&!['chat','stand','sit'].includes(a.act))&&o.v<.4){const h=Math.atan2(a.look.x-a.x,a.look.z-a.z)-R.rotation.y,y=Math.atan2(Math.sin(h),Math.cos(h));o.gz=(o.gz||0)+((Math.abs(y)<1.5?1:0)-(o.gz||0))*Math.min(1,dt*4);P.hd[1]=mix(P.hd[1],clamp(y,-.95,.95),o.gz);P.sp[1]+=clamp(y,-.95,.95)*.18*o.gz}else o.gz=Math.max(0,(o.gz||0)-dt*3);
  // hunger, tiredness, cold and thirst: see plight.js
  if(a.ail)a.ail(P,m,o,a);
+ // the people of the towns, when they are hungry or cold: see hunger.js
+ if(m.weak>.05&&(!a.act||a.act==='stand'||a.act==='chat')){P.sp[0]+=.3*m.weak;P.hd[0]+=.34*m.weak;P.hip[1]-=.03*m.weak}
  // stand on the ground as it lies, not on a flat floor
  if(a.near&&!a.air&&a.y===undefined){const c=Math.cos(R.rotation.y),n=Math.sin(R.rotation.y);let low=0;for(const f of P.f){const x=-f[0]*s,z=f[2]*s,g=clamp((ground(a.x+x*c+z*n,a.z-x*n+z*c)-R.position.y)/s,-.22,.22);f[1]+=g;low=Math.min(low,g)}P.hip[1]+=low*.8}
  // keeping low: knees bent, back over, head up

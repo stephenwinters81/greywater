@@ -15,7 +15,7 @@ const SPOTS=[[.4,20.3],[-6.2,23.4],[.6,26.5],[5,21.8],[.5,13.6],[-3.2,30.6],[10.
 const games=[[0,SPOTS],[1,SPOTS2],[3,SPOTS3]].map(([k,l],i)=>({l,kids:folk.filter(f=>f.child&&(f.town||0)===k),t:2+i*3,n:0,t_:k}));
 const wx=()=>W.wx||{rain:0,snow:0},DRY=[[-4.6,20.4],[39,419.6],[359,273]];
 const go=(f,x,z)=>{f.path=h.find(x,z,.05,f.x,f.z)};
-function walk(f,dt,v=f.v){if(!f.m.beast)v*=1+.3*wx().rain;const p=f.path[0];if(!p)return false;const dx=p.x-f.x,dz=p.z-f.z,d=Math.hypot(dx,dz),e=h.hero(),q=Math.hypot(e.x-f.x,e.z-f.z);if(d<Math.max(.12,v*dt)){f.path.shift();return true}f.face=Math.atan2(dx,dz);
+function walk(f,dt,v=f.v){if(!f.m.beast)v*=(1+.3*wx().rain)*(1-.3*Weak(f));const p=f.path[0];if(!p)return false;const dx=p.x-f.x,dz=p.z-f.z,d=Math.hypot(dx,dz),e=h.hero(),q=Math.hypot(e.x-f.x,e.z-f.z);if(d<Math.max(.12,v*dt)){f.path.shift();return true}f.face=Math.atan2(dx,dz);
  if(q<.85&&(e.x-f.x)*dx+(e.z-f.z)*dz>0){f.hold=(f.hold||0)+dt;if(f.hold<2.5)return false}else f.hold=0; // let the hero pass
  const s=Math.min(d,v*dt);f.x+=dx/d*s;f.z+=dz/d*s;return true}
 let sayT=5,barkT=6,chatN=R()*20|0;
