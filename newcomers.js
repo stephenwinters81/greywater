@@ -58,7 +58,7 @@ function show(f,dt,act,o){f.t+=dt;const see=near(f,80);f.m.root.visible=see;if(s
 function walk(f,a,p,r,dt,v){if(!a.to||gap(a.to,p)>1.2){a.to={x:p.x,z:p.z};a.n=0;f.path=h.find(p.x,p.z,r,f.x,f.z)}if(f.path.length){h.life().walk(f,dt,v);show(f,dt,'');return 0}if(gap(f,p)<r+1)return 1;if(a.n++<4){f.path=h.find(p.x,p.z,r,f.x,f.z);return f.path.length?0:-1}return-1}
 const turn=(f,p)=>{f.face=Math.atan2(p.x-f.x,p.z-f.z)};
 const porch=()=>{const d=own().DOOR,a=d.face+.9;return{x:d.x+sin(a)*2.6,z:d.z+cos(a)*2.6}};
-const here=()=>h.near()&&gap(hero(),own().LAND)<own().LAND.r+14;// you are on your own land, and out of doors
+const here=()=>h.near()&&!own().beyond(hero().x,hero().z,-25);// you are on your own land, and out of doors
 
 function asking(f,dt,talk){const a=f.ask,t=a.t;a.s+=dt;if(talk){a.met=1;show(f,dt,'chat',{look:hero()});return}
  if(h.raided(t)||h.hour()>18.4||h.hour()<6||a.s>620){if(t===2&&a.told&&near(f,130))h.log(`${first(f)} could not wait any longer, and has gone.`);return refuse(f)}
