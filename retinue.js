@@ -1,4 +1,4 @@
-// Riders on the road, and the guards who go with a ruler. Stephen's rule: whoever rules a town never travels with fewer than two guards.
+// Riders on the road, and the guards who go with a ruler. The rule: whoever rules a town never travels with fewer than two guards.
 // Three things live here: how a rider sits a horse and finds the way between towns (Riders), your own two guards, and the
 // journeys of the other rulers, who ride over with two soldiers of theirs, talk, and ride home again (Retinue).
 // Letters, and what is said when they arrive, are in envoys.js.
