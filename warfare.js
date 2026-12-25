@@ -119,7 +119,7 @@ function assault(){const t=w.t,l=t===2?levy(w.old,3+level(w.old)>5?6:4,level(w.o
 // what there is to take in your own town before it has a meeting house: the coins in the till. They come to rob it then, not to rule it
 function till(){const e=h.estate.E;if(!h.estate.open()||!e.hall)return null;const q=h.estate.purseAt?h.estate.purseAt():null,c=q||centre(2),p=open_(c.x,c.z);return{spot:{x:p.x,z:p.z,r:3.5},gate:p,ruler:null,name:'the tavern',where:'in front of the tavern',rob:1}}
 const aim=t=>place(t)||(t===2?till():null);
-const likely=l=>{const k=l.map(q=>q.rebel?1:Pacts.grudge(q.by,Realm.owner(q.t)));let a=R()*k.reduce((x,y)=>x+y,0);return l[k.findIndex(v=>(a-=v)<0)]||l[0]};
+const likely=l=>{const k=l.map(q=>q.rebel?1:Pacts.grudge(q.by,Realm.owner(q.t))*(h.covet?h.covet(q.by,q.t):1));let a=R()*k.reduce((x,y)=>x+y,0);return l[k.findIndex(v=>(a-=v)<0)]||l[0]};
 function choose(){const l=[],m=[],bare=!!(w&&w.all);for(const t of[0,1,2,3]){if(w&&w.t===t)continue;const now=Realm.owner(t),mine=now===YOU;if(!aim(t)||mine&&n.safe>0&&!bare)continue;const to=mine?m:l;if(t!==2&&now!==t)to.push({t,by:t,rebel:1});for(const o of[0,1,3])if(o!==now&&o!==t&&h.fallen().force(o)>2&&Realm.held(o).length&&!Pacts.bars(o,now))to.push({t,by:o})}
  const s=m.length&&(!l.length||R()<.5)?m:l,q=likely(s);return q?{...q,vim:Math.round(R()*100)/100}:null}
 // more of them when there are more to meet them. vim: how good they are this time, 0 to 1

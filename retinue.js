@@ -116,7 +116,7 @@ function member(f,dt,talk){const q=trip,i=q.party.indexOf(f),p=h.hero(),near=dis
 // towards whoever they came to see, if that person is standing about outside
 function host(q){const f=q.host===2?h.hero():ruler(q.host);return f&&!f.hidden&&!f.guest&&!f.away&&dist(f,q.spot)<14?ang(q.spot,f):null}
 
-return{mine,within,muster,
+return{mine,within,muster,drop,
  // life.js asks for everybody. Only escorts and travelling parties are looked after here
  visit(f,dt,talk){if(f.escort)return talk?false:escort(f,dt);if(f.errand&&f.errand.envoy)return trip?member(f,dt,talk):(f.errand=null,false);return false},
  update(dt){clock+=dt;if((tick-=dt)<0){tick=.7;muster()}journey(dt)},

@@ -59,7 +59,7 @@ function ring(){const n=on;if(!n)return;const r=n.sw>0||n.go?0:Math.max(0,.8-n.a
 const needs=e=>WOOD[e.name].need*(e.full||e.m.scale.x)/1.1;
 function share(n){const e=n.e;return n.k==='tree'?(e.done||0)/needs(e):e.limbs.length?1-e.limbs.length/e.w.limbs:e.done/e.w.cut}
 const word=(q,run)=>h.tired()?'Your arms are heavy. Rest a moment.':q===1?run>2?`Deep and clean. ${run} in a row.`:'A clean bite.':q>.5?'It bites.':q>.2?'A shallow cut.':'The axe skids off the bark.';
-function land(n){const e=n.e,q=n.q*(1+.05*(h.lvl('Woodcutting')-1));n.run=n.q===1?n.run+1:0;const gain=q+(n.run>2?.35:0);if(h.lvl('Woodcutting')<10)h.effort(n.k==='tree'?.035:.02);
+function land(n){const e=n.e,q=n.q*(1+.05*(h.lvl('Woodcutting')-1))*(1+.12*(h.fine?h.fine('axe'):0));n.run=n.q===1?n.run+1:0;const gain=q+(n.run>2?.35:0);if(h.lvl('Woodcutting')<10)h.effort(n.k==='tree'?.035:.02);
  if(n.k==='tree'){const was=(e.done||0)/needs(e);e.done=(e.done||0)+gain;const now=e.done/needs(e);e.max=needs(e);e.hits=e.done-1;h.chop(e);text(word(n.q,n.run));if(was<.75&&now>=.75&&now<1){h.sfx.creak();text('It is starting to give.')}
   if(now>=1){end();e.done=0;h.fell(e);h.stop();{const p=h.hero();after={tree:e,x:p.x,z:p.z,t:0}}h.xp('Woodcutting',Math.round(needs(e)*1.6));h.log('The tree groans, and goes over.')}return}
  const p=e.spot(n.aim.d),leaf=n.aim.cut?0:e.w.leaf;h.chips(p.x,p.y+e.wd.r1*e.s,p.z,leaf,n.q);h.sfx.chop(.3);n.aim.done=(n.aim.done||0)+gain;text(word(n.q,n.run));

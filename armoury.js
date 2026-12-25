@@ -35,7 +35,7 @@ const iron=id=>h.econ().n.t[townOf(id)].s.iron;
 
 // ---- prices. Never less than any smith would give you for the same thing today, or there would be coins in walking it from one to the other
 const floor_=k=>max(0,...Object.keys(HOME).filter(o=>TRADE[o].buy[k]).map(o=>h.econ().price(o,k,TRADE[o].buy[k],1)+1));
-const price=(id,k)=>{const c=TOOL[k]||round(worth(id,k)*MARK);return max(TOOL[k]?1:floor_(k),id==='own'?c:TOOL[k]?h.work().deal(id,c,-1):h.econ().price(id,k,c,-1))};
+const price=(id,k)=>{const c=TOOL[k]||round(worth(id,k)*MARK);return round(max(TOOL[k]?1:floor_(k),id==='own'?c:TOOL[k]?h.work().deal(id,c,-1):h.econ().price(id,k,c,-1))*(W.renown?W.renown.mark(id,k):1))};
 
 // ---- making things: whatever there is least of, and the cheapest first
 const next=id=>{const q=S[id];return list(id).filter(k=>q.s[k]<most(id,k)).sort((a,b)=>q.s[a]/most(id,a)-q.s[b]/most(id,b)||worth(id,a)-worth(id,b))[0]};
@@ -61,8 +61,8 @@ const own=id=>id==='own'?'Your smithy':h.who(id)?first(h.who(id)):'The smith';
 function look(id){if(!there(id))return h.log('There is nobody here to sell you anything. Come back when the smith is at work.');if(id!=='own'&&h.work().shut(id))return h.log(`${own(id)} will not sell you anything until you have settled with the watch.`,'r');panel(id)}
 function panel(id){const q=S[id],c=h.count('coins'),k0=next(id),l=list(id).filter(k=>q.s[k]>0).sort((a,b)=>SLOT.indexOf(ITEMS[a].slot)-SLOT.indexOf(ITEMS[b].slot)||worth(id,a)-worth(id,b));
  const dry=id!=='own'&&iron(id)<LOW+2,why=!k0?'The rack is full.':dry?`There is no iron to spare in ${PLACE[townOf(id)]}, so nothing new is being made.`:id==='own'?keeper()?`${first(keeper())} makes more when there are tools enough on the counter.`:'It wants a blacksmith.':`Next off the anvil: ${ITEMS[k0].n.toLowerCase()}.`;
- h.panel(id==='own'?'Arms from your smithy':`${own(id)}’s arms and tools`,`${l.length?'':'The rack is empty just now. '}${why} ${id==='own'?'What you pay goes to the town.':'Prices follow how much iron the town has.'}`,[...l.map(k=>{const p=price(id,k);return{icon:k,name:h.name(k),info:h.info(k)+(q.s[k]>1?`${h.info(k)?', ':''}${q.s[k]} of them`:''),cost:`<em class="${c>=p?'ok':'no'}">${P(p)}</em>`,off:c<p,label:'Buy',go:()=>buy(id,k)}}),{icon:'key',name:'That is all',info:'',cost:'',label:'Close',go:()=>h.close()}])}
-function buy(id,k){const q=S[id],p=price(id,k);if(q.s[k]<1||h.count('coins')<p)return panel(id);if(!h.give(k,1)){h.log('Your pack is full. Make some room first.','r');return panel(id)}h.take('coins',p);if(id==='own')h.estate().earn(p,'craft');else h.econ().spent(id,p);q.s[k]--;h.sfx();dress(id);h.save();panel(id)}
+ h.panel(id==='own'?'Arms from your smithy':`${own(id)}’s arms and tools`,`${l.length?'':'The rack is empty just now. '}${why} ${id==='own'?'What you pay goes to the town.':'Prices follow how much iron the town has.'}`,[...l.map(k=>{const p=price(id,k);return{icon:k,name:W.renown?W.renown.label(id,k):h.name(k),info:h.info(k)+(q.s[k]>1?`${h.info(k)?', ':''}${q.s[k]} of them`:''),cost:`<em class="${c>=p?'ok':'no'}">${P(p)}</em>`,off:c<p,label:'Buy',go:()=>buy(id,k)}}),{icon:'key',name:'That is all',info:'',cost:'',label:'Close',go:()=>h.close()}])}
+function buy(id,k){const q=S[id],p=price(id,k);if(q.s[k]<1||h.count('coins')<p)return panel(id);if(!h.give(k,1)){h.log('Your pack is full. Make some room first.','r');return panel(id)}h.take('coins',p);if(W.renown)W.renown.got(id,k);if(id==='own')h.estate().earn(p,'craft');else h.econ().spent(id,p);q.s[k]--;h.sfx();dress(id);h.save();panel(id)}
 const offers=id=>HOME[id]&&!h.work().shut(id)?[['Show me what you have made.',()=>panel(id)]]:[];
 const row=()=>{const n=Object.values(S.own.s).reduce((a,b)=>a+b,0);return{icon:'steel',name:'Arms and armour',info:n?`${n} thing${n>1?'s':''} on the rack.`:'Made here when there are tools enough. Nothing on the rack yet.',cost:'',label:'Look',go:()=>panel('own')}};
 
@@ -94,7 +94,7 @@ function update(dt){if((tick+=dt)<.5)return;const s=tick;tick=0;const q=h.hour()
 // hours slept through: the smiths have worked, and whoever could be paid for has been to see them
 function pass(sec){for(let t=0;t<4;t++)drop(t,1);const d=sec/DAY;if(d<.1)return;for(const id in HOME)labour(id,d*11);for(let t=0;t<4;t++)if(ours(t)&&!war())for(let i=0;i<Math.ceil(d*6)&&!why(t);i++){const w=h.walls(),free=w.D[t].suits>0,r={t,id:smithOf(t)};if(!free&&!pay(r))break;if(!w.arm(t,null,free?{}:{paid:1}))break}}
 // your own smithy at night, an hour at a time. True: that hour went into arms
-function night(w,full){const o=order(w,full,3);if(!o)return false;if(w.raw<o.raw){if(h.estate().E.purse<4)return false;h.estate().pay(4,'stuff');w.raw+=4;return true}made(o,w);return true}
+function night(w,full){const o=order(w,full,3);if(!o)return false;if(w.raw<o.raw){if(h.mines)return h.mines().night(w);if(h.estate().E.purse<4)return false;h.estate().pay(4,'stuff');w.raw+=4;return true}made(o,w);return true}
 const near_=()=>Object.values(racks).filter(r=>r.e&&near(r,14)).map(r=>r.e);
 return{panel,look,offers,row,near:near_,verb:e=>e.kind==='rack'?'Look over':'',use:e=>look(e.id),update,pass,order,made,night,wait,why,smithOf,price,next,labour,racks,runs,start,drop,cancel,list,get S(){return S},
  save:()=>Object.fromEntries(IDS.map(id=>{const q=S[id];return[id,{s:Object.fromEntries(Object.entries(q.s).filter(e=>e[1]>0)),w:+q.w.toFixed(2),suits:q.suits,n:q.n,day:q.day}]})),

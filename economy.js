@@ -25,7 +25,7 @@ const KEYS=['food','timber','stone','iron','cloth'],WORTH={food:3,timber:3,stone
 // make: what a shelf gains on an ordinary day from people at their work. use: what the households fetch away in baskets.
 // craft: coins from things made for sale outside, as long as there is something to make them from. day: what a day is worth, near enough
 const LAND={
- 0:{make:{food:46,timber:9,stone:8,iron:19,cloth:4},use:{food:22,timber:14,stone:5,iron:5,cloth:6},craft:0,day:220},
+ 0:{make:{food:46,timber:9,stone:8,iron:16,cloth:4},use:{food:22,timber:14,stone:5,iron:5,cloth:6},craft:0,day:220},
  1:{make:{food:46,timber:0,stone:0,iron:0,cloth:18},use:{food:22,timber:12,stone:4,iron:8,cloth:6},craft:100,from:'timber',day:180},
  3:{make:{food:22,timber:0,stone:9,iron:0,cloth:34},use:{food:22,timber:8,stone:5,iron:8,cloth:6},craft:110,from:'iron',day:220}};
 // how many seconds of work go into a day, when everybody is well and nothing is wrong. Found by counting. The cart's loads are by the trip
@@ -113,7 +113,7 @@ let short2=-9;function payall(t){for(const f of owed(t))payone(f);if(t===2&&owed
 // ---- goods coming in and going out. Somebody has done each of these: see trips.js
 const lift=(t,k,q)=>{const s=n.t[t].s;s[k]=clamp(s[k]+q,5,100)};
 const made=(t,k,sec)=>{const w=SECS[t][k];if(w)lift(t,k,LAND[t].make[k]/w*sec)};
-const load=()=>{const m=LAND[0].make;lift(0,'stone',m.stone/LOADS);lift(0,'iron',m.iron/LOADS);lift(0,'food',6/LOADS)};
+const load=()=>{const m=LAND[0].make;lift(0,'stone',m.stone/LOADS);lift(0,'iron',h.vein?h.vein(m.iron/LOADS):m.iron/LOADS);lift(0,'food',6/LOADS)};
 const eats=(t,k)=>LAND[t].use[k]+(k==='food'?h.folk().reduce((n,f)=>n+((f.town||0)!==t?0:f.newcomer||f.levy||f.adult?1:f.kid?.5:0),0)*.8:0);
 const hunger=dt=>{for(const t of TOWNS)for(const k of KEYS){const q=n.t[t].need;q[k]=Math.min(20,(q[k]||0)+eats(t,k)*dt/DAY)}};
 const need=t=>{const q=n.t[t].need,k=KEYS.reduce((a,b)=>(q[b]||0)>(q[a]||0)?b:a);return q[k]>=4?k:''};
@@ -124,12 +124,12 @@ function treat(t,k,days){let c=0;for(const f of people(t))c+=coins.take(f,Math.m
 function bought(t,k,q){q=Math.min(q,Math.max(0,n.t[t].s[k]-5));if(!(q>0))return 0;lift(t,k,-q);n.w[SELLER[t][k]]+=fund(t,q*PAY[k]*RATE[n.t[t].b[k]]);treat(t,k,q/eats(t,k));return q}
 const use=(t,k)=>{const q=n.t[t].need;bought(t,k,q[k]||0);q[k]=0};
 // while you sleep the same work is done, and is added up afterwards
-function drift(days){for(const t of TOWNS){for(const k of KEYS){lift(t,k,LAND[t].make[k]*(.8+R()*.4)*days);bought(t,k,eats(t,k)*days)}sip(t,people(t).length*days)}}
+function drift(days){for(const t of TOWNS){for(const k of KEYS){const q=LAND[t].make[k]*(.8+R()*.4)*days;lift(t,k,t===0&&k==='iron'&&h.vein?h.vein(q):q);bought(t,k,eats(t,k)*days)}sip(t,people(t).length*days)}}
 const near=t=>{const p=h.hero(),c=h.towns().TOWN[t];return Math.hypot(p.x-c.x,p.z-c.z)<75};
 // every second day somebody leads a packhorse out with what is spare, and comes home with coins, and whatever has run low
 function depart(t){const L=LAND[t],o=n.t[t];let got=0;for(const k of KEYS){const q=o.s[k]-SPARE;if(q>0&&L.make[k]>L.use[k]){got+=q*WORTH[k];o.s[k]=SPARE}}if(L.craft&&o.s[L.from]>=15)got+=L.craft;o.due=0;
  // the lands outside pay what they can. Out of that, and the town's purse, one load of what is shortest is bought to bring home
- o.out=coins.abroad(Math.round(got*coins.trade()));const k=L.from&&o.s[L.from]<22?L.from:KEYS.reduce((a,b)=>o.s[b]<o.s[a]?b:a);o.cart=null;
+ o.out=coins.abroad(Math.round(got*coins.trade()));const k=L.from&&o.s[L.from]<(L.from==='iron'?15:22)?L.from:KEYS.filter(k=>k!=='iron').reduce((a,b)=>o.s[b]<o.s[a]?b:a);o.cart=null;
  if(o.s[k]<(k===L.from?SPARE-15:FETCH)){const dear=WORTH[k]*(.6+.5*coins.trade()),q=Math.floor(Math.min(LOAD,(k===L.from?70:48)-o.s[k],(o.out+o.p)/dear));if(q>0){const c=q*dear,a=Math.min(c,o.out);o.out-=a;debit(t,c-a);coins.send(c);o.cart=[k,q]}}
  // a rich town sends for salt, lamp oil and good tools as well
  const lux=Math.max(0,o.p-L.day*5)*.12;if(lux>0)coins.send(debit(t,lux))}
@@ -164,8 +164,8 @@ const CRAFT={smithy:'iron',pottery:'stone',carpentry:'timber',weaver:'cloth',lea
 const mouths=()=>people(2).length,spare2=()=>Math.max(6,mouths()*.8);
 function cargo(t){if(t!==2){const o=n.t[t];return KEYS.map(k=>({k,q:Math.floor(o.s[k]-(k==='food'?Math.max(48,eats(t,k)*1.8):48)),worth:Math.round(WORTH[k]*RATE[o.b[k]]*90)/100})).filter(e=>e.q>0)}
  const e=h.estate(),S=e.E.stock,o=[];if(!e.open())return o;const left=S.veg+S.bread-spare2();for(const k of['veg','bread']){const q=Math.floor(Math.min(S[k],left*S[k]/(S.veg+S.bread||1)));if(q>0)o.push({k:'food',q,worth:2,n:FOODS[k],ref:k})}
- for(const k of Workshops.LIST){if(!e.built(k).length)continue;const q=Math.floor(e.craft.of(k).goods-1);if(q>0)o.push({k:CRAFT[k]||'cloth',q,worth:Workshops.SHOP[k].price,n:Workshops.SHOP[k].good[1],ref:'shop:'+k})}return o}
-function goods2(e,q){const E=h.estate(),k=e&&e.ref||'veg';if(k.startsWith('shop:')){const w=E.craft.of(k.slice(5)),c=q<0?Math.max(-w.goods,q):q;w.goods+=c;E.craft.show();return Math.abs(c)}const S=E.E.stock,c=q<0?Math.max(-S[k],q):Math.min(q,Math.max(0,E.CAP[k]-S[k]));S[k]+=c;return Math.abs(c)}
+ for(const k of Workshops.LIST){if(!e.built(k).length)continue;const q=Math.floor(e.craft.of(k).goods-1);if(q>0)o.push({k:CRAFT[k]||'cloth',q,worth:Workshops.SHOP[k].price,n:Workshops.SHOP[k].good[1],ref:'shop:'+k})}if(h.mines)o.push(...h.mines().wares());return o}
+function goods2(e,q){const E=h.estate(),k=e&&e.ref||'veg';if(k.startsWith('mine:'))return h.mines().move(k.slice(5),q);if(k.startsWith('shop:')){const w=E.craft.of(k.slice(5)),c=q<0?Math.max(-w.goods,q):q;w.goods+=c;E.craft.show();return Math.abs(c)}const S=E.E.stock,c=q<0?Math.max(-S[k],q):Math.min(q,Math.max(0,E.CAP[k]-S[k]));S[k]+=c;return Math.abs(c)}
 // taken off the shelf, and what it costs. Whoever takes it pays with credit(t,cost)
 function loadup(t,k,q,e){const l=cargo(t).find(c=>c.k===k&&(!e||c.ref===e.ref));if(!l)return{q:0,cost:0};q=Math.min(Math.floor(q),l.q);if(q<1)return{q:0,cost:0};if(t===2)q=goods2(l,-q);else lift(t,k,-q);return{q,cost:Math.round(q*l.worth*100)/100}}
 function stow(t,k,q,e){if(!(q>0))return 0;if(t===2)return goods2(e||{ref:'veg'},q);lift(t,k,q);return q}

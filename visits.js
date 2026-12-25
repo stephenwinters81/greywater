@@ -58,8 +58,8 @@ function visit(f,dt,talk){const T=f.trip;if(!T)return false;
  return true}
 
 // ---- the markets. One person at a time makes up their mind, and only a few are out shopping at once
-const markets=()=>{const e=h.econ();return e&&e.markets?e.markets():[]},market=t=>markets().find(m=>m.t===t),wants=f=>{const e=h.econ();return e&&e.wants?e.wants(f):0},shopping=()=>trips().filter(f=>f.trip.e.shop);
-function errand(q){if(q<7||q>15.5||shopping().length>=3)return;const l=markets();if(!l.length)return;const c=h.life().folk.filter(f=>able(f)&&!f.trip&&idle(f)&&h.talking()!==f&&wants(f)>0&&!(plan&&plan.some(e=>e.id===f.id&&!e.done)));if(!c.length)return;const f=c[R()*c.length|0];
+const markets=()=>{const e=h.econ();return e&&e.markets?e.markets():[]},market=t=>markets().find(m=>m.t===t),wants=f=>{const e=h.econ();return h.need?h.need(f):e&&e.wants?e.wants(f):0},shopping=()=>trips().filter(f=>f.trip.e.shop);
+function errand(q){if(h.need||q<7||q>15.5||shopping().length>=3)return;const l=markets();if(!l.length)return;const c=h.life().folk.filter(f=>able(f)&&!f.trip&&idle(f)&&h.talking()!==f&&wants(f)>0&&!(plan&&plan.some(e=>e.id===f.id&&!e.done)));if(!c.length)return;const f=c[R()*c.length|0];
  // the nearer the market and the greater the need, the likelier they are to go. Nobody sets out for one that would be shut by then
  const o=l.map(m=>({m,d:walk(town(f),m)})).filter(o=>q+o.d<17).map(o=>({...o,w:Math.exp(-o.d/2.2)*wants(f)})),sum=o.reduce((n,o)=>n+o.w,0);let k=R()*(sum+.5);for(const{m,w}of o)if((k-=w)<0){const s=m.spot();if(s)start(f,{id:f.id,shop:{t:m.t,x:s.x,z:s.z}},'out');return}}
 

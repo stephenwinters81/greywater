@@ -78,7 +78,7 @@ function fly(o,dt){o.t+=dt;if(o.stuck){const p=h.hero();if(!o.lodged&&dist(o,p)<
  const n=Math.ceil(Math.hypot(o.vx,o.vz)*dt/.3)||1,s=dt/n;for(let i=0;i<n;i++){const x0=o.x,y0=o.y,z0=o.z;o.vy-=DROP*s;o.x+=o.vx*s;o.y+=o.vy*s;o.z+=o.vz*s;const g=ground(o.x,o.z);
   o.far+=Math.hypot(o.x-x0,o.z-z0);for(const e of[...herds.flatMap(q=>q.list),...h.others()]){if(Math.hypot(e.x-o.x,e.z-o.z)>2.1)continue;let part='body';
    if(Zones.isBeast(e)){const z=Zones.along(e,x0,y0,z0,o.x,o.y,o.z,.001*o.far);if(!z)continue;part=z.part;o.x=z.x;o.y=z.y;o.z=z.z}else if(Math.hypot(e.x-o.x,e.z-o.z)>.5||o.y<ground(e.x,e.z)||o.y>ground(e.x,e.z)+1.9)continue;
-   const dmg=Math.round((3+8*o.u)*(1+.04*o.skill)*(.85+R()*.3));h.thud(e.x,e.z);
+   const dmg=Math.round((3+8*o.u)*(1+.04*o.skill)*(1+.1*(h.fine?h.fine('bow'):0))*(.85+R()*.3));h.thud(e.x,e.z);
    if(e.kind==='game'){point(o);const b=part==='head'?e.m.head:e.m.b;scene.remove(o.m);b.attach(o.m);if(R()<.7)e.arrows=(e.arrows||0)+1;arrows.splice(arrows.indexOf(o),1);hit(e,dmg,{arrow:true,part,u:o.u})}else{lose(o);h.strike(e,part==='head'?Math.max(dmg,e.hp):dmg,part)}return}
   const wet=W.inRiver(o.x,o.z)&&!W.onBridge(o.x,o.z)||W.POOLS.some(p=>W.shore(p,o.x,o.z)<0);
   if(o.y<=g+.02){if(wet)return lose(o);o.y=g+.03;stick(o);return}

@@ -138,6 +138,7 @@ function panel(t,back){const l=T4.filter(on);if(!l.length)return h.close();if(!l
  h.panel(`Taxes in ${name(t)}`,`${lack?'You have nobody to collect a tax here. A treasurer would.':last(t)} People are ${mood(t)}.${now(t)?` About ${P(now(t))} would come in if it were collected now.`:''}`,[
   ...RATES.map((r,i)=>({icon:'coins',name:r.r?`${r.n}: ${r.a} of what people earn`:'None',info:r.r&&daily(t,i)>=.5?`${r.d} About ${P(Math.round(daily(t,i)))} a day.`:r.d,cost:i===k?'<em class="ok">now</em>':'',off:i===k||lack&&i>0,label:i===k?'Set':'Choose',go:()=>{set(t,i);panel(t,back)}})),
   ...l.filter(q=>q!==t).map(q=>({icon:'house',name:`Taxes in ${name(q)}`,info:`${RATES[n.rate[q]].n}. People are ${mood(q)}.`,cost:'',label:'Look',go:()=>panel(q,back)})),
+  ...(h.sales?h.sales(t,()=>panel(t,back)):[]),
   {icon:'key',name:back?'Back to the book':'That will do',info:'',cost:'',label:back?'Back':'Close',go:back||(()=>h.close())}])}
 // said to the treasurer, and to a guard of a town you have taken
 function report(){const b=n.sore[2]>=GO?'If it stays like this, people will leave. I would lower it.':n.sore[2]>=HIDE?'Some of them go indoors when they see me coming. I would think about that.':n.sore[2]>=GRUMBLE?'They pay, and I get to hear about it.':'Nobody has thrown anything at me.';return rate(2)?`We take ${RATES[rate(2)].a} of what people earn. ${last(2)} ${b}`:'There is no tax here. I can collect one if you like. I walk round in the afternoon with the ledger, and everybody pays what they can.'}

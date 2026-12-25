@@ -35,6 +35,8 @@ const slab=(h,w)=>bend(new T.BoxGeometry(w,h,w*.55,6,12,5),v=>{const t=v.y/h+.5,
 // ore for those who go looking
 mark('the high seams',98,138,8);for(const[r,n,x,z,c,g]of[['ore','Iron rocks',95,141,0xb5663f],['ore','Iron rocks',98.5,144,0xb5663f],['coal','Coal seam',102,139,0x111019],['coal','Coal seam',100,134.5,0x111019],['silver','Silver vein',95,134,0xe3edf5],['silver','Silver vein',-64,-70,0xe3edf5],['silver','Silver vein',-60,-73.5,0xe3edf5],['flame','Flame crystal',104,271,0xff6a2c,1],['flame','Flame crystal',100.5,276.5,0xff6a2c,1],['frost','Frost crystal',-108,18,0x7fd8ff,1],['frost','Frost crystal',-105.5,25,0x7fd8ff,1],['ward','Ward crystal',-65,247,0xb98aff,1]])W.ore(r,n,x,z,c,g);keep.push([-62,-71,6],[102,274,6],[-107,21,6]);
 
+Mines.lay(W,mark);
+
 // ---- planting. A jittered lattice, thick or thin by the kind of country
 for(let gz=W.Z0;gz<W.Z0+W.NZ;gz+=4.1)for(let gx=W.X0;gx<W.X0+340;gx+=4.1){const x=gx+(R()-.5)*3.4,z=gz+(R()-.5)*3.4,a=R(),b=R(),c=R(),d=R(),e=rim(x,z);if(e>14||Math.hypot(x,z)<53||x>146)continue;const w=wild(x,z),hem=smooth(-22,-8,e),r=Math.abs(z-riverZ(x));if(r<4.6||FLATS.some(f=>Math.hypot(x-f.x,z-f.z)<f.r*.92)||POOLS.some(p=>shore(p,x,z)<1.4)||!clearOf(x,z,1))continue;const pd=pathDist(x,z);
   // stones first: more of them near the mountains
