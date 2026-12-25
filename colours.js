@@ -117,4 +117,4 @@ let mine=null;function ours(){const E=L.estate&&L.estate();if(!!(E&&(E.own||E.ha
 let since=0;W.hooks.push(t=>{if(L.folk&&abs(t-since)>.8){since=t;scan();ours()}});
 // given: folk() everyone who lives anywhere, later(job) work for a spare moment, estate() the player's land. holder(t) only if there is no Realm
 function link(o){L={...L,...o};if(L.folk&&!stood.length)for(const[t,x,z]of SPOTS)plant(t,x,z)}
-return{OF,of,holder,side,link,refit,changed:()=>{scan();ours()},wear,dress,enlist,shield,flag,hang,crest,pole,picture,drop(){},stood,get busy(){return queue.length}}})();
+return{OF,emblem:badge,of,holder,side,link,refit,changed:()=>{scan();ours()},wear,dress,enlist,shield,flag,hang,crest,pole,picture,drop(){},stood,get busy(){return queue.length}}})();

@@ -72,27 +72,47 @@ const can=o=>{const f=ruler(o);return!trip&&o!==2&&!!f&&Realm.owner(o)===o&&!(f.
 function set(o,host,t,why){if(!can(o))return false;const f=ruler(o);begin({o,host,t,why,st:'gather',left:60},[f,...pick(o,TWO)]);return true}
 function begin(q,party){trip=q;q.party=party;const s=door(q.o);q.c=q.c||{x:s.x,z:s.z,face:s.face,v:0};q.trail=[];q.mounts=party.map(()=>({x:q.c.x,z:q.c.z,face:0,v:0,o:q.o}));
  for(const f of party){if(f.guest&&f.guest.of&&f.guest.of.send)f.guest.of.send(f);f.errand={envoy:1};f.path=[];f.way=null}}
-function over(){if(!trip)return;const q=trip;trip=null;for(const c of q.mounts)Q.release(c);for(const f of q.party){if(f.gone)continue;f.errand=null;f.up=0;f.trip_=0;walkHome(f)}}
+// while they are inside a hall, rulers.js looks after them there
+const indoors=f=>!!f.guest&&!!f.guest.call,hall=t=>!!h.seats()&&h.seats().up(t);
+// whoever received them may leave the high seat again
+function freed(q){const f=q.host===2?null:ruler(q.host);if(f&&f.guest&&f.guest.call)f.guest.call=0}
+function rise(q){q.st='out';q.left=40;freed(q)}
+function over(){if(!trip)return;const q=trip;trip=null;for(const c of q.mounts)Q.release(c);freed(q);for(const f of q.party)if(!f.gone&&indoors(f))h.seats().dismiss(f,true);for(const f of q.party){if(f.gone)continue;f.errand=null;f.up=0;f.trip_=0;walkHome(f)}}
 // where each of them is, behind the one in front, two by two
 function place(q,i){if(!i)return q.c;const l=q.trail,k=Math.min(l.length-1,6),a=l[Math.max(0,k)]||q.c,b=l[Math.max(0,k-2)]||q.c,face=k>1?ang(a,b):q.c.face,s=i%2?1:-1,x=a.x+Math.cos(face)*s,z=a.z-Math.sin(face)*s;return{x:W.free(x,z)?x:a.x,z:W.free(x,z)?z:a.z,face}}
 function onward(q,to,dt){const guards=q.party.slice(1);if(guards.some(f=>f.busy)||q.party.some(f=>f.down>0)){q.c.v=0;return false}const c=q.c,at=Q.travel(c,to,7.2,dt,2.2),e=q.trail[0];if(!e||dist(e,c)>.55){q.trail.unshift({x:c.x,z:c.z});if(q.trail.length>14)q.trail.pop()}return at}
 function journey(dt){const q=trip;if(!q)return;const w=h.war().now,p=h.hero(),r=q.party[0];
  // their own town is attacked, or lost, or an old guard has gone: the visit is off
  if(r.gone||r.enemy||Realm.owner(q.o)!==q.o||w&&(w.t===q.o)){const f=q.party,s=door(q.o),seen=dist(q.c,p)<90;over();if(!seen)for(const g of f)if(!g.enemy&&!g.gone&&!g.rout_){g.rout=null;const o=open(s.x,s.z);g.x=o.x;g.z=o.z;walkHome(g)}return}
- if(q.st!=='back'&&q.st!=='home'&&(Realm.owner(q.t)!==q.host||w&&w.t===q.t)&&q.st!=='gather'){q.st='back';q.off=1}
+ if(q.st!=='back'&&q.st!=='out'&&(Realm.owner(q.t)!==q.host||w&&w.t===q.t)&&q.st!=='gather'){q.off=1;q.st==='stay'?rise(q):q.st='back'}
  if(q.st==='gather'){q.left-=dt;const s=door(q.o),near=dist(s,p)<90;let all=true;for(const f of q.party){if(f.guest||f.bed||f.busy){all=false;continue}if(dist(f,s)>3.4)near?all=false:(f.x=s.x,f.z=s.z)}if(q.left<-60)return over();if(all||q.left<0&&q.party.every(f=>!f.guest&&!f.bed&&!f.busy)){q.st='go';q.c.x=s.x;q.c.z=s.z;h.left(q)}return}
  if(q.st==='go'){if(onward(q,door(q.t),dt)){q.st='stay';q.left=q.host===2?DAY*.45:55+R()*40;q.spot=door(q.t);q.met=0;for(const f of q.party){f.m.mo=null}h.arrived(q)}return}
- if(q.st==='stay'){q.left-=dt;if(q.left<=0||q.met&&!p.talking&&(q.met-=dt)<=0){q.st='back';h.leaving(q)}return}
+ // they stay until you tell them that all is settled, or until they have waited long enough
+ if(q.st==='stay'){q.left-=dt;if(q.host!==2&&hall(q.t)){const f=ruler(q.host);if(f&&f.guest){if(f.guest.of===h.seats().host&&f.guest.t===q.t)f.guest.call=1}else if(f&&!f.errand)h.seats().receive(f,q.t,-1,dist(f,p)>90)}
+  if(!p.talking&&(q.left<=0||q.done)){h.leaving(q);rise(q)}return}
+ // out of the hall and onto the horses
+ if(q.st==='out'){q.left-=dt;const seen=dist(q.spot||q.c,p)<90;if(seen&&q.left>0&&!q.party.every(f=>f.aboard))return;
+  for(const f of q.party){if(indoors(f))h.seats().dismiss(f,true);f.aboard=0}const m=q.mounts[0];q.c.x=m.x;q.c.z=m.z;q.c.face=m.face;q.c.v=0;q.c.way=null;q.trail=[];q.st='back';return}
  if(q.st==='back'&&onward(q,door(q.o),dt))over()}
 // one of a travelling party. True: looked after here
 function member(f,dt,talk){const q=trip,i=q.party.indexOf(f),p=h.hero(),near=dist(f,p)<90;if(i<0){f.errand=null;return false}
- if(f.enemy)return false;if(i&&q.st!=='gather'&&dist(q.c,p)<Q.FAR){if(f.busy||danger(f)){f.up=0;Q.show(q.mounts[i],null,dt);if(f.duty(f,dt,talk))return true}}
+ if(f.enemy)return false;if(i&&q.st!=='gather'&&!indoors(f)&&dist(q.c,p)<Q.FAR){if(f.busy||danger(f)){f.up=0;Q.show(q.mounts[i],null,dt);if(f.duty(f,dt,talk))return true}}
  if(q.st==='gather'){if(f.guest||f.bed)return false;const s=door(q.o);f.hidden=false;if(dist(f,s)>3.2){h.raids().travel(f,s,1.9+(i?1:0),dt,2.6)}else f.face=ang(f,s);f.m.root.visible=near;f.t+=dt;if(near)h.pose(f.m,f.x,f.z,f.face,dt,{t:f.t,act:talk?'chat':''});return true}
+ const m=q.mounts[i];
+ if(q.st==='stay'||q.st==='out'){f.up=0;f.trip_=1;const s=q.spot||(q.spot=door(q.t));
+  // down from the saddle. The animal goes and stands to one side
+  if(!m.tied){m.tied=open(s.x+Math.cos(s.face)*(5+i*1.7)+Math.sin(s.face)*2.5,s.z-Math.sin(s.face)*(5+i*1.7)+Math.cos(s.face)*2.5);const g=open(m.x+Math.cos(m.face)*1.1,m.z-Math.sin(m.face)*1.1,4);f.x=g.x;f.z=g.z;f.m.mo=null;f.path=[];f.aboard=0;if(!near){m.x=m.tied.x;m.z=m.tied.z}}
+  if(!(q.st==='out'&&f.aboard)){const k=m.tied,d=dist(m,k);if(d>.1){const e=Math.min(d,2.4*dt);m.face=ang(m,k);m.x+=(k.x-m.x)/d*e;m.z+=(k.z-m.z)/d*e}else m.face+=Q.wrap(s.face-m.face)*Math.min(1,dt*3);Q.show(m,null,dt)}
+  if(q.st==='out'){if(indoors(f)){if(f.guest.st!=='out')h.seats().dismiss(f);if(indoors(f))return false}
+   f.hidden=false;if(f.aboard||talk){f.aboard?Q.show(m,f,dt):h.pose(f.m,f.x,f.z,f.face,dt,{act:'chat'});return true}
+   if(dist(f,m)<1.8||!near){f.aboard=1;f.path=[];f.way=null;f.x=m.x;f.z=m.z;Q.show(m,f,dt);return true}h.raids().travel(f,m,i?2.4:2,dt,1.5);h.raids().show(f,dt);return true}
+  // into the hall, where the visitor takes a chair and the guards stand by. Without a hall they wait in the open
+  if(hall(q.t)&&(indoors(f)||h.seats().receive(f,q.t,i,!near||!!q.in)))return false;
+  f.hidden=false;const[a,b]=SPOTS[i],face=i?s.face:host(q)||s.face,x=s.x+Math.cos(s.face)*a+Math.sin(s.face)*b,z=s.z-Math.sin(s.face)*a+Math.cos(s.face)*b,to=W.free(x,z)?{x,z}:open(x,z);f.m.root.visible=near;
+  if(dist(f,to)>.6&&near&&!talk){h.raids().travel(f,to,1.7,dt,.4);h.raids().show(f,dt);return true}
+  if(!near){f.x=to.x;f.z=to.z}f.face=talk?ang(f,p):face;f.t+=dt;if(near)h.pose(f.m,f.x,f.z,f.face,dt,{t:f.t,act:talk||!i&&q.host!==2?'chat':'stand',look:dist(f,p)<5?p:null});return true}
  f.hidden=false;f.trip_=1;
- if(q.st==='stay'){f.up=0;const s=q.spot,[a,b]=SPOTS[i],face=i?s.face:host(q)||s.face,x=s.x+Math.cos(s.face)*a+Math.sin(s.face)*b,z=s.z-Math.sin(s.face)*a+Math.cos(s.face)*b,to=W.free(x,z)?{x,z}:open(x,z);
-  const m=q.mounts[i];if(!m.tied){const k=open(s.x+Math.cos(s.face)*(5+i*1.7)+Math.sin(s.face)*2.5,s.z-Math.sin(s.face)*(5+i*1.7)+Math.cos(s.face)*2.5);m.tied=1;m.x=k.x;m.z=k.z;m.face=s.face;f.x=to.x;f.z=to.z;f.m.mo=null}
-  Q.show(m,null,dt);f.x=to.x;f.z=to.z;f.face=talk?ang(f,p):face;f.t+=dt;f.m.root.visible=near;if(near)h.pose(f.m,f.x,f.z,f.face,dt,{t:f.t,act:talk||!i&&q.host!==2?'chat':'stand',look:dist(f,p)<5?p:null});return true}
- const m=q.mounts[i],a=place(q,i);m.tied=0;if(talk){Q.show(m,f,dt);return true}m.v=q.c.v;const d=dist(m,a);if(i&&d<9){const s=Math.min(1,dt*6);m.x+=(a.x-m.x)*s;m.z+=(a.z-m.z)*s;if(q.c.v>.4)m.face=a.face}else{m.x=a.x;m.z=a.z;m.face=a.face}f.x=m.x;f.z=m.z;f.face=m.face;f.path=[];Q.show(m,f,dt);return true}
+ const a=place(q,i);m.tied=0;if(talk){Q.show(m,f,dt);return true}m.v=q.c.v;const d=dist(m,a);if(i&&d<9){const s=Math.min(1,dt*(.8+q.c.v));m.x+=(a.x-m.x)*s;m.z+=(a.z-m.z)*s;if(q.c.v>.4)m.face=a.face}else{m.x=a.x;m.z=a.z;m.face=a.face}f.x=m.x;f.z=m.z;f.face=m.face;f.path=[];Q.show(m,f,dt);return true}
 // towards whoever they came to see, if that person is standing about outside
 function host(q){const f=q.host===2?h.hero():ruler(q.host);return f&&!f.hidden&&!f.guest&&!f.away&&dist(f,q.spot)<14?ang(q.spot,f):null}
 
@@ -103,6 +123,6 @@ return{mine,within,muster,
  set,can,over,get trip(){return trip},guards:()=>mine.slice(),door,
  // hours slept away: whoever is on the road gets where they were going
  pass(t){let k=Math.min(t,1500);while(trip&&k>0){k-=1;journey(1)}},
- save:()=>trip&&trip.st!=='gather'?{o:trip.o,host:trip.host,t:trip.t,why:trip.why||null,st:trip.st,x:Math.round(trip.c.x),z:Math.round(trip.c.z),left:Math.round(trip.left)}:null,
+ save:()=>trip&&trip.st!=='gather'?{o:trip.o,host:trip.host,t:trip.t,why:trip.why||null,st:trip.st==='out'?'back':trip.st,met:trip.met?1:0,x:Math.round(trip.c.x),z:Math.round(trip.c.z),left:Math.round(trip.left)}:null,
  load(d){for(const f of[...mine])drop(f,false);mine.length=0;for(const f of folk())if(f.escort||f.errand&&f.errand.envoy){f.escort=0;f.lead=0;f.errand=null;f.up=0}if(trip)for(const c of trip.mounts)Q.release(c);trip=null;left=null;told=-1e9;
-  if(d&&[0,1,3].includes(d.o)&&[0,1,2,3].includes(d.host)&&[0,1,2,3].includes(d.t)&&['go','stay','back'].includes(d.st)&&can(d.o)){const q={o:d.o,host:d.host,t:d.t,why:d.why&&typeof d.why==='object'?d.why:null,st:d.st,left:W.clamp(+d.left||30,1,DAY),met:0,c:{x:+d.x||0,z:+d.z||0,face:0,v:0}};begin(q,[ruler(d.o),...pick(d.o,TWO)]);q.st=d.st;if(d.st==='stay')q.spot=door(d.t);for(const f of q.party)if(f.bed){f.bed=null;f.hidden=false;W.scene.add(f.m.root)}}}}};
+  if(d&&[0,1,3].includes(d.o)&&[0,1,2,3].includes(d.host)&&[0,1,2,3].includes(d.t)&&['go','stay','back'].includes(d.st)&&can(d.o)){const q={o:d.o,host:d.host,t:d.t,why:d.why&&typeof d.why==='object'?d.why:null,st:d.st,left:W.clamp(+d.left||30,1,DAY),met:d.met?1:0,in:1,c:{x:+d.x||0,z:+d.z||0,face:0,v:0}};begin(q,[ruler(d.o),...pick(d.o,TWO)]);q.st=d.st;if(d.st==='stay')q.spot=door(d.t);for(const f of q.party)if(f.bed){f.bed=null;f.hidden=false;W.scene.add(f.m.root)}}}}};

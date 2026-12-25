@@ -11,7 +11,7 @@ function update(dt){for(const s of sky){const v=read(s);s.t+=dt;if(v!==s.on){s.o
 function settle(){for(const s of sky){s.on=read(s);s.t=99}}
 // a stall or a forge does not shut for rain. Those who only buy a thing or two can do it at home
 const sells=f=>{const t=typeof TRADE!=='undefined'&&TRADE[f.id];return!!t&&(f.kind==='npc'||Object.keys(t.sell||{}).length>0)};
-const stays=f=>!!(f.ride||f.errand||f.trip||f.toil||sells(f)||h.busy(f)||h.needed(f.id));
+const stays=f=>!!(f.ride||f.errand||f.trip||f.toil||sells(f)||h.busy(f)&&!f.ruler||h.needed(f.id));
 // these would sooner sit it out in the taproom, so the inn gets time to take them in before they go home
 const LEAN=40,leans=(f,q)=>!f.child&&!f.kind.startsWith('n')&&(!!q.inn||(f.town||0)===0&&hash(f.id)<.45);
 // not all at once: some look up at the first drop, some finish the row. f: who. q: their home

@@ -2,7 +2,7 @@
 // castle in Saffra, and a meeting house in the town of your own. All four are long halls at heart, each built the way its own people build.
 // The towns' crews put them up a stage at a time, like any other building. What is inside is in longhalls.js, and who lives there in rulers.js.
 // Strongholds(W) gives KINDS, in the same form as the buildings in estate.js. Everything is measured from the middle of the plot, the front facing +z.
-//   way: where you step to go in. floor: the open ground in front, [x, z]. chair: the high seat outside. flags: where the banners hang, [x, y, z, how wide]
+//   way: where you step to go in. floor: the open ground in front, [x, z]. chair: a place beside the door where the ruler likes to stand and look out. flags: where the banners hang, [x, y, z, how wide]
 const Strongholds=W=>{
 const T=THREE,PI=Math.PI,{sin,cos,abs,floor,hypot,pow,sign}=Math,{Kit,bend,box,cyl,cone,ball,lathe,shade,smooth,at,C,masonry,cloth,glow,stoneG}=Models;
 const hash=(n,k)=>{const v=sin(n*127.1+k*311.7)*43758.5453;return v-floor(v)},tube=(p,r,n=14,s=8)=>new T.TubeGeometry(new T.CatmullRomCurve3(p.map(a=>new T.Vector3(...a))),n,r,s),tone=(c,f)=>new T.Color(c).multiplyScalar(f),on=M=>[0,0,0,0,0,0,1,1,1,M];
@@ -65,7 +65,7 @@ function lord(b,st,g){const o=kits(),{k,ms}=o,plum=0x6e3f63,PX=[-3.55,3.5],h=2.0
   // a hood over the door on two crooked posts
   for(const e of[-1,1])k.add(tube([[e*1.15,g(e*1.15,F+1.35),F+1.35],[e*1.22,1.2,F+1.3],[e*1.05,2.2,F+1.2],[e*.7,2.75,F+.7]],.085,16),shade(C.wood,1.45));
   k.add(skin(16,6,(i,j)=>{const x=i/8-1,t=j/6;return[x*1.5,3.25-.95*pow(abs(x),1.5)-.28*t,F-.02+t*1.65]},true),(x,y,z)=>tone(plum,.68+.45*hash(floor(x*4+20),floor(z*4)))).add(skin(16,6,(i,j)=>{const x=i/8-1,t=j/6;return[x*1.48,3.19-.95*pow(abs(x),1.5)-.28*t,F-.02+t*1.6]}),shade(C.wood,.8)).add(tube([-1,-.6,-.25,0,.25,.6,1].map(x=>[x*1.5,3.0-.95*pow(abs(x),1.5),F+1.63]),.06,30),shade(C.wood,1.7));
-  lantern(o,0,2.25,F+1.5);chair(o,2.15,g(2.15,F+1.15)+.02,F+1.15,.12,0x5a4034,0x6e3f63);
+  lantern(o,0,2.25,F+1.5);
   for(const[x,z,c]of[[-1.55,F+.75,0xe07a8c],[1.3,F+.42,0xf0c060],[-2.2,F+.5,0xb79af0]])W.pot(k,x,g(x,z),z,1.15,c);chimney(o,-1.35,h+1.6,-4.2,2.2)}
  return o.mesh()}
 function chimney(o,x,y,z,h){o.ms.add(bend(new T.CylinderGeometry(.26,.36,h,12,6),v=>{v.x+=sin(v.y*1.7)*.12}),C.dstone,x,y+h/2,z);o.k.add(cone(.4,.36,10),0x4a4048,x,y+h+.2,z)}
@@ -90,7 +90,7 @@ function king(b,st,g){const o=kits(),{k,ms}=o,L=11.6,w=2.75,wall=1.75,Z=-2.0,red
   for(const e of[-1,1])prow(k,e*(L/2+.12),wall+2.75,Z,e*PI/2,1.05,0x6a4a34);prow(k,0,wall+2.05,2.95,0,.8,0x6a4a34);
   // the deck in front, with a rail of rope, and the seat under the porch
   for(let i=0;i<9;i++)k.add(box(3.3,.07,.27),shade(C.plank,.9+.3*hash(i,4)),0,.13,.55+i*.29);for(const e of[-1,1]){lantern(o,e*1.32,1.75,2.2);W.barrel(k,e*3.1,g(e*3.1,.9),.9);k.add(cyl(.07,.09,1,8),shade(C.wood,1.5),e*2.6,g(e*2.6,2.2)+.4,2.2).add(tube([[e*1.38,.95,2.0],[e*2,.62,2.15],[e*2.6,.85,2.2]],.03,12),0xb8a888)}
-  chair(o,2.15,g(2.15,1.35)+.02,1.35,.1,0x6a4a34,0x3f6a64);for(const[x,z,c]of[[-1.9,.95,0x7fb0b8],[-2.4,1.2,0xf0c060]])W.pot(k,x,g(x,z),z,1.1,c);
+  for(const[x,z,c]of[[-1.9,.95,0x7fb0b8],[-2.4,1.2,0xf0c060]])W.pot(k,x,g(x,z),z,1.1,c);
   // an anchor nobody has moved for years
   {const x=-3.9,z=1.2,y=g(x,z),M=at(x,y,z,.5),q=(a,...p)=>k.add(a,0x4a4c54,...p,1,1,1,M);q(cyl(.06,.07,1.7,8),0,.75,0,-.25,0,0);q(new T.TorusGeometry(.62,.075,8,24,PI),0,.62,.2,-.25,0,PI);q(cyl(.05,.05,.9,7),0,1.35,-.15,0,0,PI/2);q(new T.TorusGeometry(.13,.03,6,14),0,1.65,-.23,0,0,0)}}
  const m=o.mesh();m.add(main);if(o.porch)m.add(o.porch);return m}
@@ -116,7 +116,7 @@ function shah(b,st,g){const D=Desert,o=kits(),{k,ms}=o,G=o.g,sand=D.SAND,pale=D.
   if(st>4){const f=z+d*.985;D.door(k,at(0,.1,f),.78,2.55,0x7a3034,deep);for(const e of[-1,1])for(const x of[1.75,3.05])D.win(k,G,at(e*x,1.05,f),.32,1.25);
    // steps up to the door, a carpet across the court, the seat under its cloth, water and palms
    for(let i=0;i<3;i++)ms.add(box(3.1-i*.4,.13,.5),shade(pale,1.02-i*.04),0,.0+i*.09,f+.95-i*.3);D.rug(k,0,.055,1.6,0,1.5,3.9,0x8a2c34,0xc09a50);
-   const X=3.35,Zs=.15;ms.add(box(2.2,.24,1.7),shade(pale,1),X,.1,Zs);D.rug(k,X,.235,Zs,0,1.9,1.4,0x8a2c34,0xc09a50);for(const e of[-1,1])k.add(cyl(.045,.055,2.9,8),D.BEAM,X+e*1.2,1.45,Zs+1.05).add(ball(.09,10,8),0xd0a040,X+e*1.2,2.94,Zs+1.05);sails.push(D.sail(k,[X-1.25,3.15,f+.1],[X+1.25,3.15,f+.1],[X+1.2,2.85,Zs+1.05],[X-1.2,2.85,Zs+1.05],0,.16));chair(o,X,.22,Zs-.1,-.35,0xb08a4a,0x8a2c34,'sand');
+   const X=3.35,Zs=.15;ms.add(box(2.2,.24,1.7),shade(pale,1),X,.1,Zs);D.rug(k,X,.235,Zs,0,1.9,1.4,0x8a2c34,0xc09a50);for(const e of[-1,1])k.add(cyl(.045,.055,2.9,8),D.BEAM,X+e*1.2,1.45,Zs+1.05).add(ball(.09,10,8),0xd0a040,X+e*1.2,2.94,Zs+1.05);sails.push(D.sail(k,[X-1.25,3.15,f+.1],[X+1.25,3.15,f+.1],[X+1.2,2.85,Zs+1.05],[X-1.2,2.85,Zs+1.05],0,.16));for(const[x,z,r,c]of[[-.62,-.3,.26,0x2f4f6a],[.6,-.32,.27,0xc09a50],[-.55,.42,.23,0xc09a50],[.62,.4,.24,0x2f6a7c]])k.add(ball(r,14,10),c,X+x,.31,Zs+z,0,x,0,1,.42,1);k.add(cyl(.34,.3,.06,20),0xb08a4a,X,.46,Zs).add(cyl(.06,.14,.24,10),0x8a6a38,X,.33,Zs).add(ball(.1,12,9),0xc09a50,X+.02,.57,Zs);
    for(const[x,z,s]of[[-4.35,3.9,1.2],[-4.0,4.35,.85],[4.4,4.2,1.1],[-1.5,-.95,1.05],[1.55,-.95,1.05]])D.jar(k,x,g(x,z),z,s,s>1?0x9a5c3c:0xb07a50);
    {const x=-3.4,z=1.0;const s=D.star(.95,8,.8);s.holes.push(D.star(.76,8,.8));ms.add(D.slab(s,.42).rotateX(-PI/2),pale,x,0,z);k.add(new T.ShapeGeometry(D.star(.78,8,.8)).rotateX(-PI/2),(X,Y,Z)=>tone(0x2a6a78,.9+.3*sin(X*14+Z*9)),x,.31,z).add(lathe([[.2,0],[.1,.2],[.08,.62],[.32,.78],[.34,.84],[.05,.8]],20),shade(pale,1.05),x,.1,z)}
    for(const e of[-1,1]){bowl(o,e*1.25,g(e*1.25,3.9),3.9);k.add(cyl(.012,.012,.6,4),0x3a3028,e*.0,3.0,GZ)}G.add(lathe([[.03,0],[.17,.12],[.19,.3],[.08,.46],[.03,.52]],12),0xffb054,0,2.35,GZ)}}
@@ -135,7 +135,7 @@ function moot(b,st,g){const o=kits(),{k,ms}=o,F=2.15,h=1.7,straw=0xa88a50,oak=0x
   // the veranda: four carved posts and a boarded floor
   for(let i=0;i<5;i++)k.add(box(6,.07,.24),shade(C.plank,.95+.3*hash(i,7)),0,.12,F+.2+i*.26);for(const x of[-2.75,-1.3,1.3,2.75]){const y=g(x,F+1.2);k.add(bend(cyl(.1,.13,2.3-(abs(x)>2?.72:0),12,8),v=>{const q=1+.16*sin(v.y*14);v.x*=q;v.z*=q}),shade(0x7a5238,1.1),x,1.05-(abs(x)>2?.36:0),F+1.15);if(abs(x)<2)lantern(o,x,1.62,F+1.42)}k.add(tube([[-2.8,1.45,F+1.15],[-1.3,2.22,F+1.15],[0,2.5,F+1.15],[1.3,2.22,F+1.15],[2.8,1.45,F+1.15]],.09,30),shade(0x7a5238,1.3));
   for(const e of[-1,1])shield(o,at(e*2.35,.98,F+.12),.0001,0,0,0);
-  chair(o,2.1,.13,F+.78,.0,0x6a4630,0x8a3a34);k.add(box(1.5,.08,.36),shade(C.plank,1.25),-2.05,.5,F+.62);for(const e of[-.6,.6])k.add(box(.1,.4,.32),shade(C.wood,1.4),-2.05+e,.28,F+.62);W.logs(k,-3.75,g(-3.75,1.2),1.2,PI/2,4,.6);
+  k.add(box(1.5,.08,.36),shade(C.plank,1.25),-2.05,.5,F+.62);for(const e of[-.6,.6])k.add(box(.1,.4,.32),shade(C.wood,1.4),-2.05+e,.28,F+.62);W.logs(k,-3.75,g(-3.75,1.2),1.2,PI/2,4,.6);
   // the fire, and the stumps round it, leaving a way through from the road to the door
   const X=-3.2,Z=5.2,y=g(X,Z);for(let i=0;i<9;i++)ms.add(stoneG(.19,i),shade(C.stone,1),X+sin(i*.7)*.62,y+.05,Z+cos(i*.7)*.62);for(let i=0;i<4;i++)k.add(cyl(.05,.06,.75,7),0x3a2a22,X+sin(i*1.57)*.14,y+.16,Z+cos(i*1.57)*.14,1.2,i*1.57,0);for(let i=0;i<6;i++)o.g.add(cone(.09,.34,7),i&1?0xff8a3a:0xffc060,X+sin(i)*.13,y+.3,Z+cos(i)*.13,.1*sin(i*3),0,.1*cos(i*2));
   STUMPS.forEach(([x,z],i)=>stump(k,x,g(x,z),z,i%3?1:1.15));W.barrel(k,3.6,g(3.6,2.6),2.6);W.pot(k,1.25,.14,F+.4,1.1,0xe07a5a);W.pot(k,-1.2,.14,F+.35,1.05,0xf0c060)}
