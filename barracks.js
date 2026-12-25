@@ -277,7 +277,7 @@ const TURN={merrin:0,wystan:0,joss:1,dunstan:1,freya:2,ada:2,signy:0,lorcan:0,to
 const HOURS=[[6,14,21.5,5,15,17.5],[14,22,23,8,9.5,12],[22,6,7,14,16,18.5]],LEADS=[19,3,4,11,14.5,17],KEEP=[0,0,22,5.5,9.5,11.5],RECRUIT=[[6,18,21.5,5.5,18.5,20],[18,6,7,14,15,17.5]];// two of them, so one has the day and the other the night
 const BILLET=[{x:-7.5,z:15.95,face:.55,name:'the inn'},{x:39.4,z:419.6,face:-.6,name:'the inn'},,{x:360.6,z:271.4,face:-.55,name:'the tea house'}];// where they sleep until there is a barracks
 let days=0,was=-1;const between=(q,a,b)=>a===b?false:a<b?q>=a&&q<b:q>=a||q<b;
-const group=(f,q)=>{const d=Math.floor((q<6?days-1:days)/3);return((TURN[f.id]-d)%3+3)%3},hoursOf=f=>f.keep?f.watch?RECRUIT[f.id==='wat'?0:1]:KEEP:LEAD[f.id]?LEADS:f.id in TURN?HOURS[group(f,L.hour())]:null;
+const group=(f,q)=>{const d=Math.floor((q<6?days-1:days)/3);return(((TURN[f.id]??f.turn??0)-d)%3+3)%3},hoursOf=f=>f.keep&&!f.levy?f.watch?RECRUIT[f.id==='wat'?0:1]:KEEP:LEAD[f.id]?LEADS:f.id in TURN||f.levy?HOURS[group(f,L.hour())]:null;
 // what somebody ought to be doing now: duty, yard, hall or sleep
 function plan(f,q=L.hour()){const l=hoursOf(f);if(!l)return'duty';if(between(q,l[0],l[1]))return'duty';if(between(q,l[2],l[3]))return'sleep';const wet=((W.wx||{}).rain||0)>.35;if(!wet&&(between(q,l[4],l[5])||f.keep&&!f.watch&&between(q,15,17)))return'yard';return'hall'}
 const siteOf=f=>f.keep?f.own?sites.find(o=>whole(o)&&!o.serves):sites.find(o=>whole(o)&&o.serves&&o.town===(f.town||0)):sites.find(o=>whole(o)&&o.serves&&o.town===(f.town||0));

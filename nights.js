@@ -9,6 +9,7 @@ const T=THREE,{Kit,bend,box,cyl,ball,shade,cloth,C}=Models,PI=Math.PI,sin=Math.s
 const homes=[],byId=new Map();
 function step(o){for(let d=o.out;d<o.out+3;d+=.2)for(const a of[0,.25,-.25,.5,-.5]){const x=o.x+cos(o.ry)*o.off+sin(o.ry+a)*d,z=o.z-sin(o.ry)*o.off+cos(o.ry+a)*d;if(W.free(x,z))return{x,z}}return{x:o.x+sin(o.ry)*o.out,z:o.z+cos(o.ry)*o.out}}
 function add(o){const q={off:0,town:0,who:[],...o};q.step=o.step||step(q);q.door={kind:'homein',name:'the house',x:q.step.x-sin(q.ry)*.55,z:q.step.z-cos(q.ry)*.55,h:1.3,r:.7,reach:1.7,home:q};homes.push(q);for(const id of q.who)byId.set(id,q);label(q);return q}
+const TEA=h.tea;
 const name=id=>{const e=person(id);return e?e.name.split(/[ ,]/).find(w=>w!=='Old'):''},person=id=>h.life().folk.find(f=>f.id===id)||h.npcs().find(n=>n.id===id);
 function label(q){const l=q.who.map(name).filter(Boolean);q.door.name=q.label||(l.length?`${l.length>1?l.slice(0,-1).join(', ')+' and '+l[l.length-1]:l[0]}'${/s$/.test(l[l.length-1])?'':'s'} house`:'the empty house')}
 // somebody moves house
@@ -19,12 +20,13 @@ const INN={label:'the inn',inn:1,x:-9.5,z:12.5,ry:.55,out:3,step:h.inn};
 [{...INN,who:['ysolde','harl','nan','gil','sorrel','perrin','dilly','maren','rolf']},pod(-13,24.5,1.35,2.1,['edda','nell','aldous']),pod(13,26.5,-1.2,2.3,['brannoc','osric']),pod(-4.4,33.2,2.8,1.8,['wenna','pip','petra']),pod(6,34.6,-2.7,1.7,['bettany','rafe','linnet']),pod(22.5,14.6,-.4,2,['oswin','tobin','jory']),pod(-24.6,8.6,.5,2.2,['corin','marrick','wil']),pod(-43.5,8,.9,2.2,['hesk']),
  {...long(43,415.5,-.62,2.9,-.8,['greta','ingrid']),label:'the Upturned Keel'},long(22,411.5,.42,1.75,.4,['una','tilda','wren']),long(53,425,-1.45,1.75,.4,['garrick']),long(51,438.5,-2.25,1.75,.4,['bram','teo','sunniva']),long(38,447,2.95,1.75,.4,['rowan','odette']),long(23.5,446,2.35,1.75,.4,['colm']),long(61,412,-1.0,1.75,.4,['hamish']),
  // Saffra: blocks with a doorstep in the middle of the front
- ...[[363,267.5,-.55,3.9,['zahra','tariq','khalil','nasir'],'the tea house'],[340.6,266,.95,3.2,['samira','dunya']],[330,271.5,.85,3.1,['nura']],[325,281.5,1.25,3.1,['musa','salah']],[322.5,301.6,2.0,3.2,['idris','sami']],[328,312.5,2.35,3.1,['bashir','layla']],[338.4,319.5,1.9,3.1,['yusuf','hakim']],[356.2,323.6,-1.75,3.1,['omar','farid','karima']]].map(([x,z,ry,out,who,label])=>({x,z,ry,out,town:3,who:who.filter(id=>id!=='khalil'&&id!=='nasir'),...(label?{label}:{})}))].forEach(add);
+ {label:'the tea house',inn:3,town:3,x:363,z:267.5,ry:-.55,out:3.9,step:TEA,who:['zahra','tariq','rima','faris','dawud']},
+ ...[[340.6,266,.95,3.2,['samira','dunya']],[330,271.5,.85,3.1,['nura','salma']],[325,281.5,1.25,3.1,['musa','salah']],[322.5,301.6,2.0,3.2,['idris','sami']],[328,312.5,2.35,3.1,['bashir','layla']],[338.4,319.5,1.9,3.1,['yusuf','hakim']],[356.2,323.6,-1.75,3.1,['omar','farid','karima']]].map(([x,z,ry,out,who,label])=>({x,z,ry,out,town:3,who:who.filter(id=>id!=='khalil'&&id!=='nasir'),...(label?{label}:{})}))].forEach(add);
 
 // ---- the hours each of them keeps. Past midnight counts on from 24. Nobody but the watch and whoever keeps a bar is up much after it:
 // the last drinkers go at twelve, and whoever serves them goes up once the tables are cleared
 const SERVE=[24.3,6.5];
-const LATE={harl:[24,8.2],nan:[24.1,8],salah:[21.5,5.6],gil:[23.6,7.6],perrin:[23.2,6.4],sorrel:[22.6,6],petra:[20.6,4.6],linnet:[20.6,4.6],rowan:[23,5.6],greta:[24,5.4],zahra:[24,5.6],bashir:[22.6,7.4]};
+const LATE={harl:[24,8.2],nan:[24.1,8],salah:[21.5,5.6],gil:[23.6,7.6],perrin:[23.2,6.4],sorrel:[22.6,6],petra:[20.6,4.6],linnet:[20.6,4.6],rowan:[23,5.6],greta:[24,5.4],rima:[24.3,7],faris:[24.3,6.5],dawud:[23.4,7.5],bashir:[22.6,7.4]};
 const hash=s=>{let k=7;for(const c of s)k=(k*31+c.charCodeAt(0))%997;return k/997};
 function hours(f){if(f.hrs)return f.hrs;const k=hash(f.id);return f.hrs=LATE[f.id]||(f.serve===1&&SERVE)||(f.child?[19.2+k*.7,6.9+k*.8]:[21+k*1.5,5.3+(k*7%1)*1.3])}
 const due=f=>{const[a,b]=hours(f),q=h.hour(),e=q<12?q+24:q;return e>=a&&e<b+24};
@@ -32,7 +34,7 @@ const due=f=>{const[a,b]=hours(f),q=h.hour(),e=q<12?q+24:q;return e>=a&&e<b+24};
 const wet=f=>!f.serve&&h.shelter.wants(f,home(f)),stay=f=>due(f)||wet(f),within=f=>!!(f&&f.bed&&f.bed.st==='in'),abed=f=>within(f)&&!f.bed.wet;
 function mood(f){const w=!due(f)&&wet(f);if(w!==!!f.bed.wet&&(w||due(f))){f.bed.wet=w;f.bed.set=0}}
 // who is left out of it: the watch, wizards, whoever keeps the inn's bar, and anybody busy with something that will not wait
-const BAR={maren:1,dilly:1},bound=f=>f.watch||f.keep||f.magic||BAR[f.id]&&f.serve!==1||f.place||f.busy||f.gone||f.enemy,home=f=>byId.get(f.id);
+const BAR={maren:1,dilly:1,zahra:1},bound=f=>f.watch||f.keep||f.magic||BAR[f.id]&&f.serve!==1||f.place||f.busy||f.gone||f.enemy,home=f=>byId.get(f.id);
 let inside=null,t=0;const room=h.room,X=room.X,Z=room.Z;
 
 function indoors(f){f.bed.st='in';f.bed.set=0;f.bed.late=inside===home(f);f.path=[];const q=home(f).step;f.x=q.x;f.z=q.z;f.hidden=true;f.m.root.visible=false}
@@ -40,7 +42,7 @@ function out(f){const q=home(f);f.bed=null;f.hidden=false;f.x=q.step.x;f.z=q.ste
 const near=(f,d)=>{const p=h.hero();return Math.hypot(f.x-p.x,f.z-p.z)<d};
 const creak=()=>{h.snd(120,.3,'sine',.035,62);h.snd(230,.09,'sawtooth',.009,190)};
 // on the way home, and then in bed. True once they have to be left alone
-function homeward(f,dt,talk){const b=f.bed,q=home(f).step;if(b.st==='to'){const mv=!talk&&h.life().walk(f,dt,f.child?b.wet?2.7:2.2:b.wet?1.9:1.45);b.t+=dt;if(!f.path.length&&!talk){if(Math.hypot(f.x-q.x,f.z-q.z)<1.4||b.n++>3||!near(f,80)){if(near(f,14))creak();indoors(f);return}f.path=h.find(q.x,q.z,.3,f.x,f.z)}
+function homeward(f,dt,talk){const b=f.bed,q=home(f).step;if(b.st==='to'){const mv=!talk&&h.life().walk(f,dt,Realm.scared(f)?3.3:f.child?b.wet?2.7:2.2:b.wet?1.9:1.45);b.t+=dt;if(!f.path.length&&!talk){if(Math.hypot(f.x-q.x,f.z-q.z)<1.4||b.n++>3||!near(f,80)){if(near(f,14))creak();indoors(f);return}f.path=h.find(q.x,q.z,.3,f.x,f.z)}
   const see=near(f,80);f.m.root.visible=see;f.t+=dt;if(see)h.pose(f.m,f.x,f.z,f.face,dt,{t:f.t,act:talk?'chat':'',look:near(f,4.5)?h.hero():null});return}
  // indoors. You see them only if you are in there with them
  if(b.wet)return upright(f,dt,talk);
@@ -62,7 +64,7 @@ const rig=f=>f.rig||h.cart();
 // the folk of the town, called for each of them in turn by life.js. True: they are being looked after here
 function visit(f,dt,talk){if(f.guest)return false;if(!f.bed){if(!home(f)||bound(f)||f.down>0||f.flee>0||talk||!stay(f))return false;
   if(f.ride){const p=rig(f);if(!p.parked)return false;if(!f.rig){f.x=p.x+cos(p.root.rotation.y)*1.5;f.z=p.z-sin(p.root.rotation.y)*1.5}f.up=0}
-  f.bed={st:'to',t:0,n:0,wet:!due(f)};f.path=[];W.held(f.m.hand);if(home(f).inn&&Math.hypot(f.x-h.inn.x,f.z-h.inn.z)<1.6){indoors(f);return true}}
+  f.bed={st:'to',t:0,n:0,wet:!due(f)};f.path=[];W.held(f.m.hand);if(home(f).inn&&Math.hypot(f.x-home(f).step.x,f.z-home(f).step.z)<1.6){indoors(f);return true}}
  else if(f.bed.st==='to'&&f.bed.wet&&!talk&&!stay(f)){f.bed=null;resume(f);return false}
  else if(f.bed.st==='in'&&!talk&&!stay(f)&&parted(f)){out(f);if(near(f,14))creak();if(f.ride)f.bed={st:'back',n:0};else{resume(f);return false}}
  if(f.bed.st!=='back')stay(f)?(f.bed.off=0,mood(f)):0;

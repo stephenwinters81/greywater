@@ -65,4 +65,4 @@ function update(dt){for(const t of TOWNS)idle(beast(t),dt);if((slow+=dt)<1)retur
  if(q<7||q>17.6)return;for(const t of TOWNS){if(h.raided(t))continue;if(h.due(t)&&q>7.2&&q<13&&carrier(t))h.sent(t);const n=l.filter(f=>f.errand&&f.errand.kind==='shop'&&f.errand.t===t).length;if(!n){const k=h.need(t);if(k)shopper(t,k)}}}
 // while you sleep they get where they were going
 function settle(){for(const f of h.folk){const e=f.errand;if(!e||!e.steps)continue;if(e.beast){const b=e.beast;b.out=0;b.set=0;fill(b,false);Object.assign(b,post(b.t));show(b,seen(b,80))}finish(f);const j=f.jobs&&f.jobs[f.ji||0];if(j){f.x=j[0];f.z=j[1];f.path=[]}}was=true}
-return{visit,update,settle,carrier,shopper,beasts,post,at,maker}};
+return{visit,update,settle,carrier,shopper,beasts,post,at,maker,free}};

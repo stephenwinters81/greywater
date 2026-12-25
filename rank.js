@@ -18,7 +18,7 @@ function look(){const r=RANKS[n.at+1];if(r&&!r.ask&&met(n.at+1))rise()}
 function did(what){if(what==='job'||what==='round')n.jobs++;if(what==='round')n.rounds++;if(what==='fight')n.fights++;look();h.ui()}
 
 // ---- guards who come with you
-function muster(t){const l=h.raids().watch.filter(f=>!(f.id in LAWMEN)&&townIn(f.town)===t&&!f.busy&&!f.keep&&!(f.down>0)&&(!f.hidden||f.bunk)).slice(0,TAKE[n.at]);if(!l.length)return false;party=l;l.forEach((f,i)=>{f.lead=i+1;f.path.length=0;f.way=null});n.rest=DAY*.5;const p=h.hero();goal=[...h.camps()].sort((a,b)=>dist(a,p)-dist(b,p))[0];h.save();return true}
+function muster(t){const l=h.raids().watch.filter(f=>!(f.id in LAWMEN)&&townIn(f.town)===t&&!f.busy&&!f.lead&&!f.hire&&!f.keep&&!(f.down>0)&&(!f.hidden||f.bunk)).slice(0,TAKE[n.at]);if(!l.length)return false;party=l;l.forEach((f,i)=>{f.lead=i+1;f.path.length=0;f.way=null});n.rest=DAY*.5;const p=h.hero();goal=[...h.camps()].sort((a,b)=>dist(a,p)-dist(b,p))[0];h.save();return true}
 // won: the camp is down. They see themselves home either way
 function dismiss(won){if(!party.length)return;for(const f of party){f.lead=0;f.leave=14;f.way=null}if(won)h.raids().say(party[0],['That is that. Well led.','Good work. Home, and supper.']);party=[];goal=null}
 function cleared(){did('fight');if(!party.length)return;const c=n.at>3?30:15;h.give('coins',c);h.wage(n_(),c);h.log(`The town pays you ${c} coins for seeing the guards through it.`,'g');dismiss(true)}

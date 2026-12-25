@@ -84,7 +84,7 @@ function carry(m,o,P,v){const run=smooth(2.1,3.7,v),go=smooth(.2,1,v),c=Math.cos
  else if(m.off.children.length&&m.off.children[0].userData.name==='baby'){P.arm[0]={at:[-.05,1.09+.008*c,.25],wide:.8};if(!m.tool)P.arm[1]={at:[.1,1.03+.008*c,.24],wide:.8};P.hd[0]+=.1}
  if(!m.tool)return;const n=m.tool.userData.name;
  if(hangs(m)){P.arm[1]=[P.arm[1][0]*.35,.17,.2,.05];P.sway=c*.1;P.sp[2]-=.03}
- else if(n==='mug'||n==='tray'){P.arm[1]={at:n==='mug'?[.2,1.02,.3]:[.27,1.1+.01*c,.26],dir:[0,1,0],wide:.7};P.tool={a:[0,1,0],e:n==='mug'?[-1,0,0]:[0,0,1]}}
+ else if(n==='mug'||n==='tray'||n==='teaglass'||n==='teapot'){P.arm[1]={at:n!=='tray'?[.2,1.02,.3]:[.27,1.1+.01*c,.26],dir:[0,1,0],wide:.7};P.tool={a:[0,1,0],e:n!=='tray'?[-1,0,0]:[0,0,1]}}
  else if(n==='timber'){P.arm[1]={at:[.27,1.4+.01*c,.24],dir:[0,.35,-.9],wide:.6};P.tool={a:[.02,.06+.02*c,-1],e:[1,0,0]};P.arm[0]={at:[.02,1.42,.3],dir:[.5,.6,-.4],wide:.6}}
  else if(n==='staff'){const u=((o.ph+.5)%1+1)%1,l=go*Math.max(0,Math.sin(TAU*u))*.1,f=.24+go*.14*c;P.arm[1]={at:[.3,1.12+l,f],dir:[.03,1,-.06-go*.12*c],wide:.7};P.tool={a:[.03,1,-.06-go*.12*c],e:[0,0,1]}}
  else if(long(m)){const a=[.04,.74,-.66];P.arm[1]={at:[.19,1.16+Math.abs(c)*.012,.21],dir:a,wide:.7};P.tool={a,e:n==='rod'?[-1,0,0]:[1,0,0]}}
@@ -196,7 +196,7 @@ function inView(m,P,a,o){if(a.ride===2)return;const n=m.tool&&m.tool.userData.na
  if((a.act==='slash'||a.act==='foe')&&P.arm[1].at){const t=a.t||0,c=a.act==='slash'?(a.n?.8+.29*t:.33+.27*t):((t/1.25+(a.n||0))/2%1+1)%1,back=c>.7||c<.09,u=back?((c<.09?c+1:c)-.8)/.29:(c-.33)/.27,K=CUT[back?1:0],q=clamp(u,0,1);let i=0;while(i<K.length-2&&K[i+1][0]<q)i++;const k=smooth(K[i][0],K[i+1][0],q),g=j=>K[i][j].map((v,r)=>mix(v,K[i+1][j][r],k));
   const d=g(2);P.arm[1]={at:g(1),dir:d,wide:.75};P.tool={a:d,e:g(3)};P.sp=[.06,P.sp[1]*.25,0];P.hr[1]*=.3;P.hip=[0,-.03,0];if(a.two){const l=Math.hypot(...d);P.arm[0]={at:P.arm[1].at.map((v,r)=>v-d[r]/l*.17),dir:d,wide:.5}}return}
  if(a.act)return;const run=smooth(2.1,6,o.v),go=smooth(.2,1,o.v),c=Math.cos(TAU*o.ph)*go,b=Math.abs(c)*.02;
- if(m.tool&&a.own!==2&&!hangs(m)&&!long(m)&&!['mug','tray','timber','staff'].includes(n)){const d=n==='blade'?[-.2,.8-.12*run,.56+.12*run]:[-.16,.8,.55];P.arm[1]={at:[.25+.02*c,1.36+b-.04*run,.47+.02*c],dir:d,wide:.7};P.tool={a:d,e:n==='blade'?[-.35,-.4,.8]:[-.2,-.5,.85]}}
+ if(m.tool&&a.own!==2&&!hangs(m)&&!long(m)&&!['mug','teaglass','teapot','tray','timber','staff'].includes(n)){const d=n==='blade'?[-.2,.8-.12*run,.56+.12*run]:[-.16,.8,.55];P.arm[1]={at:[.25+.02*c,1.36+b-.04*run,.47+.02*c],dir:d,wide:.7};P.tool={a:d,e:n==='blade'?[-.35,-.4,.8]:[-.2,-.5,.85]}}
  if(m.off.children.length&&m.off.children[0].userData.shield)P.arm[0]=[.72+.05*c,.2,1.25,.5]}
 
 // ---- every frame. a: {x, z, y, face, dt, act, t, look, near, turn, …whatever the work needs}

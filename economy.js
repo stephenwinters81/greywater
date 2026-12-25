@@ -66,7 +66,7 @@ function morning(){n.day++;tally();for(const t of TOWNS){const L=LAND[t],o=n.t[t
 const lift=(t,k,q)=>{const s=n.t[t].s;s[k]=clamp(s[k]+q,5,100)};
 const made=(t,k,sec)=>{const w=SECS[t][k];if(w)lift(t,k,LAND[t].make[k]/w*sec)};
 const load=()=>{const m=LAND[0].make;lift(0,'stone',m.stone/LOADS);lift(0,'iron',m.iron/LOADS);lift(0,'food',6/LOADS)};
-const eats=(t,k)=>LAND[t].use[k]+(k==='food'?h.folk().reduce((n,f)=>n+((f.town||0)!==t?0:f.newcomer||f.adult?1:f.kid?.5:0),0)*.8:0);
+const eats=(t,k)=>LAND[t].use[k]+(k==='food'?h.folk().reduce((n,f)=>n+((f.town||0)!==t?0:f.newcomer||f.levy||f.adult?1:f.kid?.5:0),0)*.8:0);
 const hunger=dt=>{for(const t of TOWNS)for(const k of KEYS){const q=n.t[t].need;q[k]=Math.min(20,(q[k]||0)+eats(t,k)*dt/DAY)}};
 const need=t=>{const q=n.t[t].need,k=KEYS.reduce((a,b)=>(q[b]||0)>(q[a]||0)?b:a);return q[k]>=4?k:''};
 const use=(t,k)=>{const q=n.t[t].need;lift(t,k,-(q[k]||0));q[k]=0};
@@ -103,7 +103,7 @@ const box=()=>held();
 // workers and wage: the building crew are the only people the player pays, and only while something is going up
 function ledger(){const e=h.estate(),E=e.E;if(!e.open())return null;const on=building();return{till:Math.floor(E.purse),box:held(),food:sum('last'),today:sum('made'),stock:{veg:Math.floor(E.stock.veg),bread:Math.floor(E.stock.bread)},workers:on?3:0,wage:CREW/3,crew:CREW,unpaid:!!n.unpaid}}
 // how many days the food in a town would last the people there now
-function food(t){if(t===2){const E=h.estate().E,m=h.folk().filter(f=>f.town===2).length;return m?(E.stock.veg+E.stock.bread)/m:0}const o=n.t[t];return o?Math.max(0,o.s.food-5)/eats(t,'food'):0}
+function food(t){if(t===2){const E=h.estate().E,m=h.folk().filter(f=>f.town===2).length;return m?(E.stock.veg+E.stock.bread+h.estate().craft.cuts())/m:0}const o=n.t[t];return o?Math.max(0,o.s.food-5)/eats(t,'food'):0}
 // how many more people the town could find paid work for. Less than nothing: it cannot pay those it has
 function work(t){if(t===2){const e=h.estate();if(!e.open())return 0;const idle=e.E.who.filter(w=>!w[1]&&/^new/.test(w[0])).length;return Math.max(-1,e.openings().length+Math.floor(e.E.purse/60)-idle)}const o=n.t[t];return o?Math.round(clamp((o.p/LAND[t].day-.5)*4,-2,4)):0}
 

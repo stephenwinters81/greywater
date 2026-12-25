@@ -236,6 +236,6 @@ function panel(k){const S=SHOP[k],w=of(k),f=keeper(k),n=w.goods,rows=[],who=f?`$
  h.panel(S.name[0].toUpperCase()+S.name.slice(1),`${who} On the counter: ${n} ${S.good[n===1?0:1]}. ${w.short&&w.raw<1?`There is no money in the town’s purse for ${m}.`:w.raw?`Enough ${m} for ${w.raw} more.`:m==='hides'?'The hides are used up.':`The ${m} is used up.`} People here buy them, and it goes to the town.`,rows)}
 
 const r1=v=>Math.round(v*100)/100;
-return{KINDS,LIST,SHOP,JOBS,is:t=>t in JOBS,TRADES:Object.fromEntries(LIST.map(k=>[k,[SHOP[k].job,SHOP[k].name]])),task,rota,hourly,night,update,near,panel,show:showAll,sell,of,keeper,fires,
+return{x,parts:{shed,table,sign,tub,hut,slab,tube,kits,join},KINDS,LIST,SHOP,JOBS,is:t=>t in JOBS,TRADES:Object.fromEntries(LIST.map(k=>[k,[SHOP[k].job,SHOP[k].name]])),task,rota,hourly,night,update,near,panel,show:showAll,sell,of,keeper,fires,
  save:()=>Object.fromEntries(LIST.map(k=>[k,[of(k).raw,of(k).goods,r1(of(k).due)]])),
  load(d){const o=blank();if(d&&typeof d==='object')for(const k of LIST){const q=d[k];if(!Array.isArray(q))continue;o[k].raw=Math.min(24,Math.max(0,floor(+q[0]||0)));o[k].goods=Math.min(SHOP[k].cap,Math.max(0,floor(+q[1]||0)));o[k].due=Math.min(4,Math.max(0,+q[2]||0))}buyers.clear();things.clear();return o}}},{SHOP,LIST,JOBS,ICONS})})();

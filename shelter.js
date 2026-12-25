@@ -15,5 +15,5 @@ const stays=f=>!!(f.ride||f.errand||f.trip||f.toil||sells(f)||h.busy(f)||h.neede
 // these would sooner sit it out in the taproom, so the inn gets time to take them in before they go home
 const LEAN=40,leans=(f,q)=>!f.child&&!f.kind.startsWith('n')&&(!!q.inn||(f.town||0)===0&&hash(f.id)<.45);
 // not all at once: some look up at the first drop, some finish the row. f: who. q: their home
-function wants(f,q){const s=over(q),d=hash(f.id+'.')*(f.child?3:12);if(!s.on)return!!(f.bed&&f.bed.wet)&&s.t<d;if(stays(f))return false;return s.t>=d+(!f.bed&&leans(f,q)?LEAN:0)}
+function wants(f,q){if(Realm.scared(f))return!f.busy;const s=over(q),d=hash(f.id+'.')*(f.child?3:12);if(!s.on)return!!(f.bed&&f.bed.wet)&&s.t<d;if(stays(f))return false;return s.t>=d+(!f.bed&&leans(f,q)?LEAN:0)}
 return{update,settle,needed:h.needed,wants,stays,leans,sky}};
