@@ -6,9 +6,10 @@ const T=THREE,{clamp,smooth}=W,V=()=>new T.Vector3(),cam=h.cam,head=V(),rel=V(),
 const LOW=-1.35,HIGH=1.3,wide=()=>innerWidth<innerHeight?78:66;
 let on=false,k=0,tilt=-.06,fresh=true,locked=false,refused=false,again=false,told=false;
 // the head itself is out of the way while you look out of it. A stand-in that cannot be seen still throws its shadow
-const ghost=new T.Mesh(new T.SphereGeometry(.13,12,10),new T.MeshBasicMaterial({colorWrite:false,depthWrite:false}));ghost.castShadow=true;ghost.scale.set(.85,1.2,1);ghost.visible=false;h.hero.spine.add(ghost);
+const ghost=new T.Mesh(new T.SphereGeometry(.13,12,10),new T.MeshBasicMaterial({colorWrite:false,depthWrite:false}));ghost.castShadow=true;ghost.scale.set(.85,1.2,1);ghost.visible=false;
 const size=h.hero.head.scale.clone();
-function mask(off){if(ghost.visible===off)return;ghost.visible=off;ghost.position.copy(h.hero.head.position);if(off)h.hero.head.scale.setScalar(.0005);else h.hero.head.scale.copy(size)}
+// changing clothes makes the hero anew, so the stand-in moves over to whoever the hero is now
+function mask(off){if(ghost.parent!==h.hero.spine)h.hero.spine.add(ghost);else if(ghost.visible===off)return;ghost.visible=off;ghost.position.copy(h.hero.head.position);if(off)h.hero.head.scale.setScalar(.0005);else h.hero.head.scale.copy(size)}
 // ---- holding the mouse, so that moving it turns your head. Not every window allows it: then you drag instead
 const free=()=>{again=false;if(document.pointerLockElement)document.exitPointerLock()};
 function hold(asked){if(refused||!h.canvas.requestPointerLock)return false;try{const p=h.canvas.requestPointerLock();if(p&&p.catch)p.catch(()=>{if(asked)refused=true})}catch{refused=true}return true}

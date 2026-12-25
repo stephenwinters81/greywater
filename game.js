@@ -27,7 +27,7 @@ window.claude?.use?.('tts').then(t=>{if(!t)return;hush();tts=t;t.onState(e=>talk
 const chime=()=>[392,494,587,784].forEach((f,i)=>setTimeout(()=>snd(f,.5,'sine',.09,f),i*110));
 
 // ---- people, beasts, player
-let hero=null,heroKey='';const HERO={top:0x3f5a50,cloak:0x3a2f58,trim:0xc9a45c,hair:0x4a3020,leg:0x3c332b,stubble:1,iris:0x5a86a0};
+let hero=null,heroKey='';const HERO={top:0x3f5a50,cloak:0x3a2f58,trim:0xc9a45c,hair:0x1b1412,style:'mop',broad:1,scruff:0x241814,skin:0xb68059,leg:0x3c332b,iris:0x5a3620};
 const WEAR={cloak:{cloak:0x4f6152,hood:0x46574a},furcloak:{cloak:0x5b5f66,fur:1,hood:0x565a60},buckskin:{guard:0x9a6b44,top:0x8a5c3a},boarcoat:{guard:0x4a3a30,pads:0x4a3a30,top:0x3f322a},leather:{guard:0x7a5236,pads:0x7a5236,top:0x6a4730},mail:{mail:0x8b98a4},plate:{plate:0xb4c0cc,pads:0xb4c0cc},cap:{helm:0x6a4730},helm:{helm:0x86929c},greathelm:{helm:0xc4d0dc}};
 // the hero wears whatever is equipped
 function wear(){const e=s.eq,k=[e.body,e.head,e.cloak]+'';if(hero&&k===heroKey)return;heroKey=k;const m=W.person({...HERO,...WEAR[e.cloak],...WEAR[e.body],...WEAR[e.head],...(e.head?{hood:0}:{})});if(hero){m.root.position.copy(hero.root.position);m.root.rotation.copy(hero.root.rotation);m.root.visible=hero.root.visible;W.scene.remove(hero.root)}hero=m;m.detail(true,true);(W.room.on?W.room.scene:W.scene).add(m.root)}
@@ -405,7 +405,7 @@ $('#map').onclick=e=>{const r=mc.getBoundingClientRect(),a=(e.clientX-r.left-r.w
 
 // ---- view and input
 const canvas=$('#view'),W2=W.painter(canvas),cam=new T.PerspectiveCamera(50,1,.15,760);let yaw=.35,pitch=.42,zoom=12.5;const span=()=>inside.on?[3.2,10]:[6,22];
-const eyes=First(W,{cam,canvas,hero,yaw:v=>v===undefined?yaw:(dragged=clock,yaw+=v),say:t=>log(t),changed:()=>{pref();eyeB()}});
+const eyes=First(W,{cam,canvas,get hero(){return hero},yaw:v=>v===undefined?yaw:(dragged=clock,yaw+=v),say:t=>log(t),changed:()=>{pref();eyeB()}});
 const lod=Distance(W,cam);lod.jobs.push(...hunt.warm,...raids.warm);
 // finish modelling whoever is near. There is more time for it on the title screen, and when a panel is open
 const folkAll=()=>[...npcs,...life.folk,...raids.gang.filter(b=>!b.gone)];function ahead(ms){const p=playing?{x:hx,z:hz}:{x:0,z:22};return lod.prepare(tavern.on||barracks.on||nights.on?folkAll():folkAll().map(e=>e.x>900?{m:e.m,...(e.town===2?hall:greytap).DOOR}:e),p,ms||(!playing?14:talking?9:4.5),playing?60:75)}
