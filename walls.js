@@ -30,13 +30,13 @@ const inPoly=(l,x,z)=>{let on=false;for(let i=0,j=l.length-1;i<l.length;j=i++){c
 // the edge of the player's land, which can grow. The land itself says where it is, once it knows how
 function edge(){const e=h.estate(),L=e.LAND;let l=null;try{const o=e.land&&e.land.outline&&e.land.outline(72,2.2);if(Array.isArray(o)&&o.length>8)l=o.map(p=>Array.isArray(p)?[p[0],p[1]]:[p.x,p.z])}catch(x){l=null}
  l||=Array.from({length:72},(_,i)=>{const a=i/72*2*PI;return[L.x-cos(a)*(L.r+2.2),L.z+sin(a)*(L.r+2.2)]});let s=0;l.forEach((p,i)=>{const q=l[(i+1)%l.length];s+=p[0]*q[1]-q[0]*p[1]});return s>0?l.reverse():l}
-function inTheWay(t){const c=h.towns().TOWN[t],o=[...h.towns().sites().map(b=>({x:b.x,z:b.z,r:b.r+1.6})),...h.nights().homes.map(q=>({x:q.x,z:q.z,r:4.4})),...h.nights().homes.map(q=>({x:q.step.x,z:q.step.z,r:2.6})),...(h.barracks().PLOTS[t]||[]).map(p=>({x:p[0],z:p[1],r:10}))];
+function inTheWay(t,far=90){const c=h.towns().TOWN[t],o=[...h.towns().sites().map(b=>({x:b.x,z:b.z,r:b.r+1.6})),...h.nights().homes.map(q=>({x:q.x,z:q.z,r:4.4})),...h.nights().homes.map(q=>({x:q.step.x,z:q.step.z,r:2.6})),...(h.barracks().PLOTS[t]||[]).map(p=>({x:p[0],z:p[1],r:10}))];
  for(const f of FOLK)if((f.town||0)===t&&f.jobs)for(const j of f.jobs)o.push({x:j[0],z:j[1],r:2.4});const s=h.seats&&h.seats(),p=s&&(s.PLOTS&&s.PLOTS[t]||s.at&&s.at(t));for(const q of p?Array.isArray(p)?p:[p]:[]){const x=q.x??q[0],z=q.z??q[1];if(Number.isFinite(x)&&Number.isFinite(z))o.push({x,z,r:(q.r||8)+2})}
- const wood=new Set([...W.trees,...Wilds.wood].map(q=>round(q.x*10)+','+round(q.z*10)));for(const[x,z,keep]of W.taken)if(!wood.has(round(x*10)+','+round(z*10)))o.push({x,z,r:max(1.2,keep-.4)});return o.filter(q=>hypot(q.x-c.x,q.z-c.z)<90)}
+ const wood=new Set([...W.trees,...Wilds.wood].map(q=>round(q.x*10)+','+round(q.z*10)));for(const[x,z,keep]of W.taken)if(!wood.has(round(x*10)+','+round(z*10)))o.push({x,z,r:max(1.2,keep-.4)});return o.filter(q=>hypot(q.x-c.x,q.z-c.z)<far)}
 function bend(l,t,ob){const c=h.towns().TOWN[t],n=l.length;for(let k=0;k<50;k++){const poly=l.slice();let hit=0;for(let i=2;i<n-2;i++){const p=l[i],d=hypot(p[0]-c.x,p[1]-c.z)||1,ux=(p[0]-c.x)/d,uz=(p[1]-c.z)/d;let out=0;for(const o of ob){const q=hypot(p[0]-o.x,p[1]-o.z);if(q<o.r&&(o.in??=inPoly(poly,o.x,o.z)||q<2.5))out=max(out,o.r-q)}if(out>0){hit=1;l[i]=[p[0]+ux*min(1,out+.1),p[1]+uz*min(1,out+.1)]}}
   for(let i=1;i<n-1;i++)l[i]=[l[i][0]*.7+(l[i-1][0]+l[i+1][0])*.15,l[i][1]*.7+(l[i-1][1]+l[i+1][1])*.15];if(!hit&&k>4)break}return l}
 // a line that ends in the water has to reach it
-function reach(l){for(const back of[false,true]){if(back)l.reverse();const[a,b]=l,d=hypot(a[0]-b[0],a[1]-b[1])||1,ux=(a[0]-b[0])/d,uz=(a[1]-b[1])/d;let x=a[0],z=a[1],i=0;if(wet(x,z)){while(l.length>4&&wet(...l[1])&&wet(...l[2]))l.shift()}else{for(;i<16&&!wet(x,z);i++){x+=ux;z+=uz}if(i<16)l.unshift([x+ux,z+uz])}if(back)l.reverse()}return l}
+function reach(l,ends=[false,true]){for(const back of ends){if(back)l.reverse();const[a,b]=l,d=hypot(a[0]-b[0],a[1]-b[1])||1,ux=(a[0]-b[0])/d,uz=(a[1]-b[1])/d;let x=a[0],z=a[1],i=0;if(wet(x,z)){while(l.length>4&&wet(...l[1])&&wet(...l[2]))l.shift()}else{for(;i<16&&!wet(x,z);i++){x+=ux;z+=uz}if(i<16)l.unshift([x+ux,z+uz])}if(back)l.reverse()}return l}
 // every road that crosses the line gets a gate, square to the road
 function crossings(l,f=.7){const a=lens(l),o=[];for(const p of W.PATHS)for(let i=1;i<p.length;i++){const[px,pz]=p[i-1],[qx,qz]=p[i];for(let j=1;j<l.length;j++){const[ax,az]=l[j-1],[bx,bz]=l[j],rx=qx-px,rz=qz-pz,sx=bx-ax,sz=bz-az,D=rx*sz-rz*sx;if(abs(D)<1e-6)continue;const u=((ax-px)*sz-(az-pz)*sx)/D,v=((ax-px)*rz-(az-pz)*rx)/D;if(u<0||u>=1||v<0||v>=1)continue;const L=hypot(sx,sz),R_=hypot(rx,rz);let nx=-sz/L,nz=sx/L,e=(rx*nx+rz*nz)>0?1:-1,X=e*rx/R_*f+nx*(1-f),Z=e*rz/R_*f+nz*(1-f);const m=hypot(X,Z);o.push({s:a[j-1]+v*L,x:ax+sx*v,z:az+sz*v,nx:X/m,nz:Z/m})}}
  o.sort((p,q)=>p.s-q.s);for(let i=1;i<o.length;i++)if(o[i].s-o[i-1].s<13){const p=o[i-1],q=o[i];p.x=(p.x+q.x)/2;p.z=(p.z+q.z)/2;p.s=(p.s+q.s)/2;o.splice(i--,1)}return o}
@@ -45,14 +45,17 @@ function plan(t){const c=h.towns().TOWN[t],ob=inTheWay(t),out=[],lines=t===2?[ed
    // the player's land: a ring with no ends. It is opened at its first gate
    l=raw;const g=crossings([...l,l[0]],.4);let k=0;if(g.length){let m=1e9;l.forEach((p,i)=>{const d=between(g[0],...p);if(d<m){m=d;k=i}})}l=[...l.slice(k),...l.slice(0,k+1)]}
   else l=reach(loop?even(raw,1):bend(even(raw,2),t,ob));
+  out.push(...split(l,loop,shut))});
+ const gs=out.filter(p=>p.kind==='g'&&!p.loop),G=c.gate;if(gs.length)gs.reduce((a,b)=>between(a,...G)<between(b,...G)?a:b).main=1;return out}
+// a line becomes gates where roads cross it, side doors, and lengths of wall between them
+function split(l,loop,shut){const out=[];
   const a=lens(l),L=a[a.length-1];let g=crossings(l,shut?.4:.7).map(q=>({...q,kind:'g'}));if(shut){if(g.length>1&&g[0].s+L-g[g.length-1].s<13)g.pop();if(!g.length){const q=l[0],r=l[1],d=hypot(r[0]-q[0],r[1]-q[1]);g=[{s:0,x:q[0],z:q[1],nx:-(r[1]-q[1])/d,nz:(r[0]-q[0])/d,kind:'g'}]}}
   // on a long stretch without a gate, a small door for people on foot
   const extra=[],mid=s=>{const j=max(1,a.findIndex(v=>v>s)),p=l[j-1],q=l[j],d=hypot(q[0]-p[0],q[1]-p[1])||1;extra.push({s,x:(p[0]+q[0])/2,z:(p[1]+q[1])/2,nx:-(q[1]-p[1])/d,nz:(q[0]-p[0])/d,kind:'d'})};for(let i=0;i<g.length-(shut?0:1);i++){const s0=g[i].s,s1=i+1<g.length?g[i+1].s:g[0].s+L;if(s1-s0>72)mid(((s0+s1)/2)%L)}
   if(!shut&&g.length){if(g[0].s>100)mid(g[0].s/2);if(L-g[g.length-1].s>100)mid((L+g[g.length-1].s)/2)}
   g=[...g,...extra].sort((p,q)=>p.s-q.s);const off=q=>(q.kind==='g'?OFF+.5:SIDE+.3),edgeOf=(q,e,d=0)=>[q.x+e*q.nz*(off(q)+d),q.z-e*q.nx*(off(q)+d)];
   const run=(p,q)=>{const s0=p?p.s:-1,s1=q?q.s+(shut&&q.s<=s0?L:0):L+1,m=(o)=>o?off(o)+3.2:0,pts=[];if(p)pts.push(edgeOf(p,1),edgeOf(p,1,1.2));for(const w of shut?[0,L]:[0])l.forEach((v,i)=>{const s=a[i]+w;if(s>s0+m(p)&&s<s1-m(q)&&!(w&&!i))pts.push(v)});if(q)pts.push(edgeOf(q,-1,1.2),edgeOf(q,-1));if(pts.length<2)return;const f=even(pts,1.5),n=max(1,round((f.length-1)*1.5/LONG)),size=(f.length-1)/n;for(let i=0;i<n;i++){const part=f.slice(round(i*size),round((i+1)*size)+1);if(part.length>1&&!part.every(v=>wet(...v)))out.push({kind:'w',loop,pts:part.map(v=>v.map(r1))})}};
-  if(!shut)run(null,g[0]);g.forEach((q,i)=>{out.push({kind:q.kind,loop,x:r2(q.x),z:r2(q.z),nx:r2(q.nx),nz:r2(q.nz)});run(q,i+1<g.length?g[i+1]:shut?g[0]:null)})});
- const gs=out.filter(p=>p.kind==='g'&&!p.loop),G=c.gate;if(gs.length)gs.reduce((a,b)=>between(a,...G)<between(b,...G)?a:b).main=1;return out}
+  if(!shut)run(null,g[0]);g.forEach((q,i)=>{out.push({kind:q.kind,loop,x:r2(q.x),z:r2(q.z),nx:r2(q.nx),nz:r2(q.nz)});run(q,i+1<g.length?g[i+1]:shut?g[0]:null)});return out}
 
 // ---- what stands
 // one town: pieces in order round the ring, and the chest: coins, iron, share (what the player sets aside each day), steel (who wears it), suits (steel handed back), hold (buy no more), arms (0 to 3, how many of them are in steel) and levies
@@ -125,8 +128,8 @@ const ways=t=>{const d=D[t];if(!d.list.some(p=>p.st))return null;const l=d.list.
 
 // ---- the chest, and what comes out of it. Coins are carried from the inn or the till, by somebody you can meet on the way
 const PAY=2,HIRE=[50,4],STEEL=80,TOP=8,MORE=3,SHARES=[0,5,10,20,40];
-// a town keeps eight guards at most, and yours three more for every field you add to it. ids: who may be taken on there
-const IDS=t=>[0,1,2,3].map(i=>t*4+i).concat(t===2?[16,17,18,19,20,21,22,23]:[],Array.from({length:60},(_,k)=>24+k*4+t)),fields=()=>{const l=h.estate().land;return l&&l.own?l.own.length:0},most_=t=>TOP+(t===2?fields()*MORE:0),room=t=>min(IDS(t).length-D[t].lev.length,most_(t)-men(t).length);
+// a town keeps eight guards at most, and three more for every field added to it. ids: who may be taken on there
+const IDS=t=>[0,1,2,3].map(i=>t*4+i).concat(t===2?[16,17,18,19,20,21,22,23]:[],Array.from({length:60},(_,k)=>24+k*4+t)),fields=()=>{const l=h.estate().land;return l&&l.own?l.own.length:0},most_=t=>TOP+(t===2?fields():h.expand().count(t))*MORE,room=t=>min(IDS(t).length-D[t].lev.length,most_(t)-men(t).length);
 const barracks=t=>h.barracks().siteOf(t===2?{keep:1,own:1}:{town:t}),town=t=>h.towns().TOWN[t],house=t=>D[t].list.find(p=>p.main&&full(p));
 // where the chest is kept: in the gatehouse once there is one, and until then in the barracks, or in the middle of the town
 function chestAt(t){const g=house(t);if(g){const q=at(g,OFF,-2.1);return{x:q.x,z:q.z,r:.8,face:atan2(g.nx,g.nz),name:'the gatehouse'}}const b=barracks(t);return b?{x:b.door.x,z:b.door.z,r:.8,face:b.door.face+PI,name:'the barracks'}:{x:town(t).x+2,z:town(t).z+1,r:1.5,name:'the middle of the town'}}
@@ -206,6 +209,15 @@ function update(dt){if(queue.length){let b=null,m=175;const p0=h.hero();if(!W.aw
  if(D[2].on&&D[2].list.length)follow();fit()}
 // the player's land may have changed shape: a new line, keeping whatever already stands on it
 function follow(){const d=D[2],s=sig();if(!d.on||!ready(2)||s===d.sig||d.now)return false;const was=d.list;draw(2);for(const p of was){if(!p.st)continue;const q=d.list.find(q=>q.kind===p.kind&&!q.st&&dist(p,q)<.6&&(p.kind!=='w'||hypot(p.pts[0][0]-q.pts[0][0],p.pts[0][1]-q.pts[0][1])<.6));if(q){lift(p);q.st=p.st;stand(q)}else d.old.push(p)}h.log('Your land has a new edge. The crew will move the wall out to it, and use the old one to build the new.','b');h.save();return true}
+// one of the other towns has bought a field (expand.js). Only the part of its wall in front of that field moves: the rest stays as it stands
+function widen(t,own){const d=D[t],have=d.sig?d.sig.split(' '):[],f=own.find(f=>!have.includes(f.id));if(!f||!d.on||!d.list.length||d.now||danger(t))return false;
+ const line=d.list.filter(p=>!p.loop),hit=q=>line.reduce((b,p,i)=>{const v=p.kind==='w'?between(p,...q):1e9;return v<b[0]?[v,i]:b},[1e9,-1])[1],i=f.from?hit(f.from):-1,j=f.to?hit(f.to):line.length;if(j-i<2)return false;
+ const a=i<0?null:line[i].pts[line[i].pts.length-1],b=j<line.length?line[j].pts[0]:null;let l=bend(even([...(a?[a]:[]),...f.via,...(b?[b]:[])],2),t,inTheWay(t,125));l=reach(l,[...(a?[]:[false]),...(b?[]:[true])]);
+ const add=split(l,0,false).map(p=>dressed(p,t,0)),gone=line.slice(i+1,j),G=h.towns().TOWN[t].gate;if(gone.some(p=>p.main)){const g=add.filter(p=>p.kind==='g');if(g.length)g.reduce((a,b)=>between(a,...G)<between(b,...G)?a:b).main=1}
+ d.list=[...line.slice(0,i+1),...add,...line.slice(j),...d.list.filter(p=>p.loop)];d.list.forEach((p,k)=>p.i=k);d.ring=ringOf(d);order(d);d.sig=[...have,f.id].join(' ');for(const p of gone)if(p.st)d.old.push(p);
+ // the way through to the new street is opened first
+ for(const s of h.expand().streets(t))for(let k=1;k<s.length;k++){const[x,z]=s[k-1],[X,Z]=s[k],n=ceil(hypot(X-x,Z-z));for(let u=0;u<=n;u++)for(const p of d.old.filter(p=>p.kind==='w'&&p.pts.some(v=>hypot(v[0]-x-(X-x)*u/n,v[1]-z-(Z-z)*u/n)<1.6)))recycle(d,p)}
+ tell(t);h.save();return true}
 // hours slept through. Whoever was carrying has arrived, and each morning has been counted
 function pass(sec){for(const t of T4)if(D[t].carry)land(t);const n=h.econ().n.day;if(day<0)day=n;while(day<n){day++;for(const t of T4)if(ready(t)){morning(t);const d=D[t];if(d.want){const[c,i]=d.want;d.want=null;const q=c?draw_(t,c):0;if(i){const o=h.econ().n.t[t];o.s.iron=max(5,o.s.iron-i*1.5)}give(t,q,i);if(t!==2)spend(t)}}}}
 
@@ -270,4 +282,4 @@ function load(l){queue=[];day=-1;tick=slow=0;for(const t of T4){const d=D[t];for
    d.crew=(Array.isArray(q.lev)?q.lev:[]).filter(n=>IDS(t).includes(n))});for(const t of T4)tell(t)}
 // the soldiers come back after the barracks and the towns are in place
 function muster(){for(const d of D)if(d.crew){for(const n of d.crew){d.lev.push(n);enlist(d.t,n)}d.crew=null}for(const d of D){if(d.had)d.steel=men(d.t).slice(0,round(men(d.t).length*d.had/3)).map(f=>f.id);d.had=0;d.steel=d.steel.filter(k=>h.life().folk.some(f=>f.id===k))}h.barracks().resettle()}
-return{missing,scarce,known,guards:t=>men(t).length,most:most_,HIRE,ready2:()=>ready(2),D,plan,draw,begun,next,left,begin,done,resume,stand,lift,gates,whole,inside,danger,set,strike,breach,barred,apart,batter,ways,outside,within,line:t=>D[t].ring,soldiers,level,panel,row,page,near:near_,verb,use,update,pass,follow,clear,save,load,muster,dots,hire,lose,arm,pay,unclad,lacks,geared,grade,lost,strip,STEEL,morning,spend,fetch,doorOf,chestAt,state,count,view,wages,report,quarter,offers,get queue(){return queue},rest(){while(queue.length)model(queue.pop())}}}})();
+return{missing,scarce,known,guards:t=>men(t).length,most:most_,HIRE,ready2:()=>ready(2),widen,anyone,D,plan,draw,begun,next,left,begin,done,resume,stand,lift,gates,whole,inside,danger,set,strike,breach,barred,apart,batter,ways,outside,within,line:t=>D[t].ring,soldiers,level,panel,row,page,near:near_,verb,use,update,pass,follow,clear,save,load,muster,dots,hire,lose,arm,pay,unclad,lacks,geared,grade,lost,strip,STEEL,morning,spend,fetch,doorOf,chestAt,state,count,view,wages,report,quarter,offers,get queue(){return queue},rest(){while(queue.length)model(queue.pop())}}}})();

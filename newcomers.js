@@ -14,12 +14,12 @@ const any=l=>l[R()*l.length|0],day=()=>{const q=h.hour();return q>=6.6&&q<16.6},
 // ---- the three questions
 const space=t=>h.towns.S[t].list.filter(b=>b.kind==='house'&&b.st>=h.towns.last(b)&&(!b.home||b.home.who.length<2));
 function beds(t){if(t===2)return Math.max(0,Math.min(own().MOST-live().length,space(2).reduce((n,b)=>n+2-(b.home?b.home.who.length:0),0)+Math.max(0,HALL-own().lodgers().length)));
- const s=h.towns.S[t];return Math.max(0,Math.min(h.towns.LIMIT-s.new.length-(s.left||0)-h.family().adults(t),space(t).reduce((n,b)=>n+2-(b.home?b.home.who.length:0),0)))}
+ const s=h.towns.S[t];return Math.max(0,Math.min(h.towns.limit(t)-s.new.length-(s.left||0)-h.family().adults(t),space(t).reduce((n,b)=>n+2-(b.home?b.home.who.length:0),0)))}
 // days of food in store, as the economy counts it. In your town the tavern's kitchen feeds the first eight, and after that it is up to the stalls
 function food(t){const e=h.econ();if(t===2){const n=live().length,s=own().E.stock;return n<=HALL?2:e&&e.food?e.food(2):(s.veg+s.bread)/n}return e&&e.food?e.food(t):2}
 // in your town: the farm, the bakery and the market, and one craft for every three people there to buy from it
 const idlers=()=>own().E.who.filter(w=>!w[1]&&folk(w[0])&&!folk(w[0]).passing),crafts=()=>Math.floor(live().length/3)-idlers().length;
-function work(t){const e=h.econ();if(t===2)return own().openings().length+crafts();if(e&&e.work)return e.work(t);return h.towns.LIMIT-h.towns.S[t].new.length}
+function work(t){const e=h.econ();if(t===2)return own().openings().length+crafts();if(e&&e.work)return e.work(t);return h.towns.limit(t)-h.towns.S[t].new.length}
 const look=t=>({bed:beds(t)>0,food:food(t)>=FED,work:work(t)>=1}),good=a=>a.bed&&a.food&&a.work;
 
 // ---- somebody sets out

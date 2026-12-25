@@ -179,7 +179,7 @@ const free=(t,k)=>t===2?(k==='food'?h.estate().E.purse:0):Math.max(0,n.t[t].p-LA
 function buy(f,t,k,q){const l=lack(t).find(e=>e.k===k);if(!l)return 0;const p=dear(t,k);q=Math.min(Math.floor(q),l.q);if(q<1)return 0;let c=q*p,got=gather(t,Math.min(c,people(t).reduce((a,f)=>a+Math.max(0,coins.has(f)-6),0)));if(got<c)got+=debit(t,Math.min(c-got,free(t,k)),'stuff');const can=Math.floor(got/p+1e-6);if(can<1){if(got)for(const f of people(t).slice(0,1))coins.give(f,got);return 0}const back=got-can*p;if(back>0){const f=people(t)[0];f?coins.give(f,back):credit(t,back)}
  if(t!==2)lift(t,k,can);else if(k==='food'){const a=goods2({ref:'veg'},Math.ceil(can/2));goods2({ref:'bread'},can-a)}else n.lack2[k]=Math.max(0,n.lack2[k]-can);return can*p}
 // what a town puts aside for its soldiers today. A rich town puts aside much more, and a rich neighbour is a strong one
-const arms=(t,scare,chest)=>{const p=town(t).p,d=LAND[t].day;return p<d||chest>320?0:Math.floor(Math.min(400,(p-d)*(scare?.2:.1)+Math.max(0,p-3*d)*.2))};
+const arms=(t,scare,chest)=>{const p=town(t).p,d=LAND[t].day;return p<d||chest>320?0:Math.floor(Math.min(!scare&&h.saving&&h.saving(t)?30:400,(p-d)*(scare?.2:.1)+Math.max(0,p-3*d)*.2))};
 
 // ---- figures for the rest of the game. All of these only read
 const makers=()=>{const e=h.estate();return[...e.built('farm'),...e.built('bakery'),...Workshops.LIST.flatMap(k=>e.built(k))]};

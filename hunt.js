@@ -17,7 +17,7 @@ const herds=[],down=[];let wait=.5,seq=0,making=[];
 // shapes to have ready before the first herd appears
 const warm=['hind','stag','boar'].map(t=>ms=>Sculpt.step(()=>{const m=KIND[t].mk();m.mesh.geometry.dispose()},ms));let held=0;
 const TOWNS=[[0,20,62],[34,428,60],[350,292,62]],open=(x,z)=>free(x,z)&&free(x+.8,z)&&free(x-.8,z)&&free(x,z+.8)&&free(x,z-.8);
-const roomy=(x,z)=>W.rim(x,z)<-16&&open(x,z)&&W.pathDist(x,z)>5&&!TOWNS.some(([a,b,r])=>Math.hypot(x-a,z-b)<r)&&!h.camps().some(c=>Math.hypot(c.x-x,c.z-z)<34);
+const roomy=(x,z)=>W.rim(x,z)<-16&&open(x,z)&&W.pathDist(x,z)>5&&Expand.far(x,z,4)&&!TOWNS.some(([a,b,r])=>Math.hypot(x-a,z-b)<r)&&!h.camps().some(c=>Math.hypot(c.x-x,c.z-z)<34);
 // a new group, somewhere out of sight but not out of reach
 function settle(kind,at){const p=h.hero();let s=at;for(let i=0;i<60&&!s;i++){const a=R()*6.28,d=48+R()*45,x=p.x+Math.sin(a)*d,z=p.z+Math.cos(a)*d;if(!roomy(x,z)||herds.some(q=>dist(q,{x,z})<42))continue;const w=W.wild(x,z);if(x>176!==p.x>176||x>176&&W.stream(x,z)<8)continue;if(x<176)if(kind==='pig'?w.wood<.25&&w.bog<.3:w.wood>.75)continue;s={x,z}}if(!s)return null;
  const q={id:++seq,fresh:!at,kind,x:s.x,z:s.z,wait:20+R()*40,list:[],call:4+R()*14},l=kind==='gazelle'?Array(3+(R()*3|0)).fill('gazelle'):kind==='jackal'?Array(2+(R()*2|0)).fill('jackal'):kind==='pig'?['boar',...Array(1+(R()*3|0)).fill('sow')]:[...(R()<.7?['stag']:[]),...Array(2+(R()*3|0)).fill('hind')];
