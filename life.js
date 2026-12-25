@@ -4,7 +4,7 @@ const Life=(W,h)=>{ // h: dist, find, slide, pose, say2, snd, hero() -> {x,z}
 const T=THREE,R=Math.random,PI=Math.PI,{Kit,box,cyl}=Models;
 // the people of the desert are half a map away when a game begins, so they are modelled bit by bit after it has loaded
 const afar=[];
-const body=p=>{const m=W.person({...p.look,s:p.s||1,child:p.child,later:p.town===3});if(p.town===3)afar.push(m);W.scene.add(m.root);return m};
+const body=p=>{const m=W.person({...p.look,s:p.s||1,child:p.child,later:p.later||p.town===3});if(p.town===3)afar.push(m);W.scene.add(m.root);return m};
 const folk=FOLK.map((p,i)=>{const j=p.jobs[0],m=body(p),f={...p,kind:'folk',h:1.2*(p.s||1),r:.75,m,x:j[0],z:j[1],face:j[2]||0,ji:0,path:[],wait:3+R()*8,t:R()*9,v:p.child?2.9+i%3*.15:1.25+R()*.2};take(f,j);if(p.off)W.held(m.off,p.off);return f});
 function take(f,j){W.held(f.m.hand,j[4]||f.held||undefined)}
 const dog=(name,s,c,collar,x,z,o)=>{const m=W.wolf(s,c,collar);W.scene.add(m.root);return{kind:'pet',name,h:.6*s/.7,r:.8,m,x,z,face:0,path:[],wait:2,t:R()*9,v:3.2,...o}};

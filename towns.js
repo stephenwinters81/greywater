@@ -15,7 +15,9 @@ const KEEPERS=[
 const GROOM2={id:'fitch',name:'Fitch Arden, groom',town:1,look:{top:0x7a7a5a,sleeve:0xb0a890,leg:0x3a4048,hair:0x9a5a2a,skin:0xd8a890},idle:['I have been trodden on by every horse in this yard.','That one bites. That one only looks as if it does.','Mind the bucket.']};
 // new neighbours. Which of them come, and in what order, is up to the towns
 const TOPS=[0x5f7a4a,0x7a4a4a,0x46607a,0x8a7044,0x5a4a6a,0x3f6a68,0x8a5a3a,0x6a6a5a],HAIR=[0x2a1c14,0x5a3a22,0x8a5a2a,0xb0602c,0xc8a060,0x3a2a24,0x8a8078,0x1f1a17],SKIN=[0xd8b098,0xc89a7c,0xa87858,0x8a5e44,0xd0a58c,0xb98a68];
-const NEW=[['Alis Penner','f'],['Bertram Slade','m'],['Cora Whitlow','f'],['Dorrin Hask','m'],['Elspeth Marl','f'],['Fenwick Coyle','m'],['Greer Dunmore','f'],['Hollis Brant','m'],['Imke Farrow','f'],['Jarek Stoll','m'],['Kestrel Vane','f'],['Lorne Abbot','m'],['Merle Cotter','f'],['Nils Harrod','m'],['Orla Finnick','f'],['Piet Garrow','m'],['Rosalind Tew','f'],['Stellan Croft','m'],['Thea Morrow','f'],['Ulric Bane','m'],['Vera Lusk','f'],['Willem Yarrow','m'],['Ysa Tolland','f'],['Aldric Penn','m'],...Saffra.NEW];
+const NEW=[['Alis Penner','f'],['Bertram Slade','m'],['Cora Whitlow','f'],['Dorrin Hask','m'],['Elspeth Marl','f'],['Fenwick Coyle','m'],['Greer Dunmore','f'],['Hollis Brant','m'],['Imke Farrow','f'],['Jarek Stoll','m'],['Kestrel Vane','f'],['Lorne Abbot','m'],['Merle Cotter','f'],['Nils Harrod','m'],['Orla Finnick','f'],['Piet Garrow','m'],['Rosalind Tew','f'],['Stellan Croft','m'],['Thea Morrow','f'],['Ulric Bane','m'],['Vera Lusk','f'],['Willem Yarrow','m'],['Ysa Tolland','f'],['Aldric Penn','m'],...Saffra.NEW,
+ // more people for the road. Always add at the end: saved games know them by number
+ ['Agnes Thorley','f'],['Barnaby Quint','m'],['Clemence Rudd','f'],['Dorian Welk','m'],['Edwina Frost','f'],['Florian Ash','m'],['Gwen Harkness','f'],['Humphrey Lunt','m'],['Isolde Perrow','f'],['Jonas Whitby','m'],['Lettice Moor','f'],['Matthias Crane','m'],['Nerys Holt','f'],['Otto Bramble','m'],['Philippa Dane','f'],['Rowland Sykes','m'],['Dalia Mansour','f',3],['Elias Haddad','m',3],['Huda Shalhoub','f',3],['Jamil Azar','m',3],['Leila Nasser','f',3],['Tamer Bishara','m',3]];
 const TRADES=[['weaver','hang'],['cooper','hammer'],['gardener','hoe'],['potter','pick'],['tailor','hang'],['cobbler','hammer'],['beekeeper','pick'],['candlemaker','stand']];
 const SAY=['I came for a week. That was before I saw the house.','The roof does not leak. I keep checking.','Everybody waves here. I am getting used to it.','My old street had one tree. This has nothing but.','I can hear the river from my bed.','New door, new key, same old boots.','They built it in days. I watched every nail.','Quiet here at night. I like it quiet.'];
 const hash=(n,k)=>{const v=Math.sin(n*127.1+k*311.7)*43758.5453;return v-Math.floor(v)};
@@ -88,7 +90,8 @@ function pileSpot(b){const r=SIZE[b.kind].r+.7;for(const a of[1.2,-1.2,1.6,-1.6,
 // ---- what to build next
 const BAR=h.nights.BAR,lodgers=t=>h.nights.homes.flatMap(q=>q.town!==t&&!(q.inn&&!t)?[]:q.inn&&t===0?q.who.filter(id=>!BAR[id]):q.label&&t!==2?q.who.filter(id=>id!=='greta'&&id!=='zahra'):q.who.slice(2).filter(id=>{const f=h.nights.person(id);return f&&!f.child})).filter(id=>folk(id)||h.npcs().some(n=>n.id===id));
 const has=(s,kind)=>s.list.some(b=>b.kind===kind),serves=s=>h.barracks.sites.some(o=>o.town===s.t);
-function next(s){if(s.t===2)return own.next(s);if(!has(s,'stable'))return'stable';if(!has(s,'barracks')&&!serves(s))return'barracks';if(lodgers(s.t).length||s.new.length+(s.left||0)<LIMIT&&unused(s))return'house';return null}
+function next(s){if(s.t===2)return own.next(s);if(!has(s,'stable'))return'stable';if(!has(s,'barracks')&&!serves(s))return'barracks';if(lodgers(s.t).length||s.new.length+(s.left||0)<LIMIT&&unused(s)&&!vacant(s)&&h.fed(s.t))return'house';return null}
+const vacant=s=>s.list.some(b=>b.kind==='house'&&b.st>=last(b)&&(!b.home||b.home.who.length<2));
 const theirs=(t,n)=>(t===3)===!!NEW[n][2],unused=s=>NEW.some((_,n)=>theirs(s.t,n)&&!S.some(q=>q.new.includes(n)));
 function start(s,kind,to){let p=null;if(kind==='barracks'){const b=h.barracks,q=b.plot(s.t);if(!q){s.list.push({kind,t:s.t,none:1,x:0,z:-999,st:0});return null}const site=b.found(q,{owner:'town',town:s.t});p={kind,t:s.t,x:q.x,z:q.z,ry:q.ry,site,get st(){return site.st},got:site.got}}
  else{const q=to||plot(s.t,kind);if(!q){if(s.t!==2)s.full=1;return null}const k=s.list.length;p={kind,t:s.t,k,...q,st:0,got:{},cap:kind==='stable'?[0x8a4a3a,0x4e6a7c,0x5a6a4a,0x2f6f7c][s.t]:s.t===1?COLS[k%COLS.length]:CAPS[(k*3+1)%CAPS.length],cells:[]};stand(p)}
@@ -101,9 +104,11 @@ const thud=(p,v)=>{const d=dist(p,h.hero());if(d<34)h.snd(95,.22,'triangle',v*(1
 
 // ---- who lives in a new house: people with no home of their own first, then new neighbours
 function homeAt(b){return b.home||=h.nights.add({town:b.t,town_:1,x:b.x,z:b.z,ry:b.ry,out:b.t===3?2.9:b.t===1?2.35:2.85,who:[]})}
-function settleIn(s,b,who){if(s.t===2){for(const id of own.lodgers().slice(0,2))h.nights.move(id,homeAt(b));return}// turn about: a house for two who have none, then one for two new faces
- const q=homeAt(b),l=lodgers(s.t).slice(0,2);if(l.length&&(s.list.filter(o=>o.kind==='house').length%2||s.new.length>=LIMIT)){for(const id of l)h.nights.move(id,q);return}
- for(let i=0;i<2&&s.new.length+(s.left||0)<LIMIT;i++){const n=NEW.findIndex((_,n)=>theirs(s.t,n)&&!S.some(q=>q.new.includes(n))&&(n%2===i||n>21&&n<24||n>NEW.length-3));if(n<0)break;arrive(s,b,n,true)}}
+function settleIn(s,b,who){if(s.t===2){homeAt(b);for(const id of own.lodgers().slice(0,2))h.nights.move(id,homeAt(b));return}// turn about: a house for two who have none, then one for two new faces
+ const q=homeAt(b),l=lodgers(s.t).slice(0,2);if(l.length&&(s.list.filter(o=>o.kind==='house').length%2||s.new.length>=LIMIT))for(const id of l)h.nights.move(id,q)}
+// somebody who asked, and was told yes. And somebody who has left
+function adopt(s,b,f){f.jobs=chores(b,f.home_);if(!f.jobs.length)f.jobs=[[homeAt(b).step.x,homeAt(b).step.z,b.ry,'stand']];s.new.push(f.home_);h.nights.move(f.id,homeAt(b))}
+function forget(id){for(const s of S)s.new=s.new.filter(n=>'new'+n!==id)}
 // two or three things to do near the house and in the middle of the town
 function chores(b,n){const[,act]=TRADES[n%TRADES.length],l=[],put=(x,z,f,...a)=>{for(let d=0;d<3;d+=.5)for(const e of[0,1.6,3.1,-1.6]){const X=x+sin(e)*d,Z=z+cos(e)*d;if(free(X,Z)&&W.pathDist(X,Z)>.4){l.push([X,Z,f,...a]);return}}},side=n%2?1:-1,p=at(b,side*3.9,.9),o=TOWN[b.t],q=at(b,-side*1.6,4.1);
  put(p.x,p.z,wrap(b.ry+(side>0?-PI/2:PI/2)),act,...({hoe:['hoe','hoe','hoe'],hammer:['hammer','hammer','hammer'],pick:[0,'basket']}[act]||[]));const a=n*2.4;put(o.x+(b.t===3?5:b.t?-1.5:.6)+sin(a)*(4.2+n%3),o.z+(b.t?-2:.5)+cos(a)*(4.2+n%3),wrap(a+PI),n%3?'chat':'stand',0,'basket');put(q.x,q.z,b.ry,'stand');return l}
@@ -145,7 +150,7 @@ function beat(f,every,hit){const c=f.crew,was=Math.floor(c.b||0);c.b=(c.b||0)+f.
 const knock=(f,p,v)=>{const d=dist(p,h.hero());if(d<30)h.snd(170+R()*40,.1,'triangle',v*(1-d/30),70)};
 function release(f){const c=f.crew;if(!c)return;if(c.src){if(c.src.left)c.src.left.by=null;c.src.t&&(c.src.t.held=0)}if(c.load&&S[c.s].now)put(S[c.s],c.item,c.n);f.crew=null;f.up=0;holding(f);const j=f.jobs&&f.jobs[f.ji||0];if(j){f.path=h.find(j[0],j[1],.05,f.x,f.z);f.wait=4}}
 function put(s,k,n){const b=s.now;if(!b||!k)return;if(b.site)b.site.put(k,n);else{const q=(needOf(b)||{})[k]||0;b.got[k]=Math.min(q,(b.got[k]||0)+n);heap(b)}}
-function visit(f,dt,talk){const role=roles.get(f.id);if(!role||f.away||f.hidden&&!f.crew||f.guest||f.bed)return false;const[t,i]=role,s=S[t];if(!working()||h.raided(t)){if(f.crew)release(f);return false}
+function visit(f,dt,talk){const role=roles.get(f.id);if(!role||f.away||f.hidden&&!f.crew||f.guest||f.bed)return false;const[t,i]=role,s=S[t];if(!working()||h.raided(t)||h.unpaid(t)){if(f.crew)release(f);return false}
  if(!s.now){if(f.crew)release(f);if(i===0&&!s.full&&(s.rest-=dt)<0){s.rest=t===2?6:30;const k=next(s);if(k)k.kind?start(s,k.kind,k):start(s,k)}return false}
  const c=f.crew||={st:'',s:t,b:0,tries:0},b=s.now;f.dt=dt;if(talk){pose(f,dt,'chat',{look:h.hero()});return true}
  if(!c.st){const l=lacks(b).map(([k,n])=>[k,n-inbound(s,k)]).filter(q=>q[1]>0&&LOAD[q[0]]).sort((p,q)=>q[1]/LOAD[q[0]]-p[1]/LOAD[p[0]]);
@@ -171,7 +176,7 @@ function post(b,i){if(b.site){const p=b.site.stand(i);return{x:p.x,z:p.z,face:p.
 
 // ---- while you sleep the hours go by for them too, at the rate they have been keeping
 function pass(sec){unseen=new Set();try{slept(sec)}finally{const l=unseen;unseen=null;for(const b of l)b.site?b.site.stale&&b.site.redo():b.st<last(b)&&stand(b)}}
-function slept(sec){const q=h.hour(),day=W.DAY/24;let on=0;for(let i=0;i<sec;i+=30){const k=((q-(sec-i)/day)%24+24)%24;if(k>=7.4&&k<17.2)on+=30}for(const s of S){if(TOWN[s.t].off||!TOWN[s.t].crew.length)continue;let n=on*.13;for(const id of TOWN[s.t].crew){const f=folk(id);if(f&&f.crew)release(f)}
+function slept(sec){const q=h.hour(),day=W.DAY/24;let on=0;for(let i=0;i<sec;i+=30){const k=((q-(sec-i)/day)%24+24)%24;if(k>=7.4&&k<17.2)on+=30}for(const s of S){if(TOWN[s.t].off||!TOWN[s.t].crew.length||h.unpaid(s.t))continue;let n=on*.13;for(const id of TOWN[s.t].crew){const f=folk(id);if(f&&f.crew)release(f)}
   for(let g=0;g<60&&n>0;g++){if(!s.now){const k=s.full?null:next(s);if(!k||!(k.kind?start(s,k.kind,k):start(s,k))&&!s.now)break}const b=s.now,l=lacks(b);if(!l.length){n-=3;raise(s);continue}const[k,m]=l[0],q=Math.min(LOAD[k]||4,m,Math.ceil(n));if(k!=='stone'){const src=timberAt(s,k);if(src&&!src.left){Wilds.take(src.t,W.DAY*21);cutDown[s.t].set(src.t,{log:9,stick:7,by:null})}const c=src&&cutDown[s.t].get(src.t);if(c){c[k]-=q;spare(s.t,src.t)}}put(s,k,q);n-=q}}}
 
 // ---- what you can do about it: look, or lend a hand
@@ -194,4 +199,4 @@ function load(d){for(const s of S){for(const id of TOWN[s.t].crew){const f=folk(
 // the player's own town begins, or somebody changes towns
 function open(o){Object.assign(TOWN[2],o,{off:0});muster()}
 function poach(id){const n=/^new(\d+)$/.exec(id);if(!n)return;for(const s of S)if(s.t!==2&&s.new.includes(+n[1])){s.new.splice(s.new.indexOf(+n[1]),1);s.left=(s.left||0)+1}S[2].new.push(+n[1])}
-return{open,poach,muster,maker,what,last,stagesOf,innOf,progress,pileSpot,visit,update,pass,save,load,near:near_,verb,use,page,fits,plot,start,S,TOWN,LIMIT,HOUSE,SIZE,sites,at,raise,put,lacks,done,next,lodgers,stand,pathFrom,shape,Y,busy:f=>!!f.crew||!!(f.staff&&h.hour()>=6&&h.hour()<18)||working()&&roles.has(f.id)&&!!S[roles.get(f.id)[0]].now}},{HANDS})})();
+return{NEW,adopt,arrive,forget,open,poach,muster,maker,what,last,stagesOf,innOf,progress,pileSpot,visit,update,pass,save,load,near:near_,verb,use,page,fits,plot,start,S,TOWN,LIMIT,HOUSE,SIZE,sites,at,raise,put,lacks,done,next,lodgers,stand,pathFrom,shape,Y,busy:f=>!!f.crew||!!(f.staff&&h.hour()>=6&&h.hour()<18)||working()&&roles.has(f.id)&&!!S[roles.get(f.id)[0]].now}},{HANDS})})();

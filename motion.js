@@ -208,6 +208,8 @@ function move(m,a){const o=m.mo||={ph:Math.random(),v:0,t:Math.random()*60,seed:
  const go=smooth(.12,.9,o.pace);let P=idle(m,o,o.t),hit;if(go>0){P=blend(P,gait(m,o,o.v),go);P.sp[0]+=clamp((o.v-was)/dt*.012,-.14,.14)*back;P.hr[2]-=clamp(o.w*o.v*.012,-.16,.16);P.hd[1]+=clamp(o.w*.09,-.3,.3)}
  a.seed=o.seed;a.busyR=!!m.tool;a.busyL=m.off.children.length>0;a.loose=a.air?1:smooth(.4,2,o.v);carry(m,o,P,o.v);if(a.air)leap(P,a.air,m);else if(a.land>0)settle(P,a.land,smooth(1,4,o.v));if(a.act&&ACTS[a.act])hit=ACTS[a.act](P,a.t??o.t,a);if(a.ride===2)astride(P,a,o);
  if(a.look&&!(a.act&&!['chat','stand','sit'].includes(a.act))&&o.v<.4){const h=Math.atan2(a.look.x-a.x,a.look.z-a.z)-R.rotation.y,y=Math.atan2(Math.sin(h),Math.cos(h));o.gz=(o.gz||0)+((Math.abs(y)<1.5?1:0)-(o.gz||0))*Math.min(1,dt*4);P.hd[1]=mix(P.hd[1],clamp(y,-.95,.95),o.gz);P.sp[1]+=clamp(y,-.95,.95)*.18*o.gz}else o.gz=Math.max(0,(o.gz||0)-dt*3);
+ // hunger, tiredness, cold and thirst: see plight.js
+ if(a.ail)a.ail(P,m,o,a);
  // stand on the ground as it lies, not on a flat floor
  if(a.near&&!a.air&&a.y===undefined){const c=Math.cos(R.rotation.y),n=Math.sin(R.rotation.y);let low=0;for(const f of P.f){const x=-f[0]*s,z=f[2]*s,g=clamp((ground(a.x+x*c+z*n,a.z-x*n+z*c)-R.position.y)/s,-.22,.22);f[1]+=g;low=Math.min(low,g)}P.hip[1]+=low*.8}
  // keeping low: knees bent, back over, head up

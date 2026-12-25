@@ -93,8 +93,11 @@ function update(dt,light){if(!inside)return;t+=dt;room.update(dt,light);const l=
 // back to how it was when the game was made
 const first=homes.map(q=>[q,[...q.who]]);function reset(){homes.length=0;byId.clear();for(const[q,l]of first){q.who=[...l];homes.push(q);for(const id of l)byId.set(id,q);label(q)}}
 function remove(q){const i=homes.indexOf(q);if(i>=0)homes.splice(i,1);for(const id of q.who)byId.delete(id)}
+// somebody gives up their bed, and one of the old townspeople gets their old one back
+function drop(id){const q=byId.get(id);if(q){q.who=q.who.filter(k=>k!==id);byId.delete(id);label(q)}}
+const back=id=>{const o=first.find(([,l])=>l.includes(id));if(o)move(id,o[0])};
 const asleep=f=>!!abed(f);
 const verb=e=>({homein:'Go into',homeout:'Go out to'})[e.kind];
-return{reset,remove,BAR,homes,add,move,label,visit,post,settle,enter,leave,update,due:f=>!!home(f)&&!bound(f)&&due(f),asleep,within,verb,person,homeOf:id=>byId.get(id),near:()=>inside?[]:homes.filter(q=>!q.inn).map(q=>q.door).filter(d=>near(d,14)),get list(){return[doorOut,hearth]},get on(){return inside},look:(c,all)=>{if(inside)room.look(c,all)},
+return{reset,remove,drop,back,BAR,homes,add,move,label,visit,post,settle,enter,leave,update,due:f=>!!home(f)&&!bound(f)&&due(f),asleep,within,verb,person,homeOf:id=>byId.get(id),near:()=>inside?[]:homes.filter(q=>!q.inn).map(q=>q.door).filter(d=>near(d,14)),get list(){return[doorOut,hearth]},get on(){return inside},look:(c,all)=>{if(inside)room.look(c,all)},
  // as far as the rest of the country is concerned, somebody asleep is at their own front door
  seen:e=>within(e)&&!inside?{kind:'job',name:e.name,x:home(e).door.x,z:home(e).door.z,h:1.4}:e}};
