@@ -19,7 +19,6 @@ SWAPS = {
         ('<meta name="claude:search"', '<meta name="description"'),
         (' Say or type anything to a character and Claude answers as them.', ''),
     ],
-    'retinue.js': [("Stephen's rule: whoever", 'The rule: whoever')],
     'game.js': [
         (', or <b>T</b> to say something of your own. Characters answer you themselves, using your Claude account.</p>', '.</p>'),
     ],
@@ -47,6 +46,8 @@ for n in sorted(names | {'index.html'}):
         (out / n).write_text(swap(n, (src / n).read_text()))
     else:
         shutil.copyfile(src / n, out / n)
+    if n == 'retinue.js':  # may already be reworded in the game
+        (out / n).write_text((out / n).read_text().replace("Stephen's rule: whoever", 'The rule: whoever'))
 # this copy is public, so no personal names in the code
 named = [p.name for p in out.glob('*.js') if re.search(r'\bstephen\b', p.read_text(), re.I)]
 if named:
