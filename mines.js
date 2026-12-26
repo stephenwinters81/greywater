@@ -122,7 +122,7 @@ function onward(f,q,dt,v=PACE){if(!near(f,95)||skip!==null){q.path=f.path=[];let
 const length=(a,l)=>{let d=0;for(const q of l){d+=far(a,q);a=q}return d},gate=t=>({x:h.towns().TOWN[t].gate[0],z:h.towns().TOWN[t].gate[1],r:1.5}),road=(a,b)=>h.route({x:a.x,z:a.z},{x:b.x,z:b.z,r:b.r||.8});
 const beside=(p,r=1.5)=>{for(let k=0;k<4;k++)for(let a=0;a<6.3;a+=.6){const x=p.x+sin(a)*(r+k*.6),z=p.z+cos(a)*(r+k*.6);if(W.free(x,z))return{x,z,r:.4,to:p}}return{x:p.x,z:p.z,r:1.6,to:p}};
 const trip=c=>c.len??=length(c,road(c,gate(c.t)))/PACE/HOUR;// hours, one way
-function look(f,dt,act,o){f.t+=dt;if(skip!==null)return;const see=near(f,80);f.m.root.visible=see;if(see){f.m.base();h.pose(f.m,f.x,f.z,f.face,dt,{t:f.t,act,...o})}}
+function look(f,dt,act,o){f.t+=dt;if(skip!==null)return;const see=near(f,80);f.m.root.visible=see;if(see&&f.m.soon()){h.pose(f.m,f.x,f.z,f.face,dt,{t:f.t,act,...o})}}
 const held=(f,k)=>{if((f.m.tool?f.m.tool.userData.name:'')!==(k||''))W.held(f.m.hand,k||undefined)};
 
 // ---- the donkey and the cart. The donkey treads where the miner trod, and the cart is dragged along behind it
@@ -163,7 +163,7 @@ function pit(f,dt,talk){const q=f.pit;if(!q)return false;const c=q.c,p=h.hero(),
  const w=plan(f,q,c);
  if(q.st!==w&&!(q.st==='heap'&&w==='dig')){held(f);if(w==='bed'){const o=BED[slot(c,f)%3];to('bed',[{...world(c,...TENT.map((v,i)=>i?v+1.5:o[0])),r:.7}])}else if(w==='fire'){const o=SEAT[slot(c,f)%4];to('fire',[{...world(c,o[0],o[1]),r:.35}])}else if(w==='raise')to('raise',[{...world(c,(slot(c,f)-1)*1.5,-.2),r:.4}]);else if(w==='load'){b.by=f.id;b.st='load';b.trail=[];to('load',[{...world(c,2,2.6),r:.6}])}else to('dig',[face_(c,f)]);return true}
  if(!q.there){if(go())return true;q.there=1;q.t=0;if(q.st==='dig'&&q.rock)face(f,q.rock);if(q.st==='dig')held(f,'pick');if(q.st==='raise'){held(f,'hammer');face(f,world(c,(slot(c,f)-1)*1.2,-2.3))}if(q.st==='heap')face(f,world(c,...HEAPS[c.dig]));return true}
- if(q.st==='bed'){const o=BED[slot(c,f)%3],l=world(c,...o);f.x=l.x;f.z=l.z;f.face=c.ry;f.t+=dt;q.lain=1;const see=skip===null&&near(f,80);f.m.root.visible=see;if(see&&f.m.base())h.pose(f.m,f.x,f.z,f.face,dt,{act:'abed',abed:h.lying(.15),t:f.t,near:true,turn:60,y:W.ground(o?l.x:f.x,l.z)});return true}
+ if(q.st==='bed'){const o=BED[slot(c,f)%3],l=world(c,...o);f.x=l.x;f.z=l.z;f.face=c.ry;f.t+=dt;q.lain=1;const see=skip===null&&near(f,80);f.m.root.visible=see;if(see&&f.m.soon())h.pose(f.m,f.x,f.z,f.face,dt,{act:'abed',abed:h.lying(.15),t:f.t,near:true,turn:60,y:W.ground(o?l.x:f.x,l.z)});return true}
  if(q.st==='fire'){const o=SEAT[slot(c,f)%4],l=world(c,o[0],o[1]);if(!near(f,60)||far(f,l)<1.2){f.x+=(l.x-f.x)*min(1,dt*4);f.z+=(l.z-f.z)*min(1,dt*4)}face(f,world(c,...FIRE));still(c.st>.7&&slot(c,f)<2?'sit':'stand');return true}
  if(q.st==='raise'){still('hammer');c.st=min(1,c.st+dt/75);if(c.st>=1){tether(c);if(c.t===OWN)h.log(`Your mining camp at ${LODES[c.l].name} is ready, and work begins.`,'g');h.save()}return true}
  if(q.st==='dig'){still('rock',{});if(q.t<26)return true;const g=dig(c.l,c.dig,GAIN*(c.dig==='stone'?1.5:1)*(fed(c.t)?1:.5));q.got=(q.got||0)+g;q.t=0;held(f,'rocks');to('heap',[{...world(c,HEAPS[c.dig][0]-1.25,HEAPS[c.dig][1]+(slot(c,f)-1)*.6),r:.5}]);return true}

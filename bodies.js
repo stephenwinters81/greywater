@@ -221,15 +221,15 @@ function person(o){const root=new T.Group(),b=bone(root,0,0,0),robe=!!o.robe,lea
  ];
  for(const f of more)S.push(()=>f(o,{h,sew,AT,H,hw,HY,pull,sk,trim,aL,aR,eL,eR,kL,kR}));
  // carries on from the last piece it got to. A piece cut short is taken off again and done afresh
- return()=>{while(at<S.length){const lists=[h.p,h.n,h.c,h.m,h.si,h.sw,h.ix],was=lists.map(l=>l.length);try{S[at]()}catch(e){lists.forEach((l,i)=>l.length=was[i]);throw e}at++;if(slice.on&&performance.now()>slice.until)throw slice}return h.mesh(root)}};
+ let raw=null,pack=null;return()=>{while(at<S.length){const lists=[h.p,h.n,h.c,h.m,h.si,h.sw,h.ix],was=lists.map(l=>l.length);try{S[at]()}catch(e){lists.forEach((l,i)=>l.length=was[i]);throw e}at++;if(slice.on&&performance.now()>slice.until)throw slice}raw||=h.raw();pack||=Swift.tightly(raw);while(!pack.next().done)if(slice.on&&performance.now()>slice.until)throw slice;return h.mesh(root,raw)}};
  // seen from afar a simpler copy will do. The fine one is made the first time somebody comes close, one person at a time
  let far=null;const bones=[b,head,aL,eL,aR,eR,lL,kL,lR,kR,cape,spine,fL,fR,wL,wR,hem,hem2,root],rest=bones.map(q=>[q.position.clone(),q.quaternion.clone(),q.scale.clone()]);fine.value=1;let mesh=null,maker=null,asked=-1e9,plainer=null;
  const set=l=>bones.forEach((q,i)=>{q.position.copy(l[i][0]);q.quaternion.copy(l[i][1]);q.scale.copy(l[i][2])}),build=()=>{const now=bones.map(q=>[q.position.clone(),q.quaternion.clone(),q.scale.clone()]),turn=root.rotation.clone();set(rest);root.updateMatrixWorld(true);fine.value=1;try{mesh=(maker||=dress())();maker=null}finally{set(now);
   // a turn past side-on can be written as angles in two ways. Keep the plain one, or the person ends up facing backwards
   root.rotation.copy(turn);root.updateMatrixWorld(true)}};
- const detail=(near,now)=>{if(near&&!mesh){if(now)build();else{asked=performance.now();near=false}}if(mesh)mesh.visible=near;if(far)far.visible=!near};
+ const detail=(near,now)=>{if(near&&!mesh){if(now)build();else{asked=performance.now();near=false}}if(mesh)mesh.visible=near||!far;if(far)far.visible=!near||!mesh};
  // the simpler copy is needed at once, unless whoever asked for this person said they can wait. That is kept from the start, because other clothes (dye) can come before the copy is made
- const later=o.later,base=ms=>far?true:ms?step(()=>base(),ms):(()=>{const was=fine.value;fine.value=2.4;try{const f=()=>(plainer||=dress())();far=later?atRest(f):f();plainer=null}finally{fine.value=was}return true})();if(!later)base();
+ const later=o.later||Swift.live,base=ms=>far?true:ms?step(()=>base(),ms):(()=>{const was=fine.value;fine.value=2.4;try{const f=()=>(plainer||=dress())();far=later?atRest(f):f();plainer=null}finally{fine.value=was}return true})();if(!o.later)Swift.live?Swift.later(ms=>base(ms)):base();
  // other clothes for the same person, made in spare moments while they go on wearing the old ones (see colours.js). dye says what, dyeing does some of it and answers true when it is done
  let next=null;const atRest=f=>{const now=bones.map(q=>[q.position.clone(),q.quaternion.clone(),q.scale.clone()]),turn=root.rotation.clone();set(rest);root.updateMatrixWorld(true);try{return f()}finally{set(now);root.rotation.copy(turn);root.updateMatrixWorld(true)}};
  const dye=l=>{o={...l,s:o.s,child:o.child};read();maker=plainer=null;if(next)for(const q of[next.a,next.b])if(q){root.remove(q);q.geometry.dispose()}next={}},swap=(was,now)=>{now.visible=was.visible;root.remove(was);was.geometry.dispose();return now};
@@ -238,7 +238,7 @@ function person(o){const root=new T.Group(),b=bone(root,0,0,0),robe=!!o.robe,lea
  root.scale.setScalar((o.s||1)*1.04);if(o.child)head.scale.setScalar(1.24);
  // a person facing +z has their right side at -x. The right hand holds the tool and the left arm wears the shield
  const fist=bone(wL,.022,-.08,.004),off=bone(eR,.055,-.13,.02);off.rotation.y=PI;
- const m={root,b,spine,head,aL:aR,aR:aL,eL:eR,eR:eL,wL:wR,wR:wL,rL:lR,rR:lL,sL:kR,sR:kL,fL:fR,fR:fL,cape,hem:[hem,hem2],hand:fist,off,robe,get far(){return far},base,detail,dye,dyeing,ready:()=>!!mesh,asked:()=>asked,finish:ms=>mesh?true:step(()=>{build();mesh.visible=false},ms),ph:R()*6,get tool(){return fist.children[0]}};Motion.still(m);return m}
+ const m={root,b,spine,head,aL:aR,aR:aL,eL:eR,eR:eL,wL:wR,wR:wL,rL:lR,rR:lL,sL:kR,sR:kL,fL:fR,fR:fL,cape,hem:[hem,hem2],hand:fist,off,robe,get far(){return far},base,soon:()=>!!far||!!mesh||(root.visible=base(Swift.left(4))),detail,dye,dyeing,ready:()=>!!mesh,asked:()=>asked,finish:ms=>mesh?true:step(()=>{build();mesh.visible=false},ms),ph:R()*6,get tool(){return fist.children[0]}};Motion.still(m);return m}
 const inner=torso(new Clay(),.001,0).add(skirt(1.02,.4,.155,.243,.82,9,.012),.05),torsoIn=(x,y,z)=>inner.at(x,y,z);
 return{more,styleOf,legs,boots,torso,skirt,pull,legPull,along,person,step,once,bone,face,headClay,weigh,cache,lock,tone}})();
 Models.person=Bodies.person;

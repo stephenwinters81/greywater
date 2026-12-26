@@ -15,7 +15,7 @@ const fine={value:1}; // 1 is full detail; larger is coarser
 // key: which part is being made. parts: the ones begun and not finished
 const slice={on:false,until:0,key:null,n:0,parts:new Map()};
 const go=g=>{if(!slice.on||!slice.key){let r;do r=g.next();while(!r.done);return r.value}
- const k=slice.key+'#'+slice.n++,o=slice.parts.get(k)||{g};slice.parts.set(k,o);const least=performance.now()+2;while(!o.done){const r=o.g.next();if(r.done){o.done=true;o.v=r.value}else{const t=performance.now();if(t>slice.until&&t>least)throw slice}}return o.v};
+ const k=slice.key+'#'+slice.n++,o=slice.parts.get(k)||{g};slice.parts.set(k,o);const least=Math.min(slice.until,performance.now()+2);while(!o.done){const r=o.g.next();if(r.done){o.done=true;o.v=r.value}else{const t=performance.now();if(t>slice.until&&t>least)throw slice}}return o.v};
 // do f for about ms milliseconds. True when it is finished
 function step(f,ms=6){slice.on=true;slice.until=performance.now()+ms;const was=fine.value;try{f();return true}catch(e){if(e!==slice)throw e;return false}finally{slice.on=false;slice.key=null;fine.value=was}}
 class Clay{constructor(){this.ops=[]}
@@ -86,20 +86,35 @@ function rough(m,size,depth,tint,layer='b'){m.extensions={derivatives:true};m.on
 
 // ---- Hide: the pieces of one creature, all bending on the same bones
 const _c=new T.Color();
-class Hide{constructor(bones,share){this.bones=bones;this.share=share;this.p=[];this.n=[];this.c=[];this.m=[];this.si=[];this.sw=[];this.ix=[]}
+// a long list of numbers that is kept packed. It grows by itself, and making it shorter by hand forgets the end of it
+class Row{constructor(K){this.K=K;this.a=new K(3000);this.length=0}
+  // room for k more. Gives the whole list, to be written from length onwards
+  room(k){const n=this.length+k;if(n>this.a.length){const b=new this.K(Math.max(n,this.a.length*2));b.set(this.a.subarray(0,this.length));this.a=b}return this.a}
+  cut(K=this.K){return new K(this.a.subarray(0,this.length))}}
+const _b=[0,0,0,0],_w=[0,0,0,0];
+class Hide{constructor(bones,share){this.bones=bones;this.share=share;this.p=new Row(Float32Array);this.n=new Row(Float32Array);this.c=new Row(Float32Array);this.m=new Row(Float32Array);this.si=new Row(Uint16Array);this.sw=new Row(Float32Array);this.ix=new Row(Uint32Array)}
   // s: a skin from Clay, or a geometry. col: colour or (x,y,z)=>colour. w: a bone's number, or (x,y,z)=>[[bone,weight],…]. M4 places the piece
-  add(s,mt,col,w=0,M4){if(s.isBufferGeometry){const a=s.attributes;s={p:a.position.array,n:a.normal.array,ix:s.index?s.index.array:null,own:a.color&&a.color.array}}const fn=typeof col==='function',base=this.p.length/3,v=new T.Vector3(),n=s.p.length/3,wf=typeof w==='function',kept=ws=>ws&&!wf&&w===0&&!M4?s.pulls||=[]:null,done=kept(s.ws),N=M4&&new T.Matrix3().getNormalMatrix(M4),ws=s.ws;if(!fn&&col!==undefined&&col!==null)_c.set(col);
-    for(let i=0;i<n;i++){const x=s.p[i*3],y=s.p[i*3+1],z=s.p[i*3+2],a=s.ao?s.ao[i]:1;if(fn)_c.set(col(x,y,z,s.n[i*3+1],s.n[i*3+2]));if(s.own&&(col===undefined||col===null))_c.setRGB(s.own[i*3],s.own[i*3+1],s.own[i*3+2]);this.c.push(_c.r*a,_c.g*a,_c.b*a);this.m.push(typeof mt==='function'?mt(x,y,z):mt);
-      v.set(x,y,z);if(M4)v.applyMatrix4(M4);this.p.push(v.x,v.y,v.z);if(done&&done[i]){const e=done[i];this.si.push(e[0],e[1],e[2],e[3]);this.sw.push(e[4],e[5],e[6],e[7])}else if(wf||ws&&w===0||this.share&&(w===0||w===7||w===9)){let l;if(ws)l=ws[i];else if(!wf)l=[[w,1]];else l=w(v.x,v.y,v.z);if(this.share)l=this.share(l,v.y);const q=[0,0,0,0],r=[0,0,0,0];let t=0;l=l.filter(e=>e[1]>.004).sort((a,b)=>b[1]-a[1]).slice(0,4);l.forEach(e=>t+=e[1]);l.forEach((e,j)=>{q[j]=e[0];r[j]=e[1]/t});this.si.push(...q);this.sw.push(...r);if(done)done[i]=[...q,...r]}else{this.si.push(w,0,0,0);this.sw.push(1,0,0,0)}
-      v.set(s.n[i*3],s.n[i*3+1],s.n[i*3+2]);if(N)v.applyMatrix3(N).normalize();this.n.push(v.x,v.y,v.z)}
-    if(s.ix)for(const i of s.ix)this.ix.push(base+i);else for(let i=0;i<n;i++)this.ix.push(base+i);return this}
-  geo(){const g=new T.BufferGeometry(),f=(n,a,s)=>g.setAttribute(n,new T.Float32BufferAttribute(a,s));f('position',this.p,3);f('normal',this.n,3);f('color',this.c,3);f('mt',this.m,1);if(this.bones){g.setAttribute('skinIndex',new T.Uint16BufferAttribute(this.si,4));f('skinWeight',this.sw,4)}g.setIndex(this.p.length/3>65535?new T.Uint32BufferAttribute(this.ix,1):new T.Uint16BufferAttribute(this.ix,1));g.computeBoundingSphere();return g}
+  add(s,mt,col,w=0,M4){if(s.isBufferGeometry){const a=s.attributes;s={p:a.position.array,n:a.normal.array,ix:s.index?s.index.array:null,own:a.color&&a.color.array}}const fn=typeof col==='function',base=this.p.length/3,v=new T.Vector3(),n=s.p.length/3,wf=typeof w==='function',ws=s.ws,keep=ws&&!wf&&w===0&&!M4,done=keep&&s.pulls,fresh=keep&&!done?new Float64Array(n*8):null,N=M4&&new T.Matrix3().getNormalMatrix(M4),none=col===undefined||col===null,mf=typeof mt==='function',spread=wf||ws&&w===0||this.share&&(w===0||w===7||w===9);if(!fn&&!none)_c.set(col);
+    const P=this.p.room(n*3),O=this.n.room(n*3),C=this.c.room(n*3),K=this.m.room(n),I=this.si.room(n*4),W=this.sw.room(n*4),p0=base*3,k0=base*4;
+    for(let i=0;i<n;i++){const j=i*3,x=s.p[j],y=s.p[j+1],z=s.p[j+2],a=s.ao?s.ao[i]:1,q=p0+j,k=k0+i*4;if(fn)_c.set(col(x,y,z,s.n[j+1],s.n[j+2]));if(s.own&&none)_c.setRGB(s.own[j],s.own[j+1],s.own[j+2]);C[q]=_c.r*a;C[q+1]=_c.g*a;C[q+2]=_c.b*a;K[base+i]=mf?mt(x,y,z):mt;
+      v.set(x,y,z);if(M4)v.applyMatrix4(M4);P[q]=v.x;P[q+1]=v.y;P[q+2]=v.z;
+      if(done){const e=i*8;for(let h=0;h<4;h++){I[k+h]=done[e+h];W[k+h]=done[e+4+h]}}
+      else if(spread){let l=ws?ws[i]:wf?w(v.x,v.y,v.z):[[w,1]];if(this.share)l=this.share(l,v.y);
+        // the four that pull hardest, sharing the whole pull between them
+        let m=0,t=0;for(const[b,g]of l){if(!(g>.004))continue;let h=m;while(h>0&&_w[h-1]<g){if(h<4){_w[h]=_w[h-1];_b[h]=_b[h-1]}h--}if(h<4){_w[h]=g;_b[h]=b;if(m<4)m++}}for(let h=0;h<m;h++)t+=_w[h];
+        for(let h=0;h<4;h++){const b=h<m?_b[h]:0,g=h<m?_w[h]/t:0;I[k+h]=b;W[k+h]=g;if(fresh){fresh[i*8+h]=b;fresh[i*8+4+h]=g}}}
+      else{I[k]=w;I[k+1]=I[k+2]=I[k+3]=0;W[k]=1;W[k+1]=W[k+2]=W[k+3]=0}
+      v.set(s.n[j],s.n[j+1],s.n[j+2]);if(N)v.applyMatrix3(N).normalize();O[q]=v.x;O[q+1]=v.y;O[q+2]=v.z}
+    if(fresh)s.pulls=fresh;const m=s.ix?s.ix.length:n,X=this.ix.room(m),x0=this.ix.length;for(let i=0;i<m;i++)X[x0+i]=base+(s.ix?s.ix[i]:i);
+    this.p.length+=n*3;this.n.length+=n*3;this.c.length+=n*3;this.m.length+=n;this.si.length+=n*4;this.sw.length+=n*4;this.ix.length+=m;return this}
+  raw(){const g=new T.BufferGeometry(),f=(n,a,s)=>g.setAttribute(n,new T.BufferAttribute(a.cut(),s));f('position',this.p,3);f('normal',this.n,3);f('color',this.c,3);f('mt',this.m,1);if(this.bones){f('skinIndex',this.si,4);f('skinWeight',this.sw,4)}g.setIndex(new T.BufferAttribute(this.ix.cut(this.p.length/3>65535?Uint32Array:Uint16Array),1));g.computeBoundingSphere();return g}
+  geo(){return Swift.tight(this.raw())}
   // root holds the bones, standing in the pose the clay was modelled in
-  mesh(root){const g=this.geo();let o;if(this.bones){g.boundingSphere.radius*=1.35;root.updateMatrixWorld(true);o=new T.SkinnedMesh(g,bends);root.add(o);o.updateMatrixWorld(true);o.bind(new T.Skeleton(this.bones),o.matrixWorld)}else o=new T.Mesh(g,still);o.castShadow=o.receiveShadow=true;return o}}
+  mesh(root,g=this.geo()){let o;if(this.bones){g.boundingSphere.radius*=1.35;root.updateMatrixWorld(true);o=new T.SkinnedMesh(g,bends);root.add(o);o.updateMatrixWorld(true);o.bind(new T.Skeleton(this.bones),o.matrixWorld)}else o=new T.Mesh(g,still);o.castShadow=o.receiveShadow=true;return o}}
 // ---- a coarser version of a shape, for when it is far away. Points that share a cube of the given size are drawn as one of
 // their number, and triangles that vanish are left out. It uses the same points, so it costs almost no memory and bends on the same bones
-function thin(g,cell){const p=g.attributes.position.array,n=p.length/3,ids=new Map(),of=new Int32Array(n),sum=[],best=[],far=[],q=v=>Math.floor(v/cell)+512;
- for(let i=0;i<n;i++){const k=q(p[i*3])+q(p[i*3+1])*1024+q(p[i*3+2])*1048576;let c=ids.get(k);if(c===undefined){c=sum.length;ids.set(k,c);sum.push([0,0,0,0]);best.push(i);far.push(1e9)}of[i]=c;const s=sum[c];s[0]+=p[i*3];s[1]+=p[i*3+1];s[2]+=p[i*3+2];s[3]++}
+function thin(g,cell){const w=g.copies,p=g.attributes.position.array,n=p.length/3,ids=new Map(),of=new Int32Array(n),sum=[],best=[],far=[],q=v=>Math.floor(v/cell)+512;
+ for(let i=0;i<n;i++){const k=q(p[i*3])+q(p[i*3+1])*1024+q(p[i*3+2])*1048576;let c=ids.get(k);if(c===undefined){c=sum.length;ids.set(k,c);sum.push([0,0,0,0]);best.push(i);far.push(1e9)}of[i]=c;const s=sum[c],u=w?w[i]:1;s[0]+=p[i*3]*u;s[1]+=p[i*3+1]*u;s[2]+=p[i*3+2]*u;s[3]+=u}
  for(let i=0;i<n;i++){const c=of[i],s=sum[c],d=(p[i*3]-s[0]/s[3])**2+(p[i*3+1]-s[1]/s[3])**2+(p[i*3+2]-s[2]/s[3])**2;if(d<far[c]){far[c]=d;best[c]=i}}
  const ix=g.index&&g.index.array,m=ix?ix.length:n,out=[],seen=new Set(),N=sum.length;for(let i=0;i<m;i+=3){const a=of[ix?ix[i]:i],b=of[ix?ix[i+1]:i+1],c=of[ix?ix[i+2]:i+2];if(a===b||b===c||a===c)continue;const lo=Math.min(a,b,c),hi=Math.max(a,b,c),k=(lo*N+hi)*N+(a+b+c-lo-hi);if(seen.has(k))continue;seen.add(k);out.push(best[a],best[b],best[c])}
  const o=new T.BufferGeometry();for(const k in g.attributes)o.setAttribute(k,g.attributes[k]);o.setIndex(n>65535?new T.Uint32BufferAttribute(out,1):new T.Uint16BufferAttribute(out,1));if(!g.boundingSphere)g.computeBoundingSphere();o.boundingSphere=g.boundingSphere.clone();return o}

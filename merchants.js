@@ -89,7 +89,7 @@ function onward(f,T,dt,v=PACE){if(!near(f,95)||skip!==null){T.path=f.path=[];let
 const length=(a,l)=>{let d=0;for(const q of l){d+=far(a,q);a=q}return d},gate=t=>({x:h.towns.TOWN[t].gate[0],z:h.towns.TOWN[t].gate[1],r:1.5});
 const road=(a,b)=>h.route({x:a.x,z:a.z},{x:b.x,z:b.z,r:b.r||.8}),journey=(a,b)=>length(gate(a),road(gate(a),gate(b)))/PACE/HOUR;
 const dist=[];const hours=(a,b)=>dist[a*4+b]??=journey(a,b);
-function look(f,dt,act,o){f.t+=dt;if(skip!==null)return;const see=near(f,80);f.m.root.visible=see;if(see){f.m.base();h.pose(f.m,f.x,f.z,f.face,dt,{t:f.t,act,...o})}}
+function look(f,dt,act,o){f.t+=dt;if(skip!==null)return;const see=near(f,80);f.m.root.visible=see;if(see&&f.m.soon()){h.pose(f.m,f.x,f.z,f.face,dt,{t:f.t,act,...o})}}
 
 // ---- who sells what the town makes, and where its purse is kept
 const SELLER=[{food:'maren',timber:'corin',stone:'brannoc',iron:'brannoc',cloth:'ysolde'},{food:'greta',timber:'hamish',stone:'garrick',iron:'garrick',cloth:'sunniva'},{},{food:'zahra',timber:'idris',stone:'hakim',iron:'idris',cloth:'karima'}],INN=['maren','greta','','zahra'];
@@ -139,11 +139,11 @@ function trade(f,dt,talk){const m=f.peddle;if(!m)return false;const T=m.T;if(!T)
    if(skip!==null||!near(f,80)||far(f,w)<2.6){f.x=w.x;f.z=w.z}else{if(!T.way.length&&!f.path.length)set(f,T,[{...world(o,...FRONT),r:.7}]);if(go())return true;f.x=w.x;f.z=w.z}}
   // somebody has started to build here: find another place
   if(!T.buyer&&h.taken(o.x,o.z,2)){T.move=1;T.abed=0;T.st='strike';T.t=0;W.held(f.m.hand);return true}
-  if(bed){const l=world(o,.93,-1.02);if(!T.abed){T.abed=1;W.held(f.m.hand)}f.x=l.x;f.z=l.z;f.face=o.ry-PI/2;f.t+=dt;const see=skip===null&&near(f,80);f.m.root.visible=see;if(see&&f.m.base())h.pose(f.m,f.x,f.z,f.face,dt,{act:'abed',abed:h.lying(.17),t:f.t,near:true,turn:60,y:W.ground(o.x,o.z)});return true}
+  if(bed){const l=world(o,.93,-1.02);if(!T.abed){T.abed=1;W.held(f.m.hand)}f.x=l.x;f.z=l.z;f.face=o.ry-PI/2;f.t+=dt;const see=skip===null&&near(f,80);f.m.root.visible=see;if(see&&f.m.soon())h.pose(f.m,f.x,f.z,f.face,dt,{act:'abed',abed:h.lying(.17),t:f.t,near:true,turn:60,y:W.ground(o.x,o.z)});return true}
   if(T.abed){T.abed=0;f.x=w.x;f.z=w.z}
   // time to go home, or nothing left on the table
   if(!T.buyer&&(now>=T.go||!sum(T.cargo)&&q<17)&&q<19.5-hours(T.to,m.t)&&q>6.2&&!danger(m.t)){T.st='strike';T.t=0;W.held(f.m.hand);return true}
-  f.face=o.ry;const c=T.buyer;f.t+=dt;if(skip===null){const see=near(f,80);f.m.root.visible=see;if(see&&f.m.base())h.pose(f.m,f.x,f.z,f.face,dt,{t:f.t,act:c&&c.buy&&c.buy.st==='at'?'chat':sin(f.t*.11+b.i*2)>.35?'wipe':'stand',look:near(f,4.5)?p:null})}
+  f.face=o.ry;const c=T.buyer;f.t+=dt;if(skip===null){const see=near(f,80);f.m.root.visible=see;if(see&&f.m.soon())h.pose(f.m,f.x,f.z,f.face,dt,{t:f.t,act:c&&c.buy&&c.buy.st==='at'?'chat':sin(f.t*.11+b.i*2)>.35?'wipe':'stand',look:near(f,4.5)?p:null})}
   if(!T.buyer&&(T.gap-=dt)<0){T.gap=6+R()*8;if(q>7&&q<18.6&&!danger(T.to))customer(m)}return true}
  if(T.st==='strike'){tie(b,T.tie,dt);T.tent.up=max(0,1-T.t/9);const w=world(T.tent,...FRONT);if(T.t<.3+dt){f.x=w.x;f.z=w.z}f.face=T.tent.ry+PI;still('pick');if(T.t<9.5)return true;drop(T.tent);T.tent=null;load(b,1);b.led=1;b.trail=[[f.x,f.z],[b.x,b.z]];T.spot=null;if(T.move){T.move=0;T.spot=place(T.to);if(T.spot){T.st='come';set(f,T,[{...world(T.spot,...FRONT),r:.5}]);return true}}T.st='back';T.hi=0;set(f,T,road(f,edge(m.t)));if(near(f,40))h.log(`${first(f)} packs up the tent and sets off home to ${NAME(m.t)}.`,'b');return true}
  if(T.st==='pay'){if(!T.there){if(go())return true;T.there=1;T.t=0}still(T.t<3?'chat':'pick');if(T.t<6)return true;settle(m,f);T.there=0;T.st='stable';set(f,T,[{...post(m.t,b.i),r:.6}]);return true}

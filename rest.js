@@ -35,7 +35,7 @@ Motion.ACTS.abed=(P,t,a)=>{const k=a.abed,s=Math.sin;P.hip=[0,k.y-.95,0];P.hr=[.
 // ---- the cover. flat: every point as it lies on a made bed
 const quilt=(col,w=1.0,l=1.35)=>{const k=new Kit(true);k.add(new T.PlaneGeometry(w,l,26,24).rotateX(-PI/2),(x,y,z)=>new T.Color(col).multiplyScalar(.82+.2*Math.abs(Math.sin(x*40)*Math.sin(z*40))+(Math.abs(z)>l/2-.09?.25:0)),0,0,0);const m=k.mesh(cloth);m.castShadow=false;m.material=m.material.clone();m.material.side=T.DoubleSide;return m};
 // back: how much of it is folded down towards the feet, 0 to 1. full: 1 with somebody under it
-function drape(m,back,full,half,top){const g=m.geometry,p=g.attributes.position;if(!m.userData.flat)m.userData.flat=p.array.slice();const F=m.userData.flat,c=m.userData.c||[0,0,0];let lo=1e9,hi=-1e9;for(let i=2;i<F.length;i+=3){lo=Math.min(lo,F[i]);hi=Math.max(hi,F[i])}
+function drape(m,back,full,half,top){if(!m.userData.flat&&m.geometry.index){const g=m.geometry;m.geometry=g.toNonIndexed();g.dispose()}const g=m.geometry,p=g.attributes.position;if(!m.userData.flat)m.userData.flat=p.array.slice();const F=m.userData.flat,c=m.userData.c||[0,0,0];let lo=1e9,hi=-1e9;for(let i=2;i<F.length;i+=3){lo=Math.min(lo,F[i]);hi=Math.max(hi,F[i])}
  const line=mix(lo,hi-.2,back);for(let i=0;i<F.length;i+=3){const x=F[i]-c[0],z=F[i+2];let y=F[i+1],Z=z,X=x;
   // folded cloth lies on top of the rest in loose waves
   if(z<line){const d=line-z;Z=line+.03+d*.22+.02*Math.sin(d*17);y+=.035+.05*Math.sin(Math.min(1,d*3)*PI/2)+.028*Math.sin(d*21+x*4)}

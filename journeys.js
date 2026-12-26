@@ -19,8 +19,9 @@ let net=null;function roads(){if(net)return net;const N=[],key=new Map(),at=(x,z
  const ends=[];for(const p of W.PATHS){let last=null;p.forEach((q,i)=>{const r=p[i-1];if(r){const n=Math.max(1,Math.round(Math.hypot(q[0]-r[0],q[1]-r[1])/5));for(let j=1;j<=n;j++){const c=at(r[0]+(q[0]-r[0])*j/n,r[1]+(q[1]-r[1])*j/n);join(last,c);last=c}}else last=at(q[0],q[1]);if(!i||i===p.length-1)ends.push(last)})}
  for(const e of ends)N.forEach((q,i)=>{if(i!==e&&far(q,N[e])<3.2)join(e,i)});return net=N}
 // the shortest way, where a metre across country counts for more than a metre of road. Gives the points to pass
-function route(a,b){const N=roads(),off=1.7,cost=N.map(q=>far(a,q)*off),from=N.map(()=>-1),done=N.map(()=>false);let best=far(a,b)*off,end=-1;
- for(;;){let i=-1;for(let j=0;j<N.length;j++)if(!done[j]&&(i<0||cost[j]<cost[i]))i=j;if(i<0||cost[i]>=best)break;done[i]=true;const t=cost[i]+far(N[i],b)*off;if(t<best){best=t;end=i}for(const[j,d]of N[i].to)if(cost[i]+d<cost[j]){cost[j]=cost[i]+d;from[j]=i}}
+function route(a,b){const N=roads(),off=1.7,cost=N.map(q=>far(a,q)*off),from=N.map(()=>-1),done=N.map(()=>false),H=[];let best=far(a,b)*off,end=-1;
+ const push=(c,i)=>{let n=H.length;H.push(null);while(n){const p=(n-1)>>1;if(H[p][0]<c||H[p][0]===c&&H[p][1]<i)break;H[n]=H[p];n=p}H[n]=[c,i]},pop=()=>{const t=H[0],e=H.pop();if(H.length){let n=0;for(;;){let l=2*n+1;if(l>=H.length)break;if(l+1<H.length&&(H[l+1][0]<H[l][0]||H[l+1][0]===H[l][0]&&H[l+1][1]<H[l][1]))l++;if(e[0]<H[l][0]||e[0]===H[l][0]&&e[1]<H[l][1])break;H[n]=H[l];n=l}H[n]=e}return t};cost.forEach((c,i)=>{if(c<best)push(c,i)});
+ while(H.length){const[c,i]=pop();if(done[i]||c!==cost[i])continue;if(c>=best)break;done[i]=true;const t=cost[i]+far(N[i],b)*off;if(t<best){best=t;end=i}for(const[j,d]of N[i].to)if(cost[i]+d<cost[j]){cost[j]=cost[i]+d;from[j]=i;push(cost[j],j)}}
  const o=[];for(let i=end;i>=0;i=from[i])o.unshift({x:N[i].x,z:N[i].z});
  // take the corners off, as a horse would
  const s=o.map((q,i)=>i&&i<o.length-1?{x:(o[i-1].x+q.x*2+o[i+1].x)/4,z:(o[i-1].z+q.z*2+o[i+1].z)/4}:q);s.push({x:b.x,z:b.z,r:b.r});return s}

@@ -8,7 +8,7 @@ const hash=(a,b)=>{const v=sin(a*127.1+b*311.7+9.3)*43758.5453;return v-Math.flo
 // ---- clear the ground: trees whose branches would hang over it, and the grass inside the fence
 for(let i=W.trees.length;i--;){const t=W.trees[i];if(!inside(t.x,t.z,2.6))continue;scene.remove(t.m);const f=W.culled.indexOf(t.m);if(f>=0)W.culled.splice(f,1);for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const x=Math.floor(t.x+a)+.5,z=Math.floor(t.z+b)+.5;if(Math.hypot(x-t.x,z-t.z)<.6)W.block[W.cell(x,z)]=0}W.trees.splice(i,1)}
 // the flowers and pebbles of the wild ground are all in a few big shapes: those that stood inside are folded away
-const a=W.undergrowth||[];for(const m of a){const p=m.geometry.attributes.position,v=p.array;let any=0;for(let i=0;i<v.length;i+=9)if(inside((v[i]+v[i+3]+v[i+6])/3,(v[i+2]+v[i+5]+v[i+8])/3,.1)){for(let j=0;j<9;j+=3){v[i+j]=v[i];v[i+j+1]=v[i+1]-3;v[i+j+2]=v[i+2]}any=1}if(any)p.needsUpdate=true}
+const a=W.undergrowth||[];for(const m of a){const p=m.geometry.attributes.position,v=p.array,ix=m.geometry.index;let any=0;if(ix){const q=ix.array;for(let i=0;i<q.length;i+=3){const[a,b,c]=[q[i]*3,q[i+1]*3,q[i+2]*3];if(inside((v[a]+v[b]+v[c])/3,(v[a+2]+v[b+2]+v[c+2])/3,.1)){q[i+1]=q[i+2]=q[i];any=1}}if(any)ix.needsUpdate=true;continue}for(let i=0;i<v.length;i+=9)if(inside((v[i]+v[i+3]+v[i+6])/3,(v[i+2]+v[i+5]+v[i+8])/3,.1)){for(let j=0;j<9;j+=3){v[i+j]=v[i];v[i+j+1]=v[i+1]-3;v[i+j+2]=v[i+2]}any=1}if(any)p.needsUpdate=true}
 const WAY=[[X-HX+.3,Z],[8.6,40.7],[4.4,42.2],[-1.6,42.6]];
 // laid again whenever the towns lay their paths afresh
 function lay(){W.ways.floor(X,Z,Math.hypot(HX,HZ),(x,z)=>inside(x,z,.1));W.ways.add(WAY)}

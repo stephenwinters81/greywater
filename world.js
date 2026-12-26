@@ -4,13 +4,14 @@ const World=(()=>{
 const{T,R,clamp,smooth,skin,soft,cloth,metal,glow,ghosts,strokes,Kit,box,cyl,cone,ico,ball,at,bend,lathe,shade,fade,C,stoneG,rockMesh,masonry,windy,mixc}=Models,PI=Math.PI; // x is east, z is south. Greywater is around 0, 20
 // ---- how big the land is: one long valley, much longer from north to south than it is wide. MID is its middle, and WIDE and LONG reach from there to the foot of the mountains
 const MID=195,WIDE=150,LONG=330,X0=-170,Z0=-160,NX=740,NZ=720; // the desert (sands.js) lies east of x 176
-const vn=(x,y)=>{const i=Math.floor(x),j=Math.floor(y),f=x-i,g=y-j,u=f*f*(3-2*f),v=g*g*(3-2*g),h=(a,b)=>{const q=Math.sin(a*127.1+b*311.7)*43758.5;return q-Math.floor(q)};return(h(i,j)*(1-u)+h(i+1,j)*u)*(1-v)+(h(i,j+1)*(1-u)+h(i+1,j+1)*u)*v};
+const vn=(x,y)=>{const i=Math.floor(x),j=Math.floor(y),f=x-i,g=y-j,u=f*f*(3-2*f),v=g*g*(3-2*g),A=Math.sin(i*127.1+j*311.7)*43758.5,B=Math.sin((i+1)*127.1+j*311.7)*43758.5,C=Math.sin(i*127.1+(j+1)*311.7)*43758.5,D=Math.sin((i+1)*127.1+(j+1)*311.7)*43758.5;return((A-Math.floor(A))*(1-u)+(B-Math.floor(B))*u)*(1-v)+((C-Math.floor(C))*(1-u)+(D-Math.floor(D))*u)*v};
 // metres past the foot of the mountains; less than nothing is inside the valley
 const vale=(x,z)=>{const a=x/WIDE,b=(z-MID)/LONG,e=Math.hypot(a,b)||1e-6;return(e-1)*e/Math.hypot(a/WIDE,b/LONG)},rim=(x,z)=>x<88?vale(x,z):Math.min(vale(x,z),Sands.rim(x,z));
 const far=(x,z)=>smooth(46,74,Math.hypot(x,z)); // 0 in and around Greywater, 1 out in the wilds
 // level places somebody has built on, and hollows that hold water: x, z, how far across, how high
 const FLATS=[{x:34,z:428,r:36,y:.9},{x:78,z:254,r:30,y:1.6,meadow:1}],POOLS=[{x:-24,z:452,r:33,d:3.4,y:.25},{x:-92,z:210,r:9,d:1.5,y:-.35},{x:-76,z:226,r:6,d:1.3,y:-.35},{x:-104,z:232,r:7,d:1.4,y:-.35},{x:98,z:158,r:12,d:2,y:.1},...Sands.OASES];
-const shore=(p,x,z)=>{const a=Math.atan2(x-p.x,z-p.z);return Math.hypot(x-p.x,z-p.z)/(1+.13*Math.sin(a*3+p.x)+.07*Math.sin(a*5+p.z))-p.r}; // metres from the water's edge
+const shore=(p,x,z)=>{const a=Math.atan2(x-p.x,z-p.z);return Math.hypot(x-p.x,z-p.z)/(1+.13*Math.sin(a*3+p.x)+.07*Math.sin(a*5+p.z))-p.r}, // metres from the water's edge
+ beyond=(p,x,z,d)=>{const a=x-p.x,b=z-p.z,r=(p.r+d)*1.2;return a*a+b*b>=r*r}; // sure to be more than d from it, without working out how far
 Object.assign(C,{stone:0x77758a,dstone:0x4c4a5e,wood:0x46332e,plank:0x6b4c3c,wall:0x9a8272,moss:0x3f5a50,glow:0xffb054,ivory:0xb9aebb});
 
 // ---- shape of the land
@@ -25,7 +26,7 @@ function valley(x,z){
   const d=Math.hypot(x-HILL.x,z-HILL.z);h+=7.5*(1-smooth(5,21,d));h*=d<6?.96+.04*d/6:1;
   const w=far(x,z);if(w>0){h+=w*smooth(4,26,Math.abs(z-riverZ(x)))*(7*vn(x*.017+3,z*.017+9)+2.2*vn(x*.055+20,z*.055+4)-3.6);
     for(const f of FLATS){const d=Math.hypot(x-f.x,z-f.z);if(d<f.r*1.5)h=f.y+(h-f.y)*smooth(f.r*.75,f.r*1.5,d)+Math.sin(x*.3)*Math.cos(z*.27)*.1}
-    for(const p of POOLS){const d=shore(p,x,z);if(d<16){h=(p.y+.55)+(h-p.y-.55)*smooth(1,16,d);h-=(p.d+.55)*smooth(2.4,-p.r*.5,d)}}}
+    for(const p of POOLS){if(beyond(p,x,z,16))continue;const d=shore(p,x,z);if(d<16){h=(p.y+.55)+(h-p.y-.55)*smooth(1,16,d);h-=(p.d+.55)*smooth(2.4,-p.r*.5,d)}}}
   const e=rim(x,z);h+=smooth(-16,0,e)*(6+2.4*Math.sin(x*.11+1)*Math.cos(z*.13)+.9*Math.sin(x*.37+z*.21));
   const r=Math.abs(z-riverZ(x));return h*smooth(1.6,6,r)-2.1*(1-smooth(1.6,4.3,r))}
 // how far it is to the middle of the nearest running water: the brook in the valley, or the great river in the desert, measured from its edge
@@ -39,8 +40,10 @@ function segd(x,z,a,b){const dx=b[0]-a[0],dz=b[1]-a[1],t=clamp(((x-a[0])*dx+(z-a
 // the long roads out of the valley town, and the trails that leave them
 const FARROADS=[[[0,34],[-3,42],[-2,52],[-12,76],[-38,102],[-56,138],[-44,176],[-10,202],[30,230],[56,266],[52,304],[20,334],[-8,360],[-4,390],[14,412],[24,417.5],[31,424]],[[31,424],[33,430],[31,438],[21,442.5],[14,441.6]],[[31,424],[40,424],[50,431.5],[46,440],[37,444],[31,438]],[[24,417.5],[17,424],[17,432],[21,442.5]],[[40,424],[43,419.6]],
  [[-41,12],[-62,17],[-86,26],[-104,20]],[[37,26],[54,32],[72,48],[84,76],[80,108],[92,134]],[[-56,138],[-78,146],[-96,152]],[[30,230],[62,222],[92,206]],[[-10,202],[-36,222],[-62,248]],[[20,334],[48,342],[76,340]],[[-28,-33],[-46,-46],[-58,-66]],[[52,304],[84,296],[100,274]],...Sands.ROADS];
-const PATHS=[...ROADS],segs=[],lay=p=>{for(let i=1;i<p.length;i++){const a=p[i-1],b=p[i];segs.push([a,b,Math.min(a[0],b[0]),Math.max(a[0],b[0]),Math.min(a[1],b[1]),Math.max(a[1],b[1])])}};PATHS.forEach(lay);
-const pathDist=(x,z)=>{let m=99;for(const[a,b,x0,x1,z0,z1]of segs)if(x>x0-m&&x<x1+m&&z>z0-m&&z<z1+m)m=Math.min(m,segd(x,z,a,b));return m+Math.sin(x*1.3)*Math.sin(z*1.1)*.3};
+const nearby=new Map(),PATHS=[...ROADS],segs=[],lay=p=>{nearby.clear();for(let i=1;i<p.length;i++){const a=p[i-1],b=p[i];segs.push([a,b,Math.min(a[0],b[0]),Math.max(a[0],b[0]),Math.min(a[1],b[1]),Math.max(a[1],b[1])])}};PATHS.forEach(lay);
+// for each square of eight metres, the only stretches of path that can be the nearest to a spot inside it. Forgotten whenever a path is laid or taken up
+const around=(x,z)=>{const i=Math.floor(x/8),j=Math.floor(z/8),k=i*100003+j;let l=nearby.get(k);if(!l){const X=i*8+4,Z=j*8+4,d=segs.map(s=>segd(X,Z,s[0],s[1]));let m=1e9;for(const v of d)if(v<m)m=v;l=segs.filter((s,n)=>d[n]<=m+11.4);nearby.set(k,l)}return l};
+const pathDist=(x,z)=>{let m=99;for(const[a,b,x0,x1,z0,z1]of around(x,z))if(x>x0-m&&x<x1+m&&z>z0-m&&z<z1+m)m=Math.min(m,segd(x,z,a,b));return m+Math.sin(x*1.3)*Math.sin(z*1.1)*.3};
 const farRoad=(x,z)=>{let m=99;for(const p of FARROADS)for(let i=1;i<p.length;i++)m=Math.min(m,segd(x,z,p[i-1],p[i]));return m}; // the scenery round Greywater was laid out before these roads: this keeps it off them
 
 // how much of a spot is paved: the village streets, the square and the smith's yard
@@ -90,7 +93,7 @@ const cobbleT=tile('#4a4348',(g,every)=>{const n=11,q=512/n;for(let j=0;j<n+1&&j
 const TILE=35,tiles=new Map(),tint=(()=>{const c=new T.Color(),k=n=>new T.Color(n),grass=k(0x38524c),dry=k(0x5c4a66),path=k(0x8d7680),mud=k(0x3a3446),rock=k(0x5d5975),cob=k(0x857f92),lush=k(0x4d6a4c),needle=k(0x4a4340),heath=k(0x54465c),moor=k(0x6b6a4a),bog=k(0x2f4038),track=k(0x6a5c58);
   // colour, paving and bare earth at a spot
   return(x,z)=>{if(x>220)return Sands.tint(x,z,c,pathDist(x,z));const d=pathDist(x,z),r=Math.abs(z-riverZ(x)),e=rim(x,z)+66,w=far(x,z);c.copy(grass).lerp(dry,clamp(Math.sin(x*.19+Math.sin(z*.2)*2)*.5+.25,0,1)*.75);let bare=0;
-    if(w>0){const b=wild(x,z);c.lerp(needle,b.wood*w*.55);c.lerp(heath,b.heath*w*.75);c.lerp(moor,b.open*w*.35);c.lerp(bog,b.bog*w*.8);bare=b.wood*w*.32;for(const p of POOLS)c.lerp(mud,1-smooth(-1,2.6,shore(p,x,z)))}
+    if(w>0){const b=wild(x,z);c.lerp(needle,b.wood*w*.55);c.lerp(heath,b.heath*w*.75);c.lerp(moor,b.open*w*.35);c.lerp(bog,b.bog*w*.8);bare=b.wood*w*.32;for(const p of POOLS)if(!beyond(p,x,z,2.6))c.lerp(mud,1-smooth(-1,2.6,shore(p,x,z)))}
     c.lerp(rock,smooth(51,58,e)*.85);const qd=Math.hypot(x-QUARRY.x,z-QUARRY.z);c.lerp(rock,(1-smooth(5,11,qd))*.75);c.lerp(mud,1-smooth(2.6,5,r));const pv=paved(x,z),dirt=Math.max(bare,1-smooth(.7,1.9,d),(1-smooth(2.6,4.6,r))*.9,(1-smooth(5,11,qd))*.8,smooth(51,58,e));if(d<2.2)c.lerp(w>.5?track:path,1-smooth(.8,2,d));c.lerp(cob,pv*.9);if(pv<.2&&dirt<.3)c.lerp(lush,clamp(Math.sin(x*.31+2)*Math.cos(z*.27+Math.sin(x*.1)*2)*.7,0,.6));if(x>140){const t=smooth(140,220,x),was=c.clone(),b=Sands.tint(x,z,c,d);c.lerp(was,1-t);return[c,pv+(b[1]-pv)*t,dirt+(b[2]-dirt)*t,d]}return[c,pv,dirt,d]}})();
 for(let i=0;i<301*301*2;i++)R(); // the scenery after this was laid out with these numbers already used up
 const landM=(()=>{const m=soft.clone();m.side=T.FrontSide;m.map=meadowT;m.bumpMap=null;m.extensions={derivatives:true};
@@ -101,7 +104,7 @@ float cliff=smoothstep(.86-.18*dz,.74-.18*dz,normalize(vBn).y+(rk-.5)*.16);gH=mi
 diffuseColor.rgb*=mix(mix(me*1.32,ea*1.3,dw),co*1.16,cw)*(.78+.44*cv);diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.33,.31,.42),vec3(.62,.38,.24)*(.8+.3*sin(vB.y*3.4+2.*cv)),dz)*(.45+1.1*rk),cliff*.9);`)
 .replace('#include <normal_fragment_maps>',`{float fade=1.-smoothstep(10.,38.,length(vViewPosition));vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition);vec2 dh=vec2(dFdx(gH),dFdy(gH))*.055*fade;vec3 r1=cross(sy,normal),r2=cross(normal,sx);float de=dot(sx,r1);vec3 gr=sign(de)*(dh.x*r1+dh.y*r2);normal=normalize(abs(de)*normal-gr);}`)};return m})();
 function*makeTile(i,j){const id=i+','+j;if(tiles.has(id))return;const x0=-70+i*TILE,z0=-70+j*TILE,near=Math.hypot(x0+TILE/2,z0+TILE/2)<64,S=near?75:50,q=TILE/S,n=S+3,p=[],nr=[],a=[],sp=[],uv=[],ix=[];
-  for(let b=-1;b<=S+1;b++){if(b%3===0)yield;for(let e=-1;e<=S+1;e++){const X=clamp(e,0,S),Z=clamp(b,0,S),x=x0+X*q,z=z0+Z*q,skirt=X!==e||Z!==b,[c,pv,dirt,d]=tint(x,z),y=height(x,z)-(d<1.4?.045*(1-smooth(.6,1.4,d)):0),s=.92+Math.abs(Math.sin(x*91.7+z*47.3)*1e4%1)*.12;p.push(x,y+(skirt?-.5:s*.25-.245),z);const gx=height(x+.3,z)-height(x-.3,z),gz=height(x,z+.3)-height(x,z-.3),l=Math.hypot(gx,.6,gz);nr.push(-gx/l,.6/l,-gz/l);a.push(c.r*s,c.g*s,c.b*s);sp.push(pv,dirt);uv.push(x*44/140+22,22-z*44/140)}}
+  for(let b=-1;b<=S+1;b++){yield;for(let e=-1;e<=S+1;e++){const X=clamp(e,0,S),Z=clamp(b,0,S),x=x0+X*q,z=z0+Z*q,skirt=X!==e||Z!==b,[c,pv,dirt,d]=tint(x,z),y=height(x,z)-(d<1.4?.045*(1-smooth(.6,1.4,d)):0),s=.92+Math.abs(Math.sin(x*91.7+z*47.3)*1e4%1)*.12;p.push(x,y+(skirt?-.5:s*.25-.245),z);const gx=height(x+.3,z)-height(x-.3,z),gz=height(x,z+.3)-height(x,z-.3),l=Math.hypot(gx,.6,gz);nr.push(-gx/l,.6/l,-gz/l);a.push(c.r*s,c.g*s,c.b*s);sp.push(pv,dirt);uv.push(x*44/140+22,22-z*44/140)}}
   for(let b=0;b<n-1;b++)for(let e=0;e<n-1;e++){const k=b*n+e;ix.push(k,k+n,k+1,k+1,k+n,k+n+1)}const g=new T.BufferGeometry();for(const[k,l,w]of[['position',p,3],['normal',nr,3],['color',a,3],['sp',sp,2],['uv',uv,2]])g.setAttribute(k,new T.Float32BufferAttribute(l,w));g.setIndex(ix);const o=new T.Mesh(g,landM);o.receiveShadow=true;o.userData.land=1;scene.add(o);const L={o,i,j,x:x0+TILE/2,z:z0+TILE/2,extra:[]};tiles.set(id,L);for(const f of onTile)yield*f(L)}
 const onTile=[]; // others may add to a square of land when it is made
 // ---- the land can change after it is made: a new path is worn or laid, plants are cleared for a floor. clear() takes all of it up again
@@ -115,16 +118,16 @@ const ways=(()=>{let was=0;const laid=[],bare=[],cut=[];
     // points: [[x, z], …]
     add(points){if(!was)was=segs.length;lay(points);laid.push(points);tread(...box(points));for(let i=1;i<points.length;i++){const a=points[i-1],b=points[i],q={X:(a[0]+b[0])/2,Z:(a[1]+b[1])/2,r:Math.hypot(a[0]-b[0],a[1]-b[1])/2+1.5,test:(x,z)=>segd(x,z,a,b)<1.15,of:points};bare.push(q);clear(q)}},
     // points: a path that was laid, floor: what floor() gave back. The plants come back, except where something else still needs the ground
-    lift(points,floor){for(let i=bare.length;i--;)if(bare[i]===floor||points&&bare[i].of===points)bare.splice(i,1);for(let i=cut.length;i--;){const[o,j,w]=cut[i],a=o.instanceMatrix.array,x=a[j+12],z=a[j+14];if(bare.some(q=>Math.abs(x-q.X)<=q.r&&Math.abs(z-q.Z)<=q.r&&q.test(x,z)))continue;a.set(w,j);o.instanceMatrix.needsUpdate=true;cut.splice(i,1)}const n=laid.indexOf(points);if(n<0)return;laid.splice(n,1);segs.length=was;laid.forEach(lay);tread(...box(points))},
+    lift(points,floor){for(let i=bare.length;i--;)if(bare[i]===floor||points&&bare[i].of===points)bare.splice(i,1);for(let i=cut.length;i--;){const[o,j,w]=cut[i],a=o.instanceMatrix.array,x=a[j+12],z=a[j+14];if(bare.some(q=>Math.abs(x-q.X)<=q.r&&Math.abs(z-q.Z)<=q.r&&q.test(x,z)))continue;a.set(w,j);o.instanceMatrix.needsUpdate=true;cut.splice(i,1)}const n=laid.indexOf(points);if(n<0)return;laid.splice(n,1);segs.length=was;nearby.clear();laid.forEach(lay);tread(...box(points))},
     floor(X,Z,r,test){const q={X,Z,r,test:test||((x,z)=>Math.hypot(x-X,z-Z)<r)};bare.push(q);clear(q);return q},
-    clear(){for(let i=cut.length;i--;){const[o,j,w]=cut[i];o.instanceMatrix.array.set(w,j);o.instanceMatrix.needsUpdate=true}cut.length=bare.length=0;if(was)segs.length=was;for(const l of laid)tread(...box(l));laid.length=0},get laid(){return laid}}})();
+    clear(){for(let i=cut.length;i--;){const[o,j,w]=cut[i];o.instanceMatrix.array.set(w,j);o.instanceMatrix.needsUpdate=true}cut.length=bare.length=0;if(was)segs.length=was;nearby.clear();for(const l of laid)tread(...box(l));laid.length=0},get laid(){return laid}}})();
 // what kind of country a spot is. The four shares add up to about one
 function wild(x,z){const a=vn(x*.0125+40,z*.0125+7)*.72+vn(x*.041+3,z*.041+61)*.28,b=vn(x*.0105+90,z*.0105+30),wood=smooth(.4,.55,a),bog=(1-wood*.7)*smooth(.34,.2,b),heath=(1-wood)*(1-bog)*smooth(.46,.62,b);return{wood,bog,heath,open:Math.max(0,1-wood-bog-heath)}}
 // beyond the squares there is only a rough sheet, lost in haze
 {const g=new T.PlaneGeometry(340,NZ,28,60);g.rotateX(-PI/2);g.translate(X0+170,0,Z0+NZ/2);const p=g.attributes.position;for(let i=0;i<p.count;i++)p.setY(i,height(p.getX(i),p.getZ(i))-4.5);g.computeVertexNormals();scene.add(new T.Mesh(g,new T.MeshLambertMaterial({color:0x3d5048})));const f=new T.PlaneGeometry(370,440,37,44);f.rotateX(-PI/2);f.translate(385,0,290);const l=f.attributes.position;for(let i=0;i<l.count;i++)l.setY(i,height(l.getX(i),l.getZ(i))-4.5);f.computeVertexNormals();const fc=[],ft=new T.Color();for(let i=0;i<l.count;i++){Sands.tint(l.getX(i),l.getZ(i),ft,9);fc.push(ft.r,ft.g,ft.b)}f.setAttribute('color',new T.Float32BufferAttribute(fc,3));scene.add(new T.Mesh(f,new T.MeshLambertMaterial({color:0xe8e0d8,vertexColors:true})))}
 function landNear(px,pz,reach,most){let made=0;const I=Math.floor((px+70)/TILE),J=Math.floor((pz+70)/TILE),K=Math.ceil(reach/TILE);const l=[];for(let j=J-K;j<=J+K;j++)for(let i=I-K;i<=I+K;i++){if(tiles.has(i+','+j))continue;const x=-70+(i+.5)*TILE,z=-70+(j+.5)*TILE,d=Math.hypot(x-px,z-pz);if(d<reach&&rim(x,z)<40)l.push([d,i,j])}l.sort((a,b)=>a[0]-b[0]);for(const[,i,j]of l){if(made++>=most)break;for(const _ of makeTile(i,j));}return l}
 // a little at a time, unless you are about to step off the edge of what there is
-let job=null;function landWork(px,pz){if(!tiles.has(Math.floor((px+70)/TILE)+','+Math.floor((pz+70)/TILE))){job=null;landNear(px,pz,60,9)}const t=performance.now();while(performance.now()-t<2.2){if(!job){const l=landNear(px,pz,132,0);if(!l.length)return;job=makeTile(l[0][1],l[0][2])}if(job.next().done)job=null}}
+let job=null;function landWork(px,pz){if(!tiles.has(Math.floor((px+70)/TILE)+','+Math.floor((pz+70)/TILE))){job=null;landNear(px,pz,60,9)}const t=performance.now(),most=Swift.left(2.2);while(performance.now()-t<most){if(!job){const l=landNear(px,pz,132,0);if(!l.length)return;job=makeTile(l[0][1],l[0][2])}if(job.next().done)job=null}}
 let tide=0;const water=new T.Mesh(new T.PlaneGeometry(270,22,226,14).rotateX(-PI/2),new T.MeshPhongMaterial({color:0x27406e,emissive:0x101a38,shininess:60,specular:0x5c4a78,transparent:true,opacity:.88}));water.position.y=-.62;scene.add(water);// ripples: a bumpy surface that slides slowly downstream
 const rip=meadowT.clone();rip.needsUpdate=true;rip.repeat.set(54,5);water.material.bumpMap=rip;water.material.bumpScale=.1;
 const wy=Float32Array.from({length:water.geometry.attributes.position.count},(_,i)=>i<2109?R()*6:Math.random()*6);

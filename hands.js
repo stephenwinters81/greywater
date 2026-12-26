@@ -100,7 +100,7 @@ function show(){if(!camping()){if(tent&&(!tent.g||!near(tent,60)))strike();retur
 // called for each person in turn. True: a hired hand from another town with nothing to do just now, by the fire or asleep in the tent
 function visit(f,dt,talk){const o=f.hired;if(!o||o.key!=='timber'||o.st==='come'||f.pit||f.yd||f.errand&&f.errand.steps||f.down>0||f.flee>0)return false;const p=tentAt(),i=hired.filter(q=>q.key==='timber').indexOf(o),q=h.hour(),see=near(f,80),night=q<6||q>20.8;f.errand='hired';f.t+=dt;f.hidden=false;f.m.root.visible=see;const pose=(act,x)=>{if(see)h.pose(f.m,f.x,f.z,f.face,dt,{t:f.t,act,...x})};if(talk){f.face=Math.atan2(h.hero().x-f.x,h.hero().z-f.z);pose('chat',{look:h.hero()});return true}
  const seat=world(p,i%2?1.3:-1.3,i>1?2.6:1.6),bed=world(p,[-.75,.75,0][i%3],-2.2),door=world(p,0,.1),to=night?door:seat;
- if(night&&f.abed_){f.x=bed.x;f.z=bed.z;f.face=p.ry;if(see&&f.m.base())h.pose(f.m,f.x,f.z,f.face,dt,{act:'abed',abed:h.lying(.15),t:f.t,near:true,turn:60,y:W.ground(bed.x,bed.z)});return true}if(f.abed_){f.abed_=0;f.x=door.x;f.z=door.z;f.path=[]}
+ if(night&&f.abed_){f.x=bed.x;f.z=bed.z;f.face=p.ry;if(see&&f.m.soon())h.pose(f.m,f.x,f.z,f.face,dt,{act:'abed',abed:h.lying(.15),t:f.t,near:true,turn:60,y:W.ground(bed.x,bed.z)});return true}if(f.abed_){f.abed_=0;f.x=door.x;f.z=door.z;f.path=[]}
  if(gap(f,to)>1){if(!see){f.x=to.x;f.z=to.z}else{if(!f.path.length)f.path=h.find(to.x,to.z,.5,f.x,f.z);if(f.path.length){h.life().walk(f,dt,1.35);pose('');return true}f.x=to.x;f.z=to.z}}
  f.path=[];if(night){f.abed_=1;return true}const c=world(p,0,1.5);f.face=Math.atan2(c.x-f.x,c.z-f.z);pose('stand');return true}
 

@@ -10,7 +10,7 @@ function tone(f,vol,dur,o={}){const c=on();if(!c)return;const t=c.currentTime+(o
 const v=(x,d=.12)=>x*(1-d+R()*d*2);
 // recorded footsteps, in treads.js, made ready the first time they are needed
 const feet={};let side=1;const LOUD={grass:.4,leaves:.4,dirt:.52,stone:.74,wood:.84,mud:.56,snow:.5,water:.42};
-function ready(){if(typeof TREADS!=='object')return false;const c=on();if(!c)return false;if(feet.c!==c){feet.c=c;for(const k in TREADS){const l=feet[k]={b:[],last:-1};for(const d of TREADS[k])c.decodeAudioData(Uint8Array.from(atob(d),q=>q.charCodeAt(0)).buffer).then(b=>l.b.push(b),()=>{})}}return true}
+function ready(){if(typeof TREADS!=='object')return false;const c=on();if(!c)return false;if(feet.c!==c){feet.c=c;const all=[];for(const k in TREADS){const l=feet[k]={b:[],last:-1};TREADS[k].forEach((d,i)=>all.push([i,l,d]))}all.sort((a,b)=>a[0]-b[0]);const next=()=>{const q=all.shift();if(!q||feet.c!==c)return;c.decodeAudioData(Uint8Array.from(atob(q[2]),q=>q.charCodeAt(0)).buffer).then(b=>q[1].b.push(b),()=>{});setTimeout(next,20)};next()}return true}
 // one foot on one surface. Never the same recording twice running, and never at quite the same pitch or strength
 function tread(k,vol=1,o={}){if(!ready())return false;const l=feet[k];if(!l||!l.b.length)return false;let i=R()*l.b.length|0;if(l.b.length>1&&i===l.last)i=(i+1)%l.b.length;l.last=i;const c=feet.c,t=c.currentTime+(o.at||0),s=c.createBufferSource(),g=c.createGain(),f=c.createBiquadFilter(),p=c.createStereoPanner();s.buffer=l.b[i];s.playbackRate.value=v(o.rate||1,.06);g.gain.value=v(LOUD[k]*vol,.16)*.42;f.type='lowpass';f.frequency.value=o.dull||12000;p.pan.value=(o.pan||0);s.connect(f);f.connect(g);g.connect(p);p.connect(out);s.start(t);return true}
 const S={hiss,tone,tread,

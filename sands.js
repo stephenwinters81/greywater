@@ -2,7 +2,7 @@
 // north to south through the middle of it. Only the shape and the colour of the land are here. World (world.js) asks for both.
 // The town, the boats and everything that grows are in desert.js.
 const Sands=(()=>{const{T,clamp,smooth}=Models,PI=Math.PI,{sin,cos,hypot,abs}=Math;
-const vn=(x,y)=>{const i=Math.floor(x),j=Math.floor(y),f=x-i,g=y-j,u=f*f*(3-2*f),v=g*g*(3-2*g),h=(a,b)=>{const q=sin(a*127.1+b*311.7)*43758.5;return q-Math.floor(q)};return(h(i,j)*(1-u)+h(i+1,j)*u)*(1-v)+(h(i,j+1)*(1-u)+h(i+1,j+1)*u)*v},mix=(a,b,k)=>a+(b-a)*k;
+const vn=(x,y)=>{const i=Math.floor(x),j=Math.floor(y),f=x-i,g=y-j,u=f*f*(3-2*f),v=g*g*(3-2*g),A=sin(i*127.1+j*311.7)*43758.5,B=sin((i+1)*127.1+j*311.7)*43758.5,C=sin(i*127.1+(j+1)*311.7)*43758.5,D=sin((i+1)*127.1+(j+1)*311.7)*43758.5;return((A-Math.floor(A))*(1-u)+(B-Math.floor(B))*u)*(1-v)+((C-Math.floor(C))*(1-u)+(D-Math.floor(D))*u)*v},mix=(a,b,k)=>a+(b-a)*k;
 // ---- how big it is, where the town stands, and the way in
 const MX=402,MZ=290,WIDE=142,LONG=190,TOWN={x:350,z:292,r:34,y:1};
 const PASS=[[100,274],[124,280],[150,289],[176,294],[202,285],[230,280],[266,285]];
@@ -23,7 +23,7 @@ const dunes=(x,z)=>{const w=vn(x*.013+3,z*.013+8)*3.2,a=vn(x*.019+60,z*.019+2);r
 function height(x,z){const e=bank(x,z),r=rim(x,z),t=hypot(x-TOWN.x,z-TOWN.z),out=smooth(16,58,e)*smooth(TOWN.r*.8,TOWN.r*1.7,t),track=smooth(258,300,x);
  let h=.9+.5*vn(x*.07,z*.07)+.12*sin(x*.31)*cos(z*.27);h+=out*dunes(x,z)*track+(1-track)*2.2*vn(x*.03,z*.03);
  h=mix(TOWN.y+.07*sin(x*.3)*cos(z*.27),h,smooth(TOWN.r*.72,TOWN.r*1.25,t));
- for(const p of OASES){const d=shore(p,x,z);if(d<22){h=(p.y+.5)+(h-p.y-.5)*smooth(1,22,d);h-=(p.d+.5)*smooth(2.4,-p.r*.5,d)}}
+ for(const p of OASES){const X=x-p.x,Z=z-p.z,R=(p.r+22)*1.2;if(X*X+Z*Z>=R*R)continue;const d=shore(p,x,z);if(d<22){h=(p.y+.5)+(h-p.y-.5)*smooth(1,22,d);h-=(p.d+.5)*smooth(2.4,-p.r*.5,d)}}
  h+=smooth(-16,0,r)*(6+2.2*sin(x*.13+1)*cos(z*.11)+1.2*sin(x*.31+z*.23))*smooth(1,16,e);
  return mix(.35,h,smooth(-.5,11,e))-3.1*smooth(1,-5,e)}
 // ---- the roads, the lanes of the town, and what is paved
