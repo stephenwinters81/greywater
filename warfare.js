@@ -13,7 +13,7 @@ const YOU=Realm.YOU,DAY=W.DAY,R=Math.random,PI=Math.PI,{clamp}=W,END=['Goodbye.'
 const HIRE=40,MOST=6,ALL=40,HOLD=30,THEIRS=40,DUES=40,KEEP=200,QUIET=()=>(2+R()*2)*DAY,SAFE=()=>(4+R()*2)*DAY,ROB=20,WARN=DAY*.5,ANGER=35;
 const fresh=()=>({next:QUIET(),safe:SAFE(),fate:'',day:DAY,dues:[0,0,0,0],told:null,paid:0});let n=fresh(),w=null,refund=0,tick=0;
 const name=t=>t===2?(h.estate.open()?h.estate.E.name:'your town'):Realm.NAMES[t],side=o=>o===YOU?'you':Realm.NAMES[o],coins=c=>`${c.toLocaleString('en-AU')} coin${c===1?'':'s'}`;
-const folk=()=>h.life.folk,of=e=>e.own?2:e.town||0;// which town somebody belongs to
+const folk=()=>h.life.folk,of=e=>e.aid??(e.own?2:e.town||0);// which town somebody belongs to
 const centre=t=>h.towns.TOWN[t];const home={get x(){return centre(2).x},get z(){return centre(2).z},name:'your town'};
 let ways_=null;home.names=['north','south','east','west'];Object.defineProperties(home,{name:{get:()=>name(2)},ways:{get:()=>ways()},mark:{get:()=>{const q=till();return q?q.spot:null}}});
 const open_=(x,z)=>{for(let r=0;r<9;r+=.6)for(let a=0;a<6.3;a+=.5){const X=x+Math.cos(a)*r,Z=z+Math.sin(a)*r;if(W.free(X,Z))return{x:X,z:Z}}return{x,z}};

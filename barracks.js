@@ -358,7 +358,7 @@ function inside(f,dt,talk,to,p){f.t+=dt;f.m.root.visible=true;f.hidden=to==='sle
  if(f.up){const u=f.up,b=f.cot,q=foot(b);u.y=clamp(u.y+u.d*dt*.8,0,b.h-.35);f.x=q.x;f.z=q.z-.3*u.y/1.4;f.face=PI;if(u.d>0&&u.y>=b.h-.36){asleep(f);return false}if(u.d<0&&u.y<=0){f.up=null;f.cot=null;f.z=q.z;return false}pose('rungs',{t:u.y*1.6,y:u.y,turn:20});return false}
  const s=f.seat;
  if(to==='hall'&&s&&f.sat){f.x=X+s.x;f.z=Z+s.z;f.face=s.f;const o={tt:f.t,sd:f.sd??=R()*6,go:-1,turn:9};let act='tipple';const mates=mine().filter(q=>q.rs==='in'&&q.sat&&q.seat&&q.seat.t===s.t);if(talk){act='gab';o.look=p}else if(s.t==='desk')act='ledger';else if(s.t==='fire')act=s.n?'sit':'hone';else if(s.t==='dice'&&mates.length>1){act='dicing';const k=t%8.4,w=mates.sort((a,b)=>a.seat.n-b.seat.n)[Math.floor(t/8.4)%mates.length];o.go=w===f&&k<3.2?k/3.2:-1}
-  hold(f,act==='tipple'?'mug':act==='hone'?'blade':'');pose(act,o);return false}
+  if(act==='tipple'&&L.sups&&L.sups(f,s))act='sup';hold(f,act==='sup'?'spoon':act==='tipple'?'mug':act==='hone'?'blade':'');pose(act,o);return false}
  if(f.sat){f.sat=false;const b=behind(s);f.x=b.x;f.z=b.z;f.path=[];f.seat=null;hold(f)}
  if(talk){pose('chat',{look:p});return false}
  if(to!=='hall')f.seat=null;if(to==='hall'&&!f.seat){f.seat=pickSeat(f);f.path=[]}if(to==='sleep'&&!f.cot){f.cot=pickBed(f);f.path=[]}if(to!=='sleep')f.cot=null;

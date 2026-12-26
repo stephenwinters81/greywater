@@ -56,11 +56,13 @@ const LOUD={grunt:.55,squeal:.8,deer:.8,howl:.8,growl:.85,snarl:1,snap:.8,yelp:.
 // a bow let go beside you, and an arrow going into wood
 function shot(k,x,z){const to=on()&&spot(x,z,.7,45,2);if(to)call(to,k,1,.75)||hiss(to,'lowpass',900,1,.5,.06)}
 function cry(k,x,z,low=1){if(!on())return;const to=spot(x,z,LOUD[k]||.6,k==='howl'||k==='jackal'?70:38,k==='howl'?8:4);if(!to)return;k==='howl'?C.howl(to):k==='baa'?C.baa(to):k==='neigh'?C.whinny(to):k==='bark'?C.bark(to):['grunt','squeal','deer'].includes(k)?call(to,k,low,.8):call(to,k,low)||(k==='jackal'?[0,.5,.85,1.1].forEach((at,i)=>{tone(to,v(620+i*70,.06),.2,.34,{at,attack:.05,to:v(980,.08)})}):k==='snap'?tone(to,180,.3,.05,{to:90}):C.bark(to,k==='yelp'?.6:1.5))}
+// something outside, heard through the wall when you are indoors: softer, and only the low part of it
+function yon(x,z,vol,reach,dur){if(!World.room.on)return spot(x,z,vol,reach,dur);const g=spot(x,z,vol*.6,reach,dur);if(!g)return g;const f=ctx.createBiquadFilter();f.type='lowpass';f.frequency.value=900;f.connect(g);return f}
 let T={growl:.2,cock:4,bird:1,hen:2,sheep:3,dog:8,caw:6,night:3,howl:25,mill:1,pop:0,drip:1,horse:9,gust:0,smith:0,t:0},G=.5;const due=(k,dt,next)=>{T[k]-=dt;if(T[k]>0)return false;T[k]=next();return true},pickOne=l=>l[R()*l.length|0];
-function update(dt,p){S=p;const c=on();if(!c)return;T.t+=dt;const t=T.t,day=p.day,town=1-sm(14,40,Math.min(Math.hypot(p.x,p.z-19),Math.hypot(p.x-33,p.z-430),Math.hypot(p.x-350,p.z-292)-8)),sand=p.x>176;
+function update(dt,p){S=p;const c=on();if(!c)return;T.t+=dt;const t=T.t,day=p.day,town=1-sm(14,40,Math.min(Math.hypot(p.x,p.z-19),Math.hypot(p.x-33,p.z-430),Math.hypot(p.x-350,p.z-292)-8)),shut=World.room.on,sand=shut?!!p.sand:p.x>176;
  // wind in the leaves, stronger on the hill
- G=.5+.3*Math.sin(t*.21)+.2*Math.sin(t*.53+2);const high=sm(1.5,7,p.high||0);const blown=sand?Desert.storm.now:0;level('wind',.05+.07*G+high*.12+blown*.34,p.x,p.z,1);beds.wind.f.setTargetAtTime(240+200*G+high*120+blown*(260+260*G),c.currentTime,1);level('leaves',sand?.004:.006+.016*G*(1-town*.5),p.x,p.z,1);
- const r=Math.abs(p.z-p.river),w=Math.pow(1-clamp(r/24,0,1),2);level('river',.32*w,p.x,p.river);level('brook',.12*w*w,p.x,p.river);if(w>.3&&due('drip',dt,()=>.1+R()*.5)){const to=spot(p.x+(R()-.5)*8,p.river+(R()-.5)*3,.35,18,.2);to&&C.drip(to)}
+ G=.5+.3*Math.sin(t*.21)+.2*Math.sin(t*.53+2);const high=shut?0:sm(1.5,7,p.high||0);const blown=sand?Desert.storm.now:0;level('wind',(.05+.07*G+high*.12+blown*.34)*(shut?.35:1),p.x,p.z,1);beds.wind.f.setTargetAtTime(240+200*G+high*120+blown*(260+260*G),c.currentTime,1);level('leaves',shut?0:sand?.004:.006+.016*G*(1-town*.5),p.x,p.z,1);
+ const r=Math.abs(p.z-p.river),w=shut?0:Math.pow(1-clamp(r/24,0,1),2);level('river',.32*w,p.x,p.river);level('brook',.12*w*w,p.x,p.river);if(w>.3&&due('drip',dt,()=>.1+R()*.5)){const to=spot(p.x+(R()-.5)*8,p.river+(R()-.5)*3,.35,18,.2);to&&C.drip(to)}
  let f=null,fd=16;for(const e of p.fires){const d=far(e.x,e.z);if(d<fd){fd=d;f=e}}level('fire',f?.2*Math.pow(1-fd/16,2):0,f?f.x:p.x,f?f.z:p.z);if(f&&due('pop',dt,()=>.03+R()*R()*.5)){const to=spot(f.x,f.z,.7*(.3+R()),16,.2);to&&C.pop(to)}
  // the cart: rumble, loose boards, hooves
  const k=p.cart;if(k){const d=far(k.x,k.z),q=Math.pow(clamp(1-d/34,0,1),1.8)*clamp(k.v/1.4,0,1.5);level('wheels',(k.stone?.62:.42)*q*(1+.35*Math.sin(t*23)*Math.sin(t*9.1)),k.x,k.z,.06);beds.wheels.f.setTargetAtTime(k.stone?300:170,c.currentTime,.2);
@@ -72,10 +74,10 @@ function update(dt,p){S=p;const c=on();if(!c)return;T.t+=dt;const t=T.t,day=p.da
  if(p.hens.length&&due('hen',dt,()=>1.2+R()*3)){const h=pickOne(p.hens),to=spot(h.x,h.z,.6,20,1);to&&C.cluck(to)}
  if(p.sheep.length&&due('sheep',dt,()=>1.8+R()*5)){const h=pickOne(p.sheep),to=spot(h.x,h.z,.5,40,1);to&&C.baa(to,h.s<.8?1.35:1)}
  if(due('dog',dt,()=>9+R()*16)){const h=pickOne(p.dogs),to=spot(h.x,h.z,.42,34,1);to&&C.bark(to,h.big)}
- const wx=World.wx||{rain:0,snow:0},shut=World.room.on;level('rain',(shut?.05:.2)*wx.rain,p.x,p.z,.8);level('patter',(shut?.09:.05)*wx.rain*(.75+.25*Math.sin(t*1.7)),p.x,p.z,.8);
- if(day>.25&&wx.rain<.3&&wx.snow<.6&&due('bird',dt,()=>(.7+R()*3.2)/(.4+day))){const a=R()*6.3,d=7+R()*18,to=spot(p.x+Math.cos(a)*d,p.z+Math.sin(a)*d,.95,32,2);to&&C.bird(to,R()*4|0)}
- if(due('caw',dt,()=>14+R()*24)){const a=R()*6.3,to=spot(p.x+Math.cos(a)*16,p.z+Math.sin(a)*16,.4,34,1.5);to&&C.caw(to)}
- if(day<.5){if(wx.rain<.3&&wx.white<.4&&due('night',dt,()=>.35+R()*1.1+day*3)){const a=R()*6.3,d=4+R()*14,to=spot(p.x+Math.cos(a)*d,p.z+Math.sin(a)*d,.7*(1-town*.4),24,1);to&&C.cricket(to)}if(due('howl',dt,()=>38+R()*50)){const to=spot(p.x-14,p.z-24,.5,44,4);to&&(sand?cry('jackal',p.x-14,p.z-24):R()<.4?C.howl(to):C.owl(to))}}
+ const wx=World.wx||{rain:0,snow:0};level('rain',(shut?.035:.2)*wx.rain,p.x,p.z,.8);level('patter',(shut?.055:.05)*wx.rain*(.75+.25*Math.sin(t*1.7)),p.x,p.z,.8);
+ if(day>.25&&wx.rain<.3&&wx.snow<.6&&due('bird',dt,()=>(.7+R()*3.2)/(.4+day))){const a=R()*6.3,d=7+R()*18,to=yon(p.x+Math.cos(a)*d,p.z+Math.sin(a)*d,.95,32,2);to&&C.bird(to,R()*4|0)}
+ if(due('caw',dt,()=>14+R()*24)){const a=R()*6.3,to=yon(p.x+Math.cos(a)*16,p.z+Math.sin(a)*16,.4,34,1.5);to&&C.caw(to)}
+ if(day<.5){if(wx.rain<.3&&wx.white<.4&&due('night',dt,()=>.35+R()*1.1+day*3)){const a=R()*6.3,d=4+R()*14,to=yon(p.x+Math.cos(a)*d,p.z+Math.sin(a)*d,.7*(1-town*.4),24,1);to&&C.cricket(to)}if(due('howl',dt,()=>38+R()*50)){const to=yon(p.x-14,p.z-24,.5,44,4);to&&(sand?shut||cry('jackal',p.x-14,p.z-24):R()<.4?C.howl(to):C.owl(to))}}
  if(due('mill',dt,()=>1.5+R()*1.4)){const to=spot(p.mill.x,p.mill.z,.5,30,1);to&&(R()<.6?C.creak(to):C.knock(to))}
  // the smith, heard from across the square
  if(p.smith&&far(p.smith.x,p.smith.z)>9&&p.smith.hit){const to=spot(p.smith.x,p.smith.z,.32,48,1);to&&C.clang(to)}}

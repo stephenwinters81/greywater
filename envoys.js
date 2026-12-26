@@ -16,6 +16,8 @@ const Q=Riders(W,{hero:h.hero,find:h.find,clear:h.clear,route:h.route,pose:h.pos
 // ---- the numbers. FEE: what Ambrose asks for a letter. SUMS: a small and a large payment. ROB: how likely a courier is to be stopped, with and without a camp about. HELD: seconds a robbery lasts. WAIT: how long a courier waits for your answer
 const FEE=10,SUMS=[30,80],GIFTS=[50,150],ROB=[.05,.16],HELD=80,WAIT=DAY*.4,PACE=8.6,BRIBE=40;
 const LORD={0:'Lord Aldwin',1:'King Torvald',3:'Shah Kaveh'},NATURE={0:{peace:8,trade:4,bold:0},1:{peace:-4,trade:0,bold:10},3:{peace:0,trade:12,bold:2}};
+// what each of them minds most. word: how much your promises weigh, might: how much your soldiers do, view: how much liking you does, coin: how many coins move them one step
+const TEMPER={0:{word:1.7,might:.8,view:1,coin:8},1:{word:.8,might:1.6,view:.7,coin:12},3:{word:.8,might:.8,view:1,coin:4}};
 const town=t=>t===YOU?h.estate().open()&&h.estate().E.name||'your town':Realm.NAMES[t],lord=o=>o===YOU?'you':LORD[o],first=f=>f.name.split(/[ ,]/)[0];
 // the town a ruler is to be found in: their own, or the first of those they hold
 const seat=o=>o===YOU?(Realm.yours(2)&&h.estate().open()?2:Realm.held(2).find(t=>t!==2)??2):Realm.owner(o)===o?o:Realm.held(o)[0]??o;
@@ -27,10 +29,11 @@ let later=[],think=DAY*.35,wrote=0,day=DAY,ready=false,clock=0,note=0;// later: 
 const purse=t=>t===2?Math.floor(h.estate().E.purse):Math.floor(((h.econ().n.t||{})[t]||{}).p||0),wealth=o=>Realm.held(o).reduce((s,t)=>s+purse(t),0);
 function out(o,n){let got=0;const e=h.econ(),E=h.estate();for(const t of[...Realm.held(o)].sort((a,b)=>(b===seat(o))-(a===seat(o)))){const q=Math.min(n-got,purse(t));if(q<=0)continue;got+=t===2?E.pay?E.pay(q,'tribute'):(E.E.purse-=q,q):e.debit?e.debit(t,q):(e.n.t[t].p-=q,q)}return Math.round(got)}
 function into(o,n){if(!(n>0))return;const t=seat(o),e=h.econ(),E=h.estate();if(t===2)E.earn?E.earn(n,'tribute'):E.E.purse+=n;else if(e.credit)e.credit(t,n);else e.n.t[t].p+=n}
+const metal=(o,n)=>{if(o===YOU)h.chest(n);else{const t=seat(o),q=h.econ().n.t[t]||h.econ().n.t[o];if(q)q.s.iron=Math.max(0,Math.min(100,q.s.iron+n))}};
 const lose=n=>{const e=h.econ();if(n>0&&e.lose)e.lose(n)};
 
 // ---- a letter: {from, to, kind, sum, coins, fine (written by Ambrose), back (the answer: {yes, why, counter})}
-const REPLY={peace:1,trade:1,demand:1,offer:1,visit:1,invite:1};// these ask for an answer
+const REPLY={ally:1,terms:1,help:1,peace:1,trade:1,demand:1,offer:1,visit:1,invite:1};// these ask for an answer
 const plan=n=>`${coins(n)} every second day, ${['','once','twice','three times','four times'][Pacts.TIMES]}`;
 const BODY={
  peace:()=>`Let there be peace between us for ${Pacts.PEACE} days. My soldiers stay on my side of the road, and yours on yours.`,
@@ -43,47 +46,68 @@ const BODY={
  end:()=>'I do not want to keep the peace between us any longer. I tell you so openly, before anything happens, and break no promise by it.',
  endtrade:()=>'I am ending our agreement about trade. Your traders have had their last good day at my market.',
  betray:()=>'You and I had an agreement. I have thought better of it. Count your soldiers.',
+ ally:()=>'Let us stand together. If anybody marches on you, my soldiers come to you. If anybody marches on me, I look to see yours. Neither of us needs to be afraid at night.',
+ endally:()=>'I can no longer promise to come when you call, and I will not have you count on it. Let us part as we are, in peace, for a few days at least.',
+ terms:l=>`Let us have peace. These are my terms. ${spell(l.terms)}`,
+ deliver:l=>`${[l.coins?coins(l.coins):'',l.iron?bars(l.iron):''].filter(Boolean).join(' and ')||'Nothing, I am ashamed to say'}, as we agreed when we made peace.`,
+ help:l=>`${LORD[l.about]} is marching on ${town(l.t)}, and will be there within half a day. You gave me your word that you would stand with me. I am asking you to keep it.`,
  war:()=>'There is nothing left to say between us but this. From today we are at war, and I tell you so in my own hand, so that nobody can say I came like a thief.',
  news:l=>`${lord(l.about)==='you'?`The ruler of ${lands(YOU)}`:lord(l.about)} had an agreement with me and broke it. Remember that the next time they make you a promise.`,
  warn:l=>`The ${coins(l.sum)} you owe me have not come. I will wait two days more. After that I take it that your word is worth nothing.`,
  pay:l=>`${coins(l.coins)}, as agreed.`};
 const OPEN={0:['I hope this finds you well, and your fences standing.','I will be brief, since we are both busy.'],1:['I will keep it short. The courier is cold.','You know I would sooner say this out loud.'],2:['I hope this finds you in good health.','I write to you as one ruler to another.'],3:['Peace on your house, and shade over it.','May your wells be full.']};
 const text=l=>`${l.open||(l.open=any(...OPEN[l.from]))} ${BODY[l.kind](l)}${l.from===YOU?'':` ${LORD[l.from]}, ${town(seat(l.from))}`}`;
-const ABOUT={peace:'an offer of peace',trade:'an offer to trade',demand:'a demand for tribute',offer:'an offer of tribute',gift:'a gift',visit:'a wish to visit',invite:'an invitation',end:'the end of a peace',endtrade:'the end of a trade agreement',betray:'a broken promise',war:'a declaration of war',news:'news',warn:'a warning',pay:'a payment'};
+const ABOUT={peace:'an offer of peace',trade:'an offer to trade',demand:'a demand for tribute',offer:'an offer of tribute',gift:'a gift',visit:'a wish to visit',invite:'an invitation',end:'the end of a peace',endtrade:'the end of a trade agreement',betray:'a broken promise',ally:'an offer to stand together',endally:'the end of an alliance',terms:'terms for a peace',deliver:'what was agreed',help:'a call for help',war:'a declaration of war',news:'news',warn:'a warning',pay:'a payment'};
 
 // a kind of letter that another file looks after: {label(o, ctx) the choice, or null, body(l), about, judge(l, face) {yes, why}, yes [lines], no {why: [lines]}, settled(l, r, face)}. Add it before a saved game is loaded
 const MORE={};function kind(k,d){MORE[k]=d;REPLY[k]=1;BODY[k]=d.body;ABOUT[k]=d.about;YES[k]=d.yes}
+// ---- terms for a peace. c: coins and i: bars of iron that the writer sends (or asks for, below nothing). g: towns the writer gives back, r: towns they want back, tr: trade as well
+const bars=n=>`${n} bar${n===1?'':'s'} of iron`,NONE=()=>({c:0,i:0,g:[],r:[],tr:0}),flip=t=>({c:-t.c,i:-t.i,g:t.r,r:t.g,tr:t.tr});
+const spell=t=>{const a=[],me=[t.c>0&&coins(t.c),t.i>0&&bars(t.i)].filter(Boolean).join(' and '),you=[t.c<0&&coins(-t.c),t.i<0&&bars(-t.i)].filter(Boolean).join(' and ');if(me)a.push(`I send you ${me}.`);if(you)a.push(`You send me ${you}.`);for(const q of t.g)a.push(`I give ${town(q)} back to you.`);for(const q of t.r)a.push(`You give ${town(q)} back to me.`);if(t.tr)a.push('Our towns trade with each other.');return a.join(' ')||'We both stop, and nobody owes anything.'};
+// the iron a ruler can part with: your defence chest, or what lies in their smiths' stores
+const iron=o=>o===YOU?h.chest():Math.max(0,Math.floor(Realm.held(o).reduce((s,t)=>s+(t===2?0:h.econ().n.t[t].s.iron-20),0)));
+// can the one who is asked pay, and is the town still there to be given
+const can=(t,o)=>-t.c<=wealth(o)*.6&&-t.i<=iron(o)&&t.r.every(q=>Realm.owner(q)===o);
+const worth=(t,o,f)=>{const M=TEMPER[o],pay=(n,k)=>Math.sign(n)*Math.min(45,Math.abs(n)*(n<0?1.4:1)/k);return pay(t.c,M.coin)+pay(t.i*9,M.coin)+t.g.reduce((s,q)=>s+(q===o?70:25),0)-t.r.reduce((s,q)=>s+(Pacts.war(o,f)&&Pacts.war(o,f).w[f]>=2?28:48),0)+(t.tr?NATURE[o].trade*.8+3:0)};
+// what they would sign instead: the smallest change that turns a no into a yes. s: how far off it was
+function better(t0,s,o,f){let best=null;const base=s-worth(t0,o,f),own=f!==YOU?[]:Realm.owner(o)===f?[o]:[];for(const g of own.length?[t0.g,own]:[t0.g])for(const rr of t0.r.length?[t0.r,[]]:[[]])for(const c of[0,50,100,200,300]){const t={c:Math.max(t0.c,c),i:Math.max(0,t0.i),g,r:rr,tr:t0.tr};if(t.c>Math.max(50,wealth(f)))continue;if(base+worth(t,o,f)<4)continue;const cost=t.c+(g.length>t0.g.length?400:0)+(t0.r.length>rr.length?250:0);if(!best||cost<best.cost)best={t,cost}}return best&&JSON.stringify(best.t)!==JSON.stringify(t0)?best.t:null}
+// both sides send what they owe, by courier
+function seal(a,b,t){for(const[x,y,c,i]of[[a,b,t.c,t.i],[b,a,-t.c,-t.i]])if(c>0||i>0)send({from:x,to:y,kind:'deliver',sum:Math.max(0,c),bars:Math.max(0,i)});for(const[l,x,y]of[[t.g,a,b],[t.r,b,a]])for(const q of l)if(Realm.owner(q)===x&&(q!==2||y===YOU))Realm.take(q,y,'terms');if(t.tr)Pacts.make('trade',a,b)}
 // ---- how a ruler makes up their mind. More than nothing means yes
-function judge(l,face){const o=l.to,f=l.from,N=NATURE[o],v=Pacts.view(o,f),w=Pacts.word(o,f)-60,p=power(f)/power(o),kind=face?10:l.fine?5:0;let s=0,why='view';
+function judge(l,face){const o=l.to,f=l.from,N=NATURE[o],M=TEMPER[o],v=Pacts.view(o,f)*M.view,w=(Pacts.word(o,f)-60)*M.word,p=power(f)/power(o),kind=face?10:l.fine?5:0;let s=0,why='view';
  // in a war everything that is said is about ending it. A long war and lost fights make a ruler ready to listen
  const at=Pacts.war(o,f),tired=at?Math.min(24,at.d*4)+(at.w[f]-at.w[o])*12-(at.d<1?50:12):0;
  const least=(...q)=>q.sort((a,b)=>a[0]-b[0])[0][1];
  if(l.sure)return{yes:true};if(MORE[l.kind])return MORE[l.kind].judge(l,face);
- if(l.kind==='peace'){const need=(p-.85)*30;const m=at?.25:.5;s=10+v*m+w*.7+need+N.peace-N.bold*.5+kind+tired;why=least([v*m,'view'],[w*.7,'word'],[need,'weak'],[tired,'war'])}
+ if(l.kind==='peace'||l.kind==='terms'){const need=(p-.85)*30;const m=at?.25:.5,b=l.terms?worth(l.terms,o,f):0;s=10+v*m+w*.7+need*M.might+N.peace-N.bold*.5+kind+tired+b;why=least([v*m,'view'],[w*.7,'word'],[need*M.might,'weak'],[tired,'war'],[b,'terms'])}
+ else if(l.kind==='ally'){const foe=Pacts.rulers().some(x=>Pacts.war(o,x)&&Pacts.war(f,x)),taken=Pacts.allyOf(o)!==undefined||Pacts.allyOf(f)!==undefined;s=-32+v*.8+w*.6+(p-.6)*14*M.might+(Pacts.peace(o,f)?8:0)+(Pacts.trade(o,f)?6:0)+(foe?20:0)+kind-(at||taken?200:0);why=taken?'taken':least([v*.8-10,'view'],[w*.6,'word'],[(p-.8)*14*M.might,'feeble'])}
  else if(l.kind==='trade'){s=12+v*.5+w*.4+N.trade+(Pacts.peace(o,f)?10:0)-(Pacts.sore(o,f)?40:0)-(at?99:0)+kind;why=least([v*.5,'view'],[w*.4,'word'])}
- else if(l.kind==='demand'){const need=(p-1.5)*45,cost=-40*clamp(l.sum/Math.max(20,wealth(o)),0,2);s=need+cost-v*.1+w*.2-N.bold+kind+tired;why=least([need,'weak'],[cost,'purse'],[w*.2,'word'])}
- else if(l.kind==='offer'){s=34+l.sum/4+v*.35+w*.4-Math.max(0,1/p-2)*8+kind+tired*.5;why=least([v*.35,'view'],[w*.4,'word'])}
+ else if(l.kind==='demand'){const need=(p-1.5)*45,cost=-40*clamp(l.sum/Math.max(20,wealth(o)),0,2);s=need*M.might+cost-v*.1+w*.2-N.bold+kind+tired;why=least([need,'weak'],[cost,'purse'],[w*.2,'word'])}
+ else if(l.kind==='offer'){s=34+l.sum*2/M.coin+v*.35+w*.4-Math.max(0,1/p-2)*8+kind+tired*.5;why=least([v*.35,'view'],[w*.4,'word'])}
  else if(l.kind==='visit'||l.kind==='invite'){s=14+v*(at?.25:.6)+w*.4+kind-(!at&&Pacts.sore(o,f)?30:0)+(at?Math.max(0,tired):0);why=least([v*.6,'view'],[w*.4,'word']);if(l.kind==='invite'&&!h.retinue().can(o)){s=-99;why='busy'}}
- s+=R()*10-5;const r={yes:s>0,why};if(!r.yes&&l.kind==='peace'&&s>-28&&!Pacts.due(f,o))r.counter=p<.6?SUMS[1]:SUMS[0];return r}
-const NO={view:['I do not care for you enough to put my name to it.','We are not friends. Let us not write as if we were.'],word:['I have heard what your promises are worth.','You have broken your word before. Keep it for a while, and ask me again.'],weak:['I have counted your soldiers. I see no reason to.','You are not in a position to ask me that.'],purse:['You ask for more than there is in the chest.','I could not pay that if I wanted to.'],war:['It is too soon for that. My soldiers have only just sharpened their swords.','You wanted a war, and now it is a day old and you are tired of it? No.'],busy:['I cannot leave the town just now.','Not now. I cannot spare the guards for the road.']};
-const YES={peace:['Agreed. Eight days, and I will keep every one of them.','Good. I would sooner count sheep than swords.'],trade:['Agreed. My people have been asking for it.','Done. Let them come and go.'],demand:['Very well. You will have your coins. I will not forget it.','I will pay. Do not mistake that for liking you.'],offer:['Sensible. Send the coins, and nobody of mine will trouble you.','Agreed. As long as they come, there is peace.'],visit:['Come, then. There will be a chair for you.'],invite:['I will come. Look out for three riders.']};
-const answer=(l,r)=>r.yes?any(...YES[l.kind]):any(...((MORE[l.kind]||{}).no||NO)[r.why]||NO[r.why]||NO.view)+(r.counter?` Send me ${plan(r.counter)}, and we can talk about peace.`:'');
+ s+=R()*10-5;const r={yes:s>0,why};if(l.kind==='terms'){if(!can(l.terms,o))return{yes:false,why:'purse'};if(!r.yes){const t=better(l.terms,s,o,f);if(t)r.terms=t}return r}if(!r.yes&&l.kind==='peace'&&s>-28&&!Pacts.due(f,o))r.counter=p<.6?SUMS[1]:SUMS[0];return r}
+const NO={view:['I do not care for you enough to put my name to it.','We are not friends. Let us not write as if we were.'],word:['I have heard what your promises are worth.','You have broken your word before. Keep it for a while, and ask me again.'],weak:['I have counted your soldiers. I see no reason to.','You are not in a position to ask me that.'],purse:['You ask for more than there is in the chest.','I could not pay that if I wanted to.'],war:['It is too soon for that. My soldiers have only just sharpened their swords.','You wanted a war, and now it is a day old and you are tired of it? No.'],terms:['You ask for too much, and you offer too little.','Read that again, and ask yourself if you would sign it.'],taken:['One ally is all that anybody can serve honestly.'],feeble:['And who would be helping whom? Come back with more soldiers.'],busy:['I cannot leave the town just now.','Not now. I cannot spare the guards for the road.']};
+const YES={ally:['Then your enemies are mine. Call, and we will come. See that you do the same.','Agreed. If anybody marches on you, they march on me as well.'],terms:['I can put my name to that. Let there be peace.','Agreed, all of it. My courier will bring what I owe.'],help:[''],peace:['Agreed. Eight days, and I will keep every one of them.','Good. I would sooner count sheep than swords.'],trade:['Agreed. My people have been asking for it.','Done. Let them come and go.'],demand:['Very well. You will have your coins. I will not forget it.','I will pay. Do not mistake that for liking you.'],offer:['Sensible. Send the coins, and nobody of mine will trouble you.','Agreed. As long as they come, there is peace.'],visit:['Come, then. There will be a chair for you.'],invite:['I will come. Look out for three riders.']};
+const answer=(l,r)=>r.yes?any(...YES[l.kind]):any(...((MORE[l.kind]||{}).no||NO)[r.why]||NO[r.why]||NO.view)+(r.counter?` Send me ${plan(r.counter)}, and we can talk about peace.`:'')+(r.terms?` This I would sign: ${spell(flip(r.terms))}`:'');
 
 // ---- an answer has arrived, or was given face to face: now it holds
 function settle(l,r,face){const{from:a,to:b,kind:k,sum}=l;if(MORE[k]){if(Pacts.alive(a)&&Pacts.alive(b))MORE[k].settled(l,r,face);return}
- if(!r.yes){if(k==='demand')Pacts.feel(b,a,-12,'demand'),Pacts.feel(a,b,-15,'refused');else if(k==='offer'||k==='peace')Pacts.feel(a,b,-6,'refused');else Pacts.feel(a,b,-3,'refused');return}
+ if(!r.yes){if(r.talk||k==='help')return;if(k==='demand')Pacts.feel(b,a,-12,'demand'),Pacts.feel(a,b,-15,'refused');else if(k==='offer'||k==='peace'||k==='terms'||k==='ally')Pacts.feel(a,b,-6,'refused');else Pacts.feel(a,b,-3,'refused');return}
+ if(k==='help')return;
  // the world has moved on while the courier was riding
  if(!Pacts.alive(a)||!Pacts.alive(b))return;
  // two of the others who end a war may still not become a third safe town: they only stop fighting
  if(k==='trade'&&Pacts.war(a,b))return;
  if(k==='peace'||k==='trade'){const w=k==='peace'&&Pacts.war(a,b);Pacts.make(w&&enough(a,b)?'truce':k,a,b);Pacts.feel(a,b,w?18:6,'agreed');Pacts.feel(b,a,w?18:6,'agreed')}
+ else if(k==='ally'){if(Pacts.war(a,b)||Pacts.allyOf(a)!==undefined||Pacts.allyOf(b)!==undefined)return;Pacts.make('ally',a,b);Pacts.feel(a,b,12,'agreed');Pacts.feel(b,a,12,'agreed')}
+ else if(k==='terms'){Pacts.make(Pacts.war(a,b)&&enough(a,b)?'truce':'peace',a,b);seal(a,b,l.terms);Pacts.feel(a,b,18,'agreed');Pacts.feel(b,a,18,'agreed');if(l.terms.c>0||l.terms.i>0)Pacts.feel(b,a,5,'terms');if(l.terms.c<0||l.terms.i<0)Pacts.feel(a,b,5,'terms')}
  else if(k==='demand'){Pacts.make('tribute',b,a,sum);Pacts.feel(b,a,-15,'demand');Pacts.feel(a,b,5,'tribute')}
  else if(k==='offer'){Pacts.make('tribute',a,b,sum);Pacts.feel(b,a,8,'tribute')}
  else if(k==='visit'&&a!==YOU)journey(a,b,l.why);
  else if(k==='invite')journey(b,a)}
 // a letter that wants no answer has been read
-function done(l){const{from:a,to:b,kind:k}=l;if(l.coins)into(b,l.coins);l.coins=0;
- if(k==='gift'){Pacts.note('gift',a,b,{s:l.sum});Pacts.feel(b,a,Math.min(30,8+l.sum/8),'gift')}else if(k==='war')Pacts.make('war',a,b);else if(k==='pay')Pacts.feel(b,a,2,'tribute');else if(k==='end')Pacts.end('peace',a,b);else if(k==='endtrade')Pacts.end('trade',a,b);
+function done(l){const{from:a,to:b,kind:k}=l;if(l.coins)into(b,l.coins);l.coins=0;if(l.iron)metal(b,l.iron);l.iron=0;
+ if(k==='gift'){Pacts.note('gift',a,b,{s:l.sum});Pacts.feel(b,a,Math.min(30,8+l.sum/8),'gift')}else if(k==='war')Pacts.make('war',a,b);else if(k==='pay')Pacts.feel(b,a,2,'tribute');else if(k==='end')Pacts.end('peace',a,b);else if(k==='endtrade')Pacts.end('trade',a,b);else if(k==='endally')Pacts.end('ally',a,b);
  else if(k==='betray'){if(Pacts.bound(a,b))Pacts.broke(a,b)}else if(k==='news')Pacts.hear(b,l.about)}
 function journey(o,host,why,k=0){const t=seat(host);if(!Pacts.alive(o)||!Pacts.alive(host))return;const q=h.hour();if(q>7&&q<14&&h.retinue().set(o,host,t,why))return;if(k<12)later.push([DAY*.12,{go:[o,host,why,k+1]}])}
 
@@ -101,9 +125,10 @@ const camps=c=>h.camps().filter(q=>(q.x>176)===(c.x>176));
 function setOff(c){const l=c.queue[0];if(!l)return;if(l.kind==='pay'){const n=l.from===YOU?l.sum:Math.min(l.sum,Math.floor(wealth(l.from)/3));
   // not enough to pay with: one warning, and after that the agreement is broken
   if((l.from===YOU?wealth(YOU):n)<l.sum*(l.from===YOU?1:.6)){c.queue.shift();return short(l)}l.coins=out(l.from,n);const q=Pacts.due(l.from,l.to);if(q){q.late=0;if(q.ends)Pacts.n.dues.splice(Pacts.n.dues.indexOf(q),1)}}
+ else if(l.kind==='deliver'){l.coins=l.sum?out(l.from,Math.min(l.sum,Math.floor(wealth(l.from)))):0;l.iron=Math.min(l.bars||0,iron(l.from));if(l.iron)metal(l.from,-l.iron);if(l.coins<l.sum*.6||l.iron<(l.bars||0)*.6){Pacts.broke(l.from,l.to);if(l.from===YOU)h.log(`You could not send ${LORD[l.to]} what you promised. That counts as a broken word.`,'r')}}
  else if(l.kind==='gift'){const n=l.paid?l.sum:out(l.from,Math.min(l.sum,Math.floor(wealth(l.from)/3)));if(n<10){c.queue.shift();return}l.coins=l.sum=n}
  c.queue.shift();c.bag=l;c.st='go';c.way=null;c.t=0;c.off=0;const to=door(l.to),far=dist(c,to);c.trap=far>150&&R()<ROB[camps(c).length?1:0]+(l.coins?.05:0)?.35+R()*.3:0;c.far=far;
- if(l.from===YOU)h.log(`${first(c.f)} rides for ${town(seat(l.to))} with ${l.kind==='pay'?coins(l.coins)+' in tribute':'your letter'}.`,'b')}
+ if(l.from===YOU)h.log(`${first(c.f)} rides for ${town(seat(l.to))} with ${l.kind==='pay'?coins(l.coins)+' in tribute':l.kind==='deliver'?'what you promised':'your letter'}.`,'b')}
 // a payment could not be made
 function short(l){const q=Pacts.due(l.from,l.to);if(!q)return;if(q.late){Pacts.broke(l.from,l.to);if(l.from===YOU)h.log(`${LORD[l.to]} has had no coins from you twice now. The agreement is broken, and others will hear of it.`,'r');return}
  q.late=1;q.left++;q.ends=0;q.next=DAY*2;if(l.from===YOU)h.log(`There is not enough in the purse to pay ${LORD[l.to]} ${coins(l.sum)}. Have it there in two days, or your word is broken.`,'r');send({from:l.to,to:l.from,kind:'warn',sum:l.sum})}
@@ -118,7 +143,7 @@ function drive(c,dt,quiet){const l=c.bag,p=you();c.t+=dt;
   if(own&&(p.fight||p.afloat)&&dist(c,p)<30){c.v=0;return}
   if(Q.travel(c,to,own&&dist(c,p)<90?13:PACE,dt,own?2.6:1.6)){c.st='wait';c.t=0;c.foot=0;if(own)hail(c);else{c.back=REPLY[l.kind]?judge(l):null}}return}
  if(c.st==='wait'){if(l.to!==YOU){if(c.t>18){if(REPLY[l.kind]){l.back=c.back||judge(l);said(c,'I have the answer. Good day.')}else done(l);c.st='back';c.way=null}return}
-  if(c.t>WAIT){h.log(`The courier from ${town(seat(l.from))} could wait no longer, and has gone home without an answer.`,'r');Pacts.feel(l.from,YOU,-3,'unheard');if(!REPLY[l.kind])done(l);else l.back=null;c.st='back';c.way=null;return}
+  if(c.t>WAIT){h.log(`The courier from ${town(seat(l.from))} could wait no longer, and has gone home without an answer.`,'r');Pacts.feel(l.from,YOU,-3,'unheard');if(!REPLY[l.kind])done(l);else l.back=null;if(l.kind==='help'&&h.called)h.called(l,'');c.st='back';c.way=null;return}
   // you walked off: they come after you
   if(!p.talking&&dist(c,p)>16){c.st='go';c.way=null}return}
  if(c.st==='back'){const own=l&&l.from===YOU&&!l.shown&&(l.back||c.lost||c.off),to=own?p:post(c.o);if(own&&(p.fight||p.afloat)&&dist(c,p)<30){c.v=0;return}
@@ -128,8 +153,8 @@ function drive(c,dt,quiet){const l=c.bag,p=you();c.t+=dt;
 // home again: the ruler who wrote it reads the answer
 function home(c){const l=c.bag;c.bag=null;c.st='home';c.at='';c.v=0;if(!l){c.lost=0;return}
  if(c.lost){if(l.kind==='pay')again(l);else if(l.from!==YOU&&REPLY[l.kind]&&R()<.6)send({...l,back:undefined,coins:0},DAY*.2)}
- else if(l.back&&l.from!==YOU){const fought=Pacts.war(l.from,l.to);settle(l,l.back);if(l.to!==YOU&&l.back.yes&&(l.kind==='peace'&&!(fought&&!Pacts.peace(l.from,l.to))||l.kind==='demand'||l.kind==='offer')&&h.rules())h.log(l.kind==='peace'?`Travellers say that ${LORD[l.from]} and ${LORD[l.to]} have made peace.`:`Travellers say that ${LORD[l.kind==='demand'?l.to:l.from]} is paying tribute to ${LORD[l.kind==='demand'?l.from:l.to]}.`,'b')
-  else if(l.to===YOU&&l.back.yes&&l.kind!=='visit')h.log(`Your answer has reached ${LORD[l.from]}. ${l.kind==='peace'?'There is peace between you':l.kind==='trade'?'Your towns trade with each other':'It is agreed'}.`,'g')}
+ else if(l.back&&l.from!==YOU){const fought=Pacts.war(l.from,l.to);settle(l,l.back);if(l.to!==YOU&&l.back.yes&&(l.kind==='peace'&&!(fought&&!Pacts.peace(l.from,l.to))||l.kind==='terms'&&Pacts.peace(l.from,l.to)||l.kind==='demand'||l.kind==='offer')&&h.rules())h.log(l.kind==='peace'||l.kind==='terms'?`Travellers say that ${LORD[l.from]} and ${LORD[l.to]} have made peace.`:`Travellers say that ${LORD[l.kind==='demand'?l.to:l.from]} is paying tribute to ${LORD[l.kind==='demand'?l.from:l.to]}.`,'b')
+  else if(l.to===YOU&&l.back.yes&&l.kind!=='visit')h.log(`Your answer has reached ${LORD[l.from]}. ${l.kind==='peace'||l.kind==='terms'?'There is peace between you':l.kind==='ally'?'You stand together now':l.kind==='trade'?'Your towns trade with each other':'It is agreed'}.`,'g')}
  c.lost=0;c.off=0}
 const again=l=>send({from:l.from,to:l.to,kind:'pay',sum:l.sum},DAY*.4);// stolen on the road. Nobody is blamed for that, and it is sent once more
 
@@ -143,7 +168,7 @@ function held(c,dt,quiet){const r=h.raids();if(quiet)return taken(c);
  const on=r.raid&&r.raid.lair===c.camp;if(c.camp.n<=0||on&&r.raid.over)return saved(c);
  // you ran for it, or never came close enough
  if(!on)return taken(c)}
-function taken(c){const l=c.bag;c.st='back';c.way=null;c.camp=null;c.lost=1;c.trap=0;if(l){lose(l.coins||0);l.gone=l.coins;l.coins=0;l.back=null}if(near(c,160)&&!h.hero().away)h.log('The bandits are off with the courier’s bag.','r')}
+function taken(c){const l=c.bag;c.st='back';c.way=null;c.camp=null;c.lost=1;c.trap=0;if(l){l.iron=0;lose(l.coins||0);l.gone=l.coins;l.coins=0;l.back=null}if(near(c,160)&&!h.hero().away)h.log('The bandits are off with the courier’s bag.','r')}
 function saved(c){const l=c.bag;c.camp=null;c.trap=0;c.st='go';c.way=null;said(c,'I thought that was the end of me. Thank you!');if(l&&l.from!==YOU){Pacts.feel(l.from,YOU,10,'rescue');if(l.to!==YOU)Pacts.feel(l.to,YOU,5,'rescue');h.log(`You have saved the courier of ${LORD[l.from]}, who will hear of it.`,'g')}else h.log('Your courier is safe, and rides on.','g')}
 
 // ---- one courier in the world: riding, standing by the horse, or asleep
@@ -161,37 +186,54 @@ function read(c){const l=c.bag;if(!l)return h.say('It seems I have nothing for y
  if(!REPLY[l.kind]){const s=text(l),n=l.coins;done(l);c.st='back';c.way=null;h.save();h.ui();return h.say(`“${s}”`,[[n?`Thank you. The coins go into the purse.`:'I have read it.',()=>{h.close()}]])}
  const reply=yes=>()=>{l.back={yes};c.st='back';c.way=null;h.save();h.say(yes?'I will tell them you agree. It holds as soon as I am home.':'I will tell them. In kinder words, perhaps.',[END])};
  const o=[['Tell them yes.',reply(true)],['Tell them no.',reply(false)]];
+ if(l.kind==='help'){const say=(w,t)=>()=>{l.back={yes:w!=='no'};c.st='back';c.way=null;h.called(l,w);h.save();h.say(t,[END])},n=h.spare();h.called(l,'');return h.say(`“${text(l)}”`,[['Tell them I will come myself.',say('come',`Then ride hard. ${cap(town(l.t))} is waiting for you.`)],...(n?[[`Tell them I am sending ${n===1?'a guard':n+' of my guards'}.`,say('send','I will tell them to look out for your colours.')]]:[]),['Tell them I cannot help this time.',say('no','I will tell them. They will not like it, but it is better than silence.')],['Wait here while I think.',0]])}
+ if(l.kind==='terms')o.push(['Write back with other terms.',()=>{l.back={yes:false,talk:1};c.st='back';c.way=null;draft(l.from,{by:'post2'},flip(l.terms))}]);
  if(l.kind==='demand')o.push(['I will come and talk about it myself.',()=>{l.back=null;c.st='back';c.way=null;h.say('I will say you are coming. Do not leave it too long.',[END])}]);
  h.say(`“${text(l)}”`,[...o,['Wait here while I think.',0]])}
 // your own courier has come back
+const cap=s=>s[0].toUpperCase()+s.slice(1);
 function told(c){const l=c.bag,r=l&&l.back;if(!l){c.st='home';return''}l.shown=1;let s;
  if(c.lost){s=`I was robbed on the road. ${l.gone?`They took the ${coins(l.gone)}.`:'They took your letter.'} I am sorry.${l.kind==='pay'?' We will have to send it again.':''}`;if(l.kind==='pay')again(l)}
  else if(c.off)s=`There is nobody left in ${town(seat(l.to))} to give it to. Somebody else rules there now.`;
  else{settle(l,r);s=`${LORD[l.to]} writes: “${answer(l,r)}”`}
  c.lost=0;c.off=0;c.bag=null;c.st='back';c.way=null;h.save();h.ui();return s}
-function report(c){const l=c.bag,r=l.back,s=told(c),o=[];if(r&&r.counter)o.push([`Tell them I will pay ${r.counter} coins every second day.`,()=>{send({from:YOU,to:l.to,kind:'offer',sum:r.counter,sure:1});h.say('Back on the road, then.',[END])}]);h.say(s,[...o,END])}
+function report(c){const l=c.bag,r=l.back,s=told(c),o=[];if(r&&r.counter)o.push([`Tell them I will pay ${r.counter} coins every second day.`,()=>{send({from:YOU,to:l.to,kind:'offer',sum:r.counter,sure:1});h.say('Back on the road, then.',[END])}]);if(r&&r.terms)o.push(...reply(l.to,r.terms,{by:'post2'}));h.say(s,[...o,END])}
+// their own terms, for you to take or to change. t is written from your side
+const reply=(o,t,ctx)=>[['Those terms are fair. Agreed.',()=>{if(ctx.face){settle({from:YOU,to:o,kind:'terms',terms:t},{yes:true},true);h.save();h.ui();return h.say(any(...YES.terms),ends(o))}send({from:YOU,to:o,kind:'terms',terms:t,sure:1});h.save();h.say('Back on the road, then.',[END])}],['Let me change something.',()=>draft(o,ctx,t)]];
 
 // ---- what you can put to another ruler. ctx: {face:true} in front of them, or {by: who writes it down}
 const STAND=v=>v>35?'thinks well of you':v>10?'is friendly enough':v>-10?'has no strong feelings about you':v>-40?'does not much like you':'cannot stand you';
 function matters(o,ctx){const back=()=>table(o,ctx),put=(kind,sum=0)=>()=>propose({from:YOU,to:o,kind,sum},ctx,back),l=[];
- if(Pacts.war(YOU,o))l.push(['Let us end this war.',put('peace')]);else if(!Pacts.peace(YOU,o))l.push(['Let us have peace.',put('peace')]);else if(Pacts.left(YOU,o)<2.5&&!Pacts.due(YOU,o)&&!Pacts.due(o,YOU))l.push(['Let us renew the peace.',put('peace')]);
+ if(Pacts.war(YOU,o))l.push(['Let us end this war.',put('peace')],['Let us talk about terms.',()=>draft(o,ctx,NONE())]);else if(!Pacts.peace(YOU,o))l.push(['Let us have peace.',put('peace')]);else if(!Pacts.allied(YOU,o)&&Pacts.left(YOU,o)<2.5&&!Pacts.due(YOU,o)&&!Pacts.due(o,YOU))l.push(['Let us renew the peace.',put('peace')]);
  if(!Pacts.trade(YOU,o)&&!Pacts.war(YOU,o))l.push(['Let our towns trade with each other.',put('trade')]);
- if(!Pacts.due(o,YOU)&&!Pacts.due(YOU,o)){l.push(['Pay me tribute.',()=>h.say('How much would you ask for?',[...SUMS.map(n=>[`${plan(n)}.`,put('demand',n)]),['Something else.',back]])]);if(!Pacts.peace(YOU,o))l.push(['I will pay you to leave us alone.',()=>h.say('How much would you offer?',[...SUMS.map(n=>[`${plan(n)}.`,put('offer',n)]),['Something else.',back]])])}
+ if(Pacts.peace(YOU,o)&&!Pacts.allied(YOU,o)&&Pacts.allyOf(YOU)===undefined)l.push(['Let us be allies.',put('ally')]);
+ if(!Pacts.allied(YOU,o)&&!Pacts.due(o,YOU)&&!Pacts.due(YOU,o)){l.push(['Pay me tribute.',()=>h.say('How much would you ask for?',[...SUMS.map(n=>[`${plan(n)}.`,put('demand',n)]),['Something else.',back]])]);if(!Pacts.peace(YOU,o))l.push(['I will pay you to leave us alone.',()=>h.say('How much would you offer?',[...SUMS.map(n=>[`${plan(n)}.`,put('offer',n)]),['Something else.',back]])])}
  l.push(['I have a gift for you.',()=>h.say('How many coins? They come out of your own pack.',[...GIFTS.map(n=>[`${coins(n)}.`,()=>{if(h.count('coins')<n)return h.say('You do not have that many with you.',[['Something else.',back],END]);propose({from:YOU,to:o,kind:'gift',sum:n,paid:1},ctx,back)}]),['Something else.',back]])]);
  if(!ctx.face&&o!==YOU&&Realm.owner(o)===o)l.push(['Come and visit me.',put('invite')]);for(const k in MORE){const t=MORE[k].label(o,ctx);if(t)l.push([t,put(k)])}
- if(Pacts.peace(YOU,o)&&!Pacts.due(YOU,o))l.push(['I am ending the peace between us.',put('end')]);if(Pacts.trade(YOU,o))l.push(['I am ending our trade agreement.',put('endtrade')]);
+ if(Pacts.allied(YOU,o))l.push(['I can no longer be your ally.',put('endally')]);else if(Pacts.peace(YOU,o)&&!Pacts.due(YOU,o))l.push(['I am ending the peace between us.',put('end')]);if(Pacts.trade(YOU,o))l.push(['I am ending our trade agreement.',put('endtrade')]);
  if(!Pacts.war(YOU,o))l.push(['This means war between us.',()=>h.say(ctx.face?`Weigh that word before you say it. ${costs(o)}`:`War is a heavy word to put on paper. ${costs(o)}`,[['It is war.',put('war')],['Something else.',back]])]);return l}
 // what a war would cost, said before it is declared
-const costs=o=>{const a=[];if(Pacts.peace(YOU,o))a.push('the peace');if(Pacts.trade(YOU,o))a.push('the trade');if(Pacts.due(YOU,o)||Pacts.due(o,YOU))a.push('the tribute');const x=others().filter(x=>x!==o&&(Pacts.peace(x,o)||Pacts.trade(x,o))),many=a.length>1;
- return`${a.length?`It ends ${many?a.slice(0,-1).join(', ')+' and '+a.at(-1):a[0]} between you${Pacts.bound(YOU,o)?', and others will trust your word less':''}. `:''}${LORD[o]} will be far quicker to march on you, and it lasts until you both agree to peace.${x.length?` ${x.map(q=>LORD[q]).join(' and ')} will not like it either.`:''}`};
+const costs=o=>{const a=[];if(Pacts.allied(YOU,o))a.push('the alliance');else if(Pacts.peace(YOU,o))a.push('the peace');if(Pacts.trade(YOU,o))a.push('the trade');if(Pacts.due(YOU,o)||Pacts.due(o,YOU))a.push('the tribute');const x=others().filter(x=>x!==o&&(Pacts.peace(x,o)||Pacts.trade(x,o))),many=a.length>1;
+ return`${a.length?`It ends ${many?a.slice(0,-1).join(', ')+' and '+a.at(-1):a[0]} between you${Pacts.bound(YOU,o)?', and others will trust your word less':''}. `:''}${LORD[o]} will be far quicker to march on you, and it lasts until you both agree to peace.${x.length?` ${x.map(q=>LORD[q]).join(' and ')} will not like it either.`:''} ${reason(YOU,o)?`You have a reason that the others will accept: ${reason(YOU,o)}.`:'You have no reason that the others would accept, and they will hold it against you.'}`};
+// a good reason for a to make war on b, in words
+const CAUSE={broke:(a,b)=>`${b} broke a promise to ${a}`,raid:(a,b)=>`${b} attacked ${a} not long ago`,robbed:(a,b)=>`${b} robbed the people of ${a}`,claim:(a,b)=>`${b} ${b==='you'?'hold':'holds'} a town that belongs to ${a}`,ally:(a,b)=>`${b} made war on an ally of ${a}`,bully:(a,b)=>`${b} started a war for no good reason`};
+const reason=(a,b)=>{const l=Pacts.cause(a,b);return l.length?CAUSE[l[0]](a===YOU?'you':LORD[a],b===YOU?'you':LORD[b]):''};
 function table(o,ctx){const p=power(YOU)/power(o),s=ctx.face?any('Go on, then. One ruler to another.','I am listening. So are the walls, so be brief.','Speak plainly. It saves time.'):`What shall I write to ${LORD[o]}? People say ${LORD[o]} ${STAND(Pacts.view(o,YOU))}, and that ${p>1.3?'you have the stronger soldiers':p<.75?'their soldiers are stronger than yours':'your soldiers are about as many as theirs'}.`;
  h.say(s,[...matters(o,ctx),...(ctx.face&&guest(o)?ends(o).slice(0,1):[]),['Never mind.',()=>ctx.face?h.say('As you like.',ends(o)):h.say('Then the ink stays in the pot.',[END])]])}
 function propose(l,ctx,back){if(ctx.face){if(l.kind==='gift'){h.take('coins',l.sum);l.coins=l.sum;done(l);h.save();return h.say('That is kind of you. I shall remember it.',[['Something else.',back],...ends(l.to)])}
   if(!REPLY[l.kind]){done(l);h.save();h.ui();return h.say(l.kind==='war'?any('Then get out of my hall while I still remember my manners.','So be it. You had the courage to say it to my face. My soldiers will not be gentler for it.'):l.kind==='end'?'Said to my face, at least. So be it.':'A pity. My traders will be sorry.',[['Something else.',back],...ends(l.to)])}
-  const key=l.kind+l.sum,m=asked[l.to]||(asked[l.to]={});if(m[key]>clock)return h.say('You have had my answer to that. Ask me again another day.',[['Something else.',back],...ends(l.to)]);
-  const r=judge(l,true);settle(l,r,true);if(!r.yes)m[key]=clock+DAY*.5;h.save();h.ui();const o=[];if(r.counter)o.push([`Agreed. ${plan(r.counter)}.`,()=>{settle({from:YOU,to:l.to,kind:'offer',sum:r.counter},{yes:true});h.save();h.ui();h.say(any(...YES.offer),ends(l.to))}]);return h.say(answer(l,r),[...o,['Something else.',back],...ends(l.to)])}
+  const key=l.kind+l.sum+(l.terms?JSON.stringify(l.terms):''),m=asked[l.to]||(asked[l.to]={});if(m[key]>clock)return h.say('You have had my answer to that. Ask me again another day.',[['Something else.',back],...ends(l.to)]);
+  const r=judge(l,true);settle(l,r,true);if(!r.yes)m[key]=clock+DAY*.5;h.save();h.ui();const o=[];if(r.terms)o.push(...reply(l.to,r.terms,ctx));if(r.counter)o.push([`Agreed. ${plan(r.counter)}.`,()=>{settle({from:YOU,to:l.to,kind:'offer',sum:r.counter},{yes:true});h.save();h.ui();h.say(any(...YES.offer),ends(l.to))}]);return h.say(answer(l,r),[...o,['Something else.',back],...ends(l.to)])}
  const fee=ctx.by==='quill'?FEE:0;l.fine=ctx.by==='quill'?1:0;const need=fee+(l.kind==='gift'?l.sum:0);
  h.say(`“${text(l)}” ${fee?`Shall I seal it? That is ${coins(fee)}.`:'Shall I send it?'}`,[['Send it.',()=>{if(h.count('coins')<need)return h.say(`That comes to ${coins(need)}, and you are short.`,[END]);if(need)h.take('coins',need);if(fee){const e=h.econ(),f=h.life().folk.find(f=>f.id==='quill');e.give&&f?e.give(f,fee):e.spent('quill',fee)}const c=C[YOU],off=c.st!=='home'||c.queue.length;send(l);h.save();h.say(off?`Sealed. ${first(c.f||COURIERS[2])} is out on the road, and will take it next.`:`Sealed. ${first(c.f||COURIERS[2])} is getting on the horse. You will have your answer when they are back.`,[END])}],['Write something else.',back],END])}
+// putting terms together, one thing at a time
+function draft(o,ctx,t){t={...t,g:[...t.g],r:[...t.r]};const again=()=>draft(o,ctx,t),set=(k,v)=>()=>{t[k]=v;again()},pick=(say_,k,l,word)=>()=>h.say(say_,[...l.filter(v=>v<0||(k==='c'?wealth(YOU):iron(YOU))>=v).map(v=>[v?`${v>0?'I send':'They send'} ${word(Math.abs(v))}.`:'Leave it out.',set(k,v)])]);
+ const own=[0,1,3].filter(q=>Realm.owner(q)===YOU&&q===o),theirs=[0,1,2,3].filter(q=>Realm.owner(q)===o&&q!==o&&(q===2||q===YOU)),o_=[];
+ o_.push([t.c?'Change the coins.':'Add coins.',pick('How many coins? Yours come out of your town’s purse.','c',[50,100,200,-50,-100,-200,0],coins)]);
+ o_.push([t.i?'Change the iron.':'Add iron.',pick('How much iron? Yours comes out of the defence chest.','i',[5,10,-5,-10,0],bars)]);
+ for(const q of own)o_.push([t.g.includes(q)?`Keep ${town(q)} after all.`:`Give ${town(q)} back.`,set('g',t.g.includes(q)?[]:[q])]);for(const q of theirs)o_.push([t.r.includes(q)?`Leave ${town(q)} out of it.`:`Ask for ${town(q)} back.`,set('r',t.r.includes(q)?t.r.filter(x=>x!==q):[...t.r,q])]);
+ o_.push([t.tr?'Leave trade out of it.':'Add trade between our towns.',set('tr',t.tr?0:1)]);
+ h.say(`${ctx.face?'And what are your terms? So far I hear this:':'So far it says:'} “${spell(t)}”`,[[ctx.face?'Those are my terms.':'That is what it should say.',()=>propose({from:YOU,to:o,kind:'terms',sum:0,terms:t},ctx,()=>table(o,ctx))],...o_,['Never mind the terms.',()=>table(o,ctx)]])}
 let asked={};
 // a ruler who has come to see you. They stay until they are told that everything is settled, and then ride home
 const guest=o=>{const q=h.retinue().trip;return q&&q.o===o&&q.host===YOU&&q.st==='stay'&&!q.done?q:null};
@@ -219,9 +261,14 @@ function visitor(o,q){const l={from:o,to:YOU,...q.why};q.why=null;const yes=()=>
 // two of the others may have an understanding, but never all of them: somebody has to stay dangerous
 const enough=(a,b)=>a!==YOU&&b!==YOU&&others().some(x=>x!==a&&x!==b&&(Pacts.peace(a,x)||Pacts.peace(b,x)));
 function want(o,to){const v=Pacts.view(o,to),p=power(o)/power(to),peace=Pacts.peace(o,to),tied=Pacts.due(o,to)||Pacts.due(to,o),L=(kind,sum=0)=>({from:o,to,kind,sum}),b=NATURE[o].bold/100;
- const at=Pacts.war(o,to);if(at){const lost=at.w[to]-at.w[o];if(at.d>1&&R()<at.d*.08+lost*.25+(p<.7?.3:0))return p<.6&&lost>0?L('offer',SUMS[0]):L('peace');return at.d>1&&p>1.6&&R()<.25?L('demand',p>2.4?SUMS[1]:SUMS[0]):null}
+ const at=Pacts.war(o,to);if(at){const lost=at.w[to]-at.w[o];const T=q=>({...L('terms'),terms:{...NONE(),...q}}),back=Realm.owner(o)===to&&o!==to?[o]:[];if(at.d>1&&R()<at.d*.08+lost*.25+(p<.7?.3:0)){const c=lost>0||p<.7?Math.min(p<.6?200:100,Math.floor(wealth(o)*.4/50)*50):0;return c||back.length||R()<.5?T({c:back.length?Math.max(c,50):c,r:back}):L('peace')}return at.d>1&&(p>1.5||lost<-1)&&R()<.3?T({c:-(p>2.2?200:100),r:back}):null}
+ // friends who trust each other stand together, and one ally is enough for anybody
+ const none=Pacts.allyOf(o)===undefined&&Pacts.allyOf(to)===undefined;if(peace&&!tied&&none&&v>30&&Pacts.word(o,to)>=58&&!enough(o,to)&&R()<.5)return L('ally');
+ if(Pacts.allied(o,to)){if(v<0&&R()<.6)return L('endally');return v>15&&wealth(o)>300&&R()<.3?L('gift',SUMS[0]):null}
+ // somebody who goes about starting wars for nothing makes the others stand up to them
+ if(!peace&&!tied&&p>.6&&Pacts.blamed(to)&&R()<.35&&!Pacts.rulers().some(x=>Pacts.war(o,x))&&Pacts.rulers().some(y=>y!==o&&Pacts.war(to,y)&&Pacts.view(o,y)>v+10))return L('war');
  // hatred and a strong army make a war. Never two at once
- if(!peace&&!tied&&v<-50+b*60&&p>.95&&R()<.45&&!Pacts.rulers().some(x=>Pacts.war(o,x)))return L('war');
+ if(!peace&&!tied&&v<-50+b*60+(Pacts.cause(o,to).length?12:0)&&p>.95&&R()<.45&&!Pacts.rulers().some(x=>Pacts.war(o,x)))return L('war');
  if(peace&&!tied&&v<-60&&p>1.3&&R()<.3)return L('betray');
  if(peace&&!tied&&v<-45&&p>1.1)return L('end');
  if(peace&&!tied&&Pacts.left(o,to)<1.6&&v>8&&R()<.6)return L('peace');
@@ -235,14 +282,15 @@ function council(){think=DAY*(.3+R()*.35);wrote++;const l=others(),o=l[R()*l.len
  // you hear from somebody about once a day, not more
  let to=wrote>=3&&q.includes(YOU)?YOU:q.filter(x=>x!==YOU)[R()*q.filter(x=>x!==YOU).length|0];if(to===undefined&&wrote>=2)to=q[0];if(to===undefined)return;const w=want(o,to);if(w)send(w)}
 Pacts.on(e=>{if(!ready)return;
- if(e.kind==='war'){const me=e.a===YOU?e.b:e.b===YOU?e.a:null;if(me!==null){h.banner(`War with ${LORD[me]}`,e.a===YOU?'You have declared it':'They have declared it',4.5);h.chime();h.log(e.a===YOU?`You are at war with ${LORD[me]}. It lasts until you both agree to peace.`:`${LORD[me]} is at war with you. Fill your guard posts, or start peace talks from the Relations tab.`,'r')}else if(h.rules())h.log(`Travellers say that ${LORD[e.a]} has declared war on ${LORD[e.b]}.`,'b')}
+ if(e.kind==='ally'){if(e.a===YOU||e.b===YOU){const x=e.a===YOU?e.b:e.a;h.banner('Allies',`You and ${LORD[x]} stand together`,4);h.chime();h.log(`${LORD[x]} is your ally. They send guards when you are attacked, and expect the same from you.`,'g')}else if(h.rules())h.log(`Travellers say that ${LORD[e.a]} and ${LORD[e.b]} have become allies.`,'b')}
+ if(e.kind==='war'){const me=e.a===YOU?e.b:e.b===YOU?e.a:null;if(me!==null){h.banner(`War with ${LORD[me]}`,e.a===YOU?'You have declared it':'They have declared it',4.5);h.chime();h.log(e.a===YOU?`You are at war with ${LORD[me]}. It lasts until you both agree to peace.`:`${LORD[me]} is at war with you. Fill your guard posts, or start peace talks from the Relations tab.`,'r')}else if(h.rules())h.log(`Travellers say that ${LORD[e.a]} has declared war on ${LORD[e.b]}${reason(e.a,e.b)?`, because ${reason(e.a,e.b)}`:', for no good reason'}.`,'b')}
  if(e.kind==='truce'&&h.rules())h.log(`Travellers say that the war between ${LORD[e.a]} and ${LORD[e.b]} is over. They have not made friends.`,'b');
  if(e.kind==='broke'){for(const x of Pacts.rulers())if(x!==e.a&&x!==e.b)send({from:e.b,to:x,kind:'news',about:e.a},20);if(e.a===YOU)h.log(`You have broken your word to ${LORD[e.b]}. Their courier will see that the others hear of it.`,'r')}
  if(e.kind==='lapsed'&&(e.a===YOU||e.b===YOU)&&h.rules())h.log(`The peace between you and ${LORD[e.a===YOU?e.b:e.a]} has run out.`,'b');h.ui()});
 
 // ---- for the Relations tab. A letter you write yourself, for your own courier to take
 const waiting=(o,kind)=>[C[YOU].bag,...C[YOU].queue].some(l=>l&&!l.shown&&l.from===YOU&&l.to===o&&(!kind||l.kind===kind));
-function dispatch(o,kind,sum=0){if(!h.rules()||!Pacts.alive(o)||o===YOU||waiting(o,kind))return false;const c=C[YOU],off=c.st!=='home'||c.queue.length;if(!send({from:YOU,to:o,kind,sum}))return false;
+function dispatch(o,kind,sum=0,terms){if(!h.rules()||!Pacts.alive(o)||o===YOU||waiting(o,kind))return false;const c=C[YOU],off=c.st!=='home'||c.queue.length;if(!send({from:YOU,to:o,kind,sum,...(terms?{terms}:{})}))return false;
  h.log(off?`${first(c.f||COURIERS[2])} is out on the road, and will take your letter to ${LORD[o]} next.`:`You write to ${LORD[o]}, and ${first(c.f||COURIERS[2])} gets on the horse.`,'b');h.save();h.ui();return true}
 function road(){const c=C[YOU],b=c.bag,g=h.retinue().mine;return`${b&&c.st!=='home'?`${first(c.f||COURIERS[2])} is on the road with ${b.kind==='pay'?'a payment':'your letter'} ${c.st==='go'||c.st==='wait'?`to ${LORD[b.to]}`:'on the way back'}. `:''}${g.length?`${g.map(first).join(' and ')} ${g.length>1?'are':'is'} with you.`:''}`}
 function marks(){const o=[];for(const c of C){if(c.st==='held')o.push({x:c.x,z:c.z,name:'A courier in trouble',c:'#ff7a2a'});else if(c.bag&&((c.bag.to===YOU&&(c.st==='go'||c.st==='wait'))||c.st==='tell'||c.o===YOU&&c.st==='back'))o.push({x:c.x,z:c.z,name:c.o===YOU?'Your courier':`Courier from ${LORD[c.bag.from]}`,c:'#e8d9a8'})}const q=h.retinue().trip;if(q&&q.host===YOU&&(q.st==='go'||q.st==='stay'))o.push({x:q.c.x,z:q.c.z,name:LORD[q.o],c:'#e8d9a8'});return o}
@@ -252,12 +300,13 @@ let slow=0;function clockwork(dt,quiet){Pacts.pass(dt);
  for(const q of[...Pacts.n.dues]){if(q.ends||(q.next-=dt)>0)continue;q.next=Pacts.EVERY*DAY;q.left--;send({from:q.from,to:q.to,kind:'pay',sum:q.sum});if(q.left<=0)q.ends=1}
  for(const q of[...later])if((q[0]-=dt)<=0){later.splice(later.indexOf(q),1);q[1].go?journey(...q[1].go):send(q[1])}
  const t=h.hour();if((think-=dt)<=0&&t>6.5&&t<19)council()}
-const link=()=>{Pacts.link({DAY,player:()=>h.rules()});const e=h.econ();if(e.pot)e.pot('couriers',()=>C.reduce((s,c)=>s+(c.bag&&c.bag.coins||0)+c.queue.reduce((a,l)=>a+(l.kind==='gift'&&l.paid&&!l.coins?l.sum:0),0),0)+later.reduce((s,q)=>s+(q[1].paid&&!q[1].coins?q[1].sum:0),0))};
+const link=()=>{Pacts.link({DAY,player:()=>h.rules(),power});const e=h.econ();if(e.pot)e.pot('couriers',()=>C.reduce((s,c)=>s+(c.bag&&c.bag.coins||0)+c.queue.reduce((a,l)=>a+(l.kind==='gift'&&l.paid&&!l.coins?l.sum:0),0),0)+later.reduce((s,q)=>s+(q[1].paid&&!q[1].coins?q[1].sum:0),0))};
 function update(dt){if(!ready){ready=true;link()}clock+=dt;if((slow-=dt)<0){slow=1;staff()}clockwork(dt);for(const c of C)if(c.f)drive(c,dt)}
 // hours slept away. Couriers ride through them, and one who has found you waits until you are up
 function pass(t){if(!ready)return;let k=Math.min(t,DAY);staff();const step=2;while(k>0){const d=Math.min(step,k);k-=d;clock+=d;clockwork(d,true);for(const c of C)if(c.f&&!(c.st==='wait'&&c.bag.to===YOU)&&c.st!=='tell')drive(c,d,true)}}
-const slim=l=>l&&{from:l.from,to:l.to,kind:l.kind,sum:l.sum||0,coins:l.coins||0,...(l.fine?{fine:1}:{}),...(l.paid?{paid:1}:{}),...(l.sure?{sure:1}:{}),...(l.about!==undefined?{about:l.about}:{}),...(l.why?{why:l.why}:{}),...(l.back?{back:l.back}:{}),...(l.shown?{shown:1}:{}),...(l.gone?{gone:l.gone}:{})};
-const good=l=>{if(!l||![0,1,2,3].includes(l.from)||![0,1,2,3].includes(l.to)||l.from===l.to||!BODY[l.kind]||l.kind==='news'&&![0,1,2,3].includes(l.about))return null;const q=slim(l);q.sum=clamp(q.sum|0,0,1000);q.coins=clamp(q.coins|0,0,1000);if(q.back&&typeof q.back!=='object')delete q.back;return q};
+const slim=l=>l&&{from:l.from,to:l.to,kind:l.kind,sum:l.sum||0,coins:l.coins||0,...(l.fine?{fine:1}:{}),...(l.paid?{paid:1}:{}),...(l.sure?{sure:1}:{}),...(l.about!==undefined?{about:l.about}:{}),...(l.why?{why:l.why}:{}),...(l.terms?{terms:l.terms}:{}),...(l.bars?{bars:l.bars}:{}),...(l.iron?{iron:l.iron}:{}),...(l.t!==undefined?{t:l.t}:{}),...(l.back?{back:l.back}:{}),...(l.shown?{shown:1}:{}),...(l.gone?{gone:l.gone}:{})};
+const good=l=>{if(!l||![0,1,2,3].includes(l.from)||![0,1,2,3].includes(l.to)||l.from===l.to||!BODY[l.kind]||l.kind==='news'&&![0,1,2,3].includes(l.about))return null;const q=slim(l);q.sum=clamp(q.sum|0,0,1000);q.coins=clamp(q.coins|0,0,1000);if(q.back&&typeof q.back!=='object')delete q.back;if(l.kind==='terms'){q.terms=tidy(l.terms);if(!q.terms)return null}if(q.back&&q.back.terms){q.back={...q.back,terms:tidy(q.back.terms)};if(!q.back.terms)delete q.back.terms}q.bars=clamp(q.bars|0,0,50);q.iron=clamp(q.iron|0,0,50);if(l.kind==='help'&&(![0,1,2,3].includes(l.t)||![0,1,3].includes(l.about)))return null;return q};
+const tidy=t=>{if(!t||typeof t!=='object')return null;const l=a=>Array.isArray(a)?a.filter(q=>[0,1,2,3].includes(q)).slice(0,3):[];return{c:clamp(t.c|0,-500,500),i:clamp(t.i|0,-50,50),g:l(t.g),r:l(t.r),tr:t.tr?1:0}};
 function load(d,settled){for(const c of C){if(c.f)h.life().leave(c.f);Q.release(c);Object.assign(c,{f:null,st:'home',bag:null,queue:[],t:0,v:0,way:null,at:'',trap:0,camp:null,lost:0,off:0})}later=[];think=DAY*.35;wrote=0;asked={};const o=d&&typeof d==='object'?d:{};Pacts.load(o.pacts);ready=true;link();if(o.think>0)think=Math.min(+o.think,DAY);if(o.wrote>0)wrote=Math.min(o.wrote|0,9);
  if(Array.isArray(o.post))o.post.slice(0,4).forEach((q,i)=>{if(!q)return;const c=C[i],l=good(q.bag);c.queue=(Array.isArray(q.queue)?q.queue:[]).map(good).filter(Boolean).slice(0,8);if(l&&['go','wait','back','tell'].includes(q.st)){c.bag=l;c.st=q.st==='wait'?'go':q.st==='tell'?'back':q.st;c.x=+q.x||0;c.z=+q.z||0;c.lost=q.lost?1:0;c.off=q.off?1:0;c.far=1e9}});
  if(Array.isArray(o.later))for(const[t,l]of o.later.slice(0,12).filter(Array.isArray)){if(l&&Array.isArray(l.go)&&[0,1,3].includes(l.go[0])&&[0,1,2,3].includes(l.go[1]))later.push([clamp(+t||60,1,DAY),{go:l.go}]);else{const q=good(l);if(q)later.push([clamp(+t||60,1,DAY),q])}}staff();h.retinue().load(o.trip)}
@@ -269,4 +318,4 @@ function arrived(q){if(q.host===YOU){h.banner(LORD[q.o],'has come to see you',4)
  else if(Pacts.alive(q.host)){Pacts.note('visit',q.o,q.host);Pacts.feel(q.o,q.host,8,'visit');Pacts.feel(q.host,q.o,8,'visit');const w=want(q.o,q.host);if(w&&REPLY[w.kind]&&w.kind!=='visit'&&w.kind!=='demand')settle(w,judge(w,true),true)}}
 const leaving=q=>{if(q.host===YOU){h.log(`${LORD[q.o]} is riding home.${q.met?'':q.done?' They did not get to say what they came for.':' You never came to talk.'}`,q.met?'b':'r');if(q.met)Pacts.note('visit',q.o,YOU);Pacts.feel(q.o,YOU,q.met?6:q.done?-4:-8,q.met?'visit':'slight')}};
 const left=q=>{if(q.host===YOU)h.log(`${LORD[q.o]} has set out to see you, with two guards.`,'b')};
-return{kind,press,riders:Q,C,offers,marks,LORD,STAND,town,lands,others,costs,dispatch,waiting,road,plan,SUMS,update,pass,save,load,send,judge,settle,power,wealth,want,council,arrived,leaving,left,table,link,text,get later(){return later},set think(v){think=v},door,post}};
+return{seat,reason,spell,flip,NONE,iron,TEMPER,kind,press,riders:Q,C,offers,marks,LORD,STAND,town,lands,others,costs,dispatch,waiting,road,plan,SUMS,update,pass,save,load,send,judge,settle,power,wealth,want,council,arrived,leaving,left,table,link,text,get later(){return later},set think(v){think=v},door,post}};

@@ -124,7 +124,7 @@ function drawLine(a,m,dt,t){const f=a.f,p=f.ph,k=f.t;m.root.updateMatrixWorld(tr
  float.visible=line.visible=true;float.position.set(x,y,z);float.rotation.set(p==='wait'?Math.sin(t*1.7)*.12:0,0,p==='wait'?Math.cos(t*1.3)*.12:0);const c=lg.attributes.position;for(let i=0;i<LN;i++){const u=i/(LN-1);c.setXYZ(i,tip.x+(x-tip.x)*u,Math.max(tip.y+(y+.13-tip.y)*u-Math.sin(u*PI)*sag,tide(f.z)+.02),tip.z+(z-tip.z)*u)}c.needsUpdate=true}
 let stepped=0;
 // what is underfoot
-const floor=(x,z)=>{if(W.away(x))return'wood';if(W.onBridge(x,z)||W.ground(x,z)>W.height(x,z)+.1)return'wood';if(W.paved(x,z)>.45)return'stone';const r=W.stream(x,z),pool=Math.min(...W.POOLS.map(p=>W.shore(p,x,z)));if(r<3.5||pool<.25)return'water';if(r<4.6||pool<2.2)return'mud';if(W.pathDist(x,z)<1.35)return'dirt';
+const floor=(x,z)=>{if(W.away(x))return W.room.tiled&&W.room.tiled()?'stone':'wood';if(W.onBridge(x,z)||W.ground(x,z)>W.height(x,z)+.1)return'wood';if(W.paved(x,z)>.45)return'stone';const r=W.stream(x,z),pool=Math.min(...W.POOLS.map(p=>W.shore(p,x,z)));if(r<3.5||pool<.25)return'water';if(r<4.6||pool<2.2)return'mud';if(W.pathDist(x,z)<1.35)return'dirt';
  if(x>176)return'dirt';const f=W.far(x,z);if(f>.3){const w=W.wild(x,z);if(w.bog>.5)return'mud';if(w.wood>.62)return'leaves'}for(const e of W.trees)if(Math.abs(e.x-x)<2.4&&Math.abs(e.z-z)<2.4)return'leaves';return'grass'};
 // snow and rain lying on the ground, as a foot finds it
 const sky=()=>{const w=W.room.on?{}:W.wx||{};return{snow:smooth(.12,.6,w.white||0),wet:Math.min(1,w.wet||0)}};
