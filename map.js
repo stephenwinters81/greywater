@@ -84,4 +84,4 @@ Pause.page('map',{head:'Map',cls:'chart',at:()=>h.place(),build,key(e){
  if(e.code==='KeyM'){if(!e.repeat)Pause.close();return true}if(e.key==='+'||e.key==='='){step(1.3);return true}if(e.key==='-'){step(1/1.3);return true}
  const d={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1],KeyA:[-1,0],KeyD:[1,0],KeyW:[0,-1],KeyS:[0,1]}[e.code];if(d){mx+=d[0]*70/k;mz+=d[1]*70/k;hold();draw();return true}}});
 const open=()=>{if(h.ready())Pause.open('map')};small.onclick=open;
-return{open,get view(){return{k,mx,mz,least,done:!!full,row}}}};
+return{open,sheet(){if(!full)paint();return{full,x:X0,z:Z0,w:NX*S,h:NZ*S}},get view(){return{k,mx,mz,least,done:!!full,row}}}};

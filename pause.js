@@ -18,7 +18,7 @@ const big=(t,f,c='')=>el('button',{className:'big '+c,textContent:t,onclick:f});
 
 // ---- the pages
 const KEYS=[['Moving',[['W A S D','Walk'],['Shift','Sprint, while your stamina lasts'],['Space','Jump'],['Z','Creep, so animals do not hear you'],['← →','Turn the view, or drag with the mouse'],['V','Through your own eyes, or from behind']]],
- ['Doing things',[['E','Talk, chop, mine, fish, or use what is in front of you'],['R','Swing your sword. With a bow, hold to draw and let go to shoot'],['X','Change between sword and bow'],['F','Eat, or drink when thirsty'],['C','Camp or build'],['M','Open the map, or select the small one'],['1 to 9','Choose a reply'],['T','Say something of your own']]],
+ ['Doing things',[['E','Talk, chop, mine, fish, or use what is in front of you'],['R','Swing your sword. With a bow, hold to draw and let go to shoot'],['X','Change between sword and bow'],['F','Eat, or drink when thirsty'],['C','Camp or build'],['M','Open the map, or select the small one'],['K','How you stand with the other rulers'],['1 to 9','Choose a reply'],['T','Say something of your own']]],
  ['Riding',[['H','Whistle for your horse or camel'],['G','Ride to a place by itself'],['B','Saddlebags']]],
  ['The game',[['Esc','Stop what you are doing. If you are doing nothing, pause'],['P','Pause']]]];
 const PAGES={
