@@ -92,7 +92,7 @@ function visit(f,dt,talk){const t=f.town||0;
  if(!f.sat&&!talk){if(f.path.length)h.life().walk(f,dt,1.3);else if(g.st==='out'){outdoors(f);return true}else if(Math.hypot(f.x-X-s.x,f.z-Z-s.z)>.2){const b=behind(s);f.path=[...h.find(b.x,b.z,.2,f.x,f.z),{x:X+s.x,z:Z+s.z}];if(g.n++>6){f.sat=true}}else f.sat=true}
  if(!f.sat){h.pose(f.m,f.x,f.z,f.face,dt,{t:f.t,act:talk?'chat':'',near:true});return true}
  sitting(f,s,dt,talk);return true}
-function sitting(f,s,dt,talk){const p=h.hero();if(f.guest&&fete()&&fete().sit(f,s,dt,talk))return;f.x=X+s.x;f.z=Z+s.z;f.face=s.f;f.sd??=R()*6;if(s.stand)return h.pose(f.m,f.x,f.z,f.face,dt,{act:talk?'chat':'stand',t:f.t,near:true,look:talk||near(f,4)?p:null});const eat=s.throne||s.office?false:(f.t*.045+f.sd)%1<.72,act=talk||!eat?'gab':'tipple',tool=act==='tipple'?'mug':'';if((f.m.tool?f.m.tool.userData.name:'')!==tool)W.held(f.m.hand,tool||undefined);h.pose(f.m,f.x,f.z,f.face,dt,{act,t:f.t,tt:f.t,sd:f.sd,up:s.throne?.02:0,go:-1,near:true,turn:9,look:talk||(s.throne||s.office)&&near(f,5)?p:null})}
+function sitting(f,s,dt,talk){const p=h.hero();if(f.guest&&(fete()&&fete().sit(f,s,dt,talk)||h.kettle&&h.kettle()&&h.kettle().sit(f,s,dt,talk)))return;f.x=X+s.x;f.z=Z+s.z;f.face=s.f;f.sd??=R()*6;if(s.stand)return h.pose(f.m,f.x,f.z,f.face,dt,{act:talk?'chat':'stand',t:f.t,near:true,look:talk||near(f,4)?p:null});const eat=s.throne||s.office?false:(f.t*.045+f.sd)%1<.72,act=talk||!eat?'gab':'tipple',tool=act==='tipple'?'mug':'';if((f.m.tool?f.m.tool.userData.name:'')!==tool)W.held(f.m.hand,tool||undefined);h.pose(f.m,f.x,f.z,f.face,dt,{act,t:f.t,tt:f.t,sd:f.sd,up:s.throne?.02:0,go:-1,near:true,turn:9,look:talk||(s.throne||s.office)&&near(f,5)?p:null})}
 // a ruler on a visit, and the two guards behind them. i: 0 the visitor, 1 and 2 the guards, -1 whoever rules here and receives them
 const POSTS=[{x:3.3,z:-3.7,f:-PI/2,stand:1},{x:2.2,z:-3.9,f:-PI/2,stand:1}];
 function receive(f,t,i,now){if(!up(t)||!state[t].way||f.guest||f.bed)return false;if(i<0&&(!ready(f)||!rules(t)||on===t&&self===THRONE))return false;
@@ -113,7 +113,7 @@ const out=E('courtout','the street',0,B-.2,1.5),hearth=E('hearth','the fire',0,-
 const SIT=[...SEATS,THRONE].map(s=>E(s.throne?'throne':'courtseat',s.throne?'the high seat':'at the table',s.x,s.z,.75,{reach:1.15,s:1,seat:s}));
 const sleeper=()=>{const t=on,f=t===null?null:ruler(t);return f&&h.nights.asleep(f)&&home(f)===state[t].home?f:null};
 const rows=()=>typeof Realm!=='undefined'&&Realm.rows?Realm.rows()||[]:[];
-function list(){const taken=guests(on).filter(f=>f.sat).map(f=>f.guest.seat);return[out,hearth,chest,...(sleeper()?[]:[bed]),...(yours(on)&&rows().length?[table]:[]),...SIT.filter(e=>e.seat!==self&&!taken.includes(e.seat)),...things.flatMap(f=>f(on)||[]).map(e=>({h:.8,r:.9,...e,mine:1}))]}
+function list(){const taken=guests(on).filter(f=>f.sat).map(f=>f.guest.seat);hearth.z=Z+(h.kettle&&h.kettle()&&h.kettle().shown(on)?.95:-.3);return[out,hearth,chest,...(sleeper()?[]:[bed]),...(yours(on)&&rows().length?[table]:[]),...SIT.filter(e=>e.seat!==self&&!taken.includes(e.seat)),...things.flatMap(f=>f(on)||[]).map(e=>({h:.8,r:.9,...e,mine:1}))]}
 // what other parts of the game keep in the hall: each is called with the town, and gives things to use, as {kind, name, verb, x, z, h, r, go()}
 const things=[];
 function enter(hero,t){on=t;self=null;hall=room(t);chest.name=yours(t)?'your chest':'the chest';bed.name=yours(t)?'your bed':'the bed';Object.assign(W.room,{on:true,scene:hall.scene,free,X,Z});hall.scene.add(hero.root);

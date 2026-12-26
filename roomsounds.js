@@ -10,7 +10,7 @@ const R=Math.random,TAU=Math.PI*2,clamp=(v,a,b)=>v<a?a:v>b?b:v,on=()=>W.room.on&
 // LOUD is all of it together, set so that a full tavern sits about six decibels under its own band
 const LOUD=4.4,KIND={fire:{v:.4},step:{v:.105,far:11},stone:{v:.11,far:11},creak:{v:.13,far:10},sip:{v:.15,far:7,cost:1},gulp:{v:.17,far:7,cost:1},mug:{v:.20,far:8.5,cost:.7},clink:{v:.12,far:9,cost:.8},spoon:{v:.10,far:7,cost:.8},bite:{v:.11,far:5.5,cost:1.2},chair:{v:.13,far:9,cost:1},ahh:{v:.09,far:5},log:{v:.2,far:14}};
 // acts that are meals or drinks. every: seconds in one round, at: how far through it the sound comes, of: one of these. Add to it from anywhere
-const meals={};
+const meals={supper:{every:4.2,at:.64,of:['spoon','bite','sip']}};
 let ctx=null,out,hall,wet,clips=new Map();const last={},log=[];
 
 // ---- playing. The room has a short echo of its own: small rooms are dry, halls ring a little
@@ -52,7 +52,7 @@ function foot(m,o,x,z,v,hero){const small=m.root.scale.y<.85,k=wood()?'step':'st
  if(!wood()||creaked>0||small)return;const b=board(x,z);if(b<.085||R()<.012){creaked=.7+R()*1.1;play('creak',x,z,{n:b*999|0,rate:.92+b*1.6,vol:(hero?.8:1)*push,at:.03})}}
 const SAT=/^(tipple|listen|parley|gab|cards|dicing|pieces|sit|hone|ledger|sup)$/;
 // m: the figure, a: what it was posed with (motion.js)
-function seen(m,x,z,a){if(m.bowl||a.act==='sup')bowl(m,a);if(!on()||!ready()||!m.root.visible||!m.mo)return;const p=h.hero();if(Math.abs(x-p.x)>16||Math.abs(z-p.z)>22)return;const hero=m===h.me;let o=was.get(m);if(!o||o.x===undefined||Math.hypot(o.x-x,o.z-z)>1.6){o={x,z,act:a.act||'',side:Math.sin(m.mo.ph*TAU)>0,gait:.94+R()*.12,c:-1};was.set(m,o);return}
+function seen(m,x,z,a){if(m.bowl||a.act==='sup'||a.act==='supper')bowl(m,a);if(!on()||!ready()||!m.root.visible||!m.mo)return;const p=h.hero();if(Math.abs(x-p.x)>16||Math.abs(z-p.z)>22)return;const hero=m===h.me;let o=was.get(m);if(!o||o.x===undefined||Math.hypot(o.x-x,o.z-z)>1.6){o={x,z,act:a.act||'',side:Math.sin(m.mo.ph*TAU)>0,gait:.94+R()*.12,c:-1};was.set(m,o);return}
  const v=m.mo.v*m.root.scale.x,side=Math.sin(m.mo.ph*TAU)>0,act=a.act||'';
  if(side!==o.side){o.side=side;if(v>.3&&!a.air&&!a.ride)foot(m,o,x,z,v,hero)}
  // sitting down and getting up
@@ -70,7 +70,7 @@ function seen(m,x,z,a){if(m.bowl||a.act==='sup')bowl(m,a);if(!on()||!ready()||!m
 // ---- a bowl of stew. sups(f,s): is this guest eating just now, rather than drinking? Most do at noon and in the evening
 const sups=(f,s)=>{if(!ready()||s&&s.t==='fire')return false;const q=h.hour(),n=Math.floor(q/1.5);let k=n*131+7;for(const c of f.id)k=k*31+c.charCodeAt(0)>>>0;return k%100<(q>11.5&&q<14.5||q>17&&q<21.5?60:18)};
 const mouthful=a=>((a.tt||0)/4.2+(a.sd||0))%1;
-function bowl(m,a){const on=a.act==='sup';if(!on){m.bowl.visible=false;return}if(!m.bowl){const{Kit,lathe}=Models,k=new Kit(true);k.add(lathe([[.03,0],[.075,.02],[.1,.065],[.094,.068],[.07,.03]],20),0x8a6440).add(new THREE.CircleGeometry(.088,20).rotateX(-Math.PI/2),0x8a4a26,0,.052,0);for(let i=0;i<4;i++)k.add(new THREE.SphereGeometry(.015,8,6),[0xc87a3a,0x8a9a4a,0xd8c08a,0x6a3a24][i],Math.sin(i*1.9)*.045,.054,Math.cos(i*1.9)*.045);m.root.add(m.bowl=k.mesh())}
+function bowl(m,a){const on=a.act==='sup'||a.act==='supper';if(!on){m.bowl.visible=false;return}if(!m.bowl){const{Kit,lathe}=Models,k=new Kit(true);k.add(lathe([[.03,0],[.075,.02],[.1,.065],[.094,.068],[.07,.03]],20),0x8a6440).add(new THREE.CircleGeometry(.088,20).rotateX(-Math.PI/2),0x8a4a26,0,.052,0);for(let i=0;i<4;i++)k.add(new THREE.SphereGeometry(.015,8,6),[0xc87a3a,0x8a9a4a,0xd8c08a,0x6a3a24][i],Math.sin(i*1.9)*.045,.054,Math.cos(i*1.9)*.045);m.root.add(m.bowl=k.mesh())}
  const s=m.root.scale.y;m.bowl.visible=true;m.bowl.position.set(0,(.8+(a.up||0))/s,.5)}
 Models.HELD.spoon=()=>{const{Kit,cyl,ball}=Models;return new Kit(true).add(cyl(.006,.008,.15,7),0xa07a4c,0,.055,0).add(ball(1,12,8).scale(.021,.03,.009),0xa07a4c,0,.15,0)};
 // the spoon goes down into the bowl, comes up level, and is held at the mouth a moment

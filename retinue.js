@@ -28,24 +28,24 @@ return{fetch,release,show,travel,open,dist,ang,wrap,FAR}};
 
 const Retinue=(W,h)=>{ // h: riders, life, seats, war, raids, rank, horses, towns, hero, find, clear, slide, pose, rules, log, banner, say2, arrived, home, holds, route
 const Q=h.riders,{dist,ang,open}=Q,PI=Math.PI,R=Math.random,DAY=W.DAY,TWO=2,folk=()=>h.life().folk,first=f=>f.name.replace(/^Old /,'').split(/[ ,]/)[0];
-const fit=f=>!(f.down>0)&&!f.gone&&!f.enemy&&!f.busy&&!f.lead&&!f.errand&&!f.rout&&!(f.leave>0),soldiers=t=>h.war().soldiers(t);
+const fit=f=>!h.mines().posted(f)&&!(f.down>0)&&!f.gone&&!f.enemy&&!f.busy&&!f.lead&&!f.errand&&!f.rout&&!(f.leave>0),soldiers=t=>h.war().soldiers(t);
 // those who are awake first, then the ones who have to be called out of bed. The captains of the watch stay with their towns
 const CAPTAIN=Captains,pick=(t,k)=>soldiers(t).filter(f=>fit(f)&&!(f.id in CAPTAIN)&&!(f.own&&f.hidden&&f.rs!=='in')).sort((a,b)=>(a.hidden||a.rs?1:0)-(b.hidden||b.rs?1:0)).slice(0,k);
 const walkHome=f=>{const j=f.jobs&&(f.jobs[f.ji||0]||f.jobs[0]);f.way=null;f.path=[];if(!j)return;if(dist(f,{x:j[0],z:j[1]})>30)f.rout={home:1,n:0,wait:.3,v:2.4,back:[j[0],j[1]]};else f.path=h.find(j[0],j[1],.05,f.x,f.z)};
 
 // ---- your own two. They fall in as you leave a town of yours, stay with you, fight for you, and go back to their posts when you are home
-const mine=[];let left=null,tick=0,told=-1e9,clock=0;
+const mine=[];let lent=0,left=null,tick=0,told=-1e9,clock=0;
 const within=t=>{const c=h.towns.TOWN[t];return c&&dist(h.hero(),c)<(t===2?(c.out||29)+7:50)};
 function join(f,i){f.lead=i;f.escort=1;f.leave=0;f.path=[];f.way=null;f.rout=null;f.mt=null;mine.push(f)}
 function drop(f,go=true){const i=mine.indexOf(f);if(i>=0)mine.splice(i,1);f.escort=0;f.up=0;if(f.mt){Q.release(f.mt);f.mt=null}if(go&&!f.gone){f.lead=0;walkHome(f)}}
 function muster(){const p=h.hero(),w=h.war().now;
- for(const f of[...mine])if(f.gone||f.slain||!folk().includes(f)||f.enemy)drop(f,false);else if(w&&w.party&&w.party.includes(f))drop(f,false);// the raid has them now, and will see them home
+ for(const f of[...mine])if(f.gone||f.slain||!folk().includes(f)||f.enemy)drop(f,false);else if(w&&w.party&&w.party.includes(f))drop(f,false);else if(h.mines().posted(f)){drop(f,false);f.lead=0}// the raid has them now, and will see them home
  if(!p.playing&&!p.talking)return;if(!h.rules()){for(const f of[...mine])drop(f);left=null;return}
  const here=Realm.held(2).find(t=>within(t));if(p.away)return;
- if(here!==undefined){left=here;for(const f of[...mine])if((f.own?2:f.town||0)===here&&!f.busy)drop(f);return}
- const with_=mine.length+(w&&w.by===2&&w.stage!=='muster'&&w.party?w.party.length:0)+h.rank().party.length;if(with_>=TWO)return;
+ if(here!==undefined){left=here;lent=0;for(const f of[...mine])if((f.own?2:f.town||0)===here&&!f.busy)drop(f);return}
+ const with_=mine.length+(w&&w.by===2&&w.stage!=='muster'&&w.party?w.party.length:0)+h.rank().party.length;if(with_>=TWO-lent)return;
  const l=Realm.held(2).sort((a,b)=>(b===left)-(a===left)||dist(h.towns.TOWN[a],p)-dist(h.towns.TOWN[b],p)),got=[];
- for(const t of l){for(const f of pick(t,TWO-with_-got.length))if(!(w&&w.t===t)){join(f,mine.some(o=>o.lead===1)?2:1);got.push(f)}if(with_+got.length>=TWO)break}
+ for(const t of l){for(const f of pick(t,TWO-lent-with_-got.length))if(!(w&&w.t===t)){join(f,mine.some(o=>o.lead===1)?2:1);got.push(f)}if(with_+got.length>=TWO-lent)break}
  if(clock-told>60){if(got.length){told=clock;h.log(`${got.map(first).join(' and ')} ${got.length>1?'come':'comes'} with you. A ruler does not travel alone.`,'b')}else if(!mine.length){told=clock+DAY*.3;h.log('You have no guards to spare, so you travel alone. Hire some, and two of them will come with you.','r')}}}
 const danger=f=>!(f.lead&&h.raids().aside())&&h.raids().gang.some(b=>!b.dead&&!b.gone&&dist(b,f)<24);
 // true: looked after here. On foot raids.js does it, as for anybody who marches with you
@@ -116,7 +116,7 @@ function member(f,dt,talk){const q=trip,i=q.party.indexOf(f),p=h.hero(),near=dis
 // towards whoever they came to see, if that person is standing about outside
 function host(q){const f=q.host===2?h.hero():ruler(q.host);return f&&!f.hidden&&!f.guest&&!f.away&&dist(f,q.spot)<14?ang(q.spot,f):null}
 
-return{mine,within,muster,drop,
+return{mine,within,muster,drop,lend(){lent=Math.min(TWO,lent+1)},
  // life.js asks for everybody. Only escorts and travelling parties are looked after here
  visit(f,dt,talk){if(f.escort)return talk?false:escort(f,dt);if(f.errand&&f.errand.envoy)return trip?member(f,dt,talk):(f.errand=null,false);return false},
  update(dt){clock+=dt;if((tick-=dt)<0){tick=.7;muster()}journey(dt)},
@@ -124,5 +124,5 @@ return{mine,within,muster,drop,
  // hours slept away: whoever is on the road gets where they were going
  pass(t){let k=Math.min(t,1500);while(trip&&k>0){k-=1;journey(1)}},
  save:()=>trip&&trip.st!=='gather'?{o:trip.o,host:trip.host,t:trip.t,why:trip.why||null,st:trip.st==='out'?'back':trip.st,met:trip.met?1:0,x:Math.round(trip.c.x),z:Math.round(trip.c.z),left:Math.round(trip.left),n:trip.party.length-1,...(trip.fete?{fete:1}:{})}:null,
- load(d){for(const f of[...mine]){drop(f,false);f.lead=0}mine.length=0;for(const f of folk())if(f.escort||f.errand&&f.errand.envoy){f.escort=0;f.lead=0;f.errand=null;f.up=0}if(trip)for(const c of trip.mounts)Q.release(c);trip=null;left=null;told=-1e9;
+ load(d){for(const f of[...mine]){drop(f,false);f.lead=0}mine.length=0;for(const f of folk())if(f.escort||f.errand&&f.errand.envoy){f.escort=0;f.lead=0;f.errand=null;f.up=0}if(trip)for(const c of trip.mounts)Q.release(c);trip=null;left=null;lent=0;told=-1e9;
   if(d&&[0,1,3].includes(d.o)&&[0,1,2,3].includes(d.host)&&[0,1,2,3].includes(d.t)&&['go','stay','back'].includes(d.st)&&can(d.o)){const q={o:d.o,host:d.host,t:d.t,why:d.why&&typeof d.why==='object'?d.why:null,st:d.st,left:W.clamp(+d.left||30,1,DAY),met:d.met?1:0,in:1,c:{x:+d.x||0,z:+d.z||0,face:0,v:0}};if(d.fete)q.fete=1;begin(q,[ruler(d.o),...pick(d.o,W.clamp(d.n|0,TWO,4))]);q.st=d.st;if(d.st==='stay')q.spot=door(d.t);for(const f of q.party)if(f.bed){f.bed=null;f.hidden=false;W.scene.add(f.m.root)}}}}};

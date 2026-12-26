@@ -85,6 +85,7 @@ function carry(m,o,P,v){const run=smooth(2.1,3.7,v),go=smooth(.2,1,v),c=Math.cos
  if(!m.tool)return;const n=m.tool.userData.name;
  if(hangs(m)){P.arm[1]=[P.arm[1][0]*.35,.17,.2,.05];P.sway=c*.1;P.sp[2]-=.03}
  else if(n==='mug'||n==='tray'||n==='teaglass'||n==='teapot'){P.arm[1]={at:n!=='tray'?[.2,1.02,.3]:[.27,1.1+.01*c,.26],dir:[0,1,0],wide:.7};P.tool={a:[0,1,0],e:n!=='tray'?[-1,0,0]:[0,0,1]}}
+ else if(n==='stewpot'){P.arm[1]={at:[.07,1.1+.01*c,.44],wide:.6};P.arm[0]={at:[-.07,1.1+.01*c,.44],wide:.6,curl:.4};P.tool={a:[0,1,0],e:[1,0,0]};P.sp[0]-=.05}
  else if(n==='timber'){P.arm[1]={at:[.27,1.4+.01*c,.24],dir:[0,.35,-.9],wide:.6};P.tool={a:[.02,.06+.02*c,-1],e:[1,0,0]};P.arm[0]={at:[.02,1.42,.3],dir:[.5,.6,-.4],wide:.6}}
  else if(n==='staff'){const u=((o.ph+.5)%1+1)%1,l=go*Math.max(0,Math.sin(TAU*u))*.1,f=.24+go*.14*c;P.arm[1]={at:[.3,1.12+l,f],dir:[.03,1,-.06-go*.12*c],wide:.7};P.tool={a:[.03,1,-.06-go*.12*c],e:[0,0,1]}}
  else if(long(m)){const a=[.04,.74,-.66];P.arm[1]={at:[.19,1.16+Math.abs(c)*.012,.21],dir:a,wide:.7};P.tool={a,e:n==='rod'?[-1,0,0]:[1,0,0]}}

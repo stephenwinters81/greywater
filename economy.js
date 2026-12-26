@@ -75,7 +75,7 @@ function outfit(t,c,pay){const l=h.folk().filter(f=>f.watch&&(f.own?2:f.town||0)
 if(h.chest)for(const t of T4)coins.pot('chest'+t,()=>h.chest(t),{to:c=>outfit(t,c)});
 if(h.others)coins.pot('others',()=>h.others());
 // coins the player's town has paid out, by what they were for
-function gone(c,why){if(why==='stuff')n.t[0].p+=c;else if(why==='treasurer')coins.wage('treasurer',c);else if(why==='towns'){const o=typeof Realm==='undefined'?0:Realm.owner(2);n.t[o]&&(n.t[o].p+=c)}else if(why==='stolen'){const w=typeof Realm!=='undefined'&&Realm.war;if(w&&n.t[w.by])n.t[w.by].p+=c;else coins.lose(c)}}
+function gone(c,why){if(why==='stuff')n.t[0].p+=c;else if(why==='treasurer')coins.wage('treasurer',c);else if(why==='stew')coins.give('tamsin',c);else if(why==='towns'){const o=typeof Realm==='undefined'?0:Realm.owner(2);n.t[o]&&(n.t[o].p+=c)}else if(why==='stolen'){const w=typeof Realm!=='undefined'&&Realm.war;if(w&&n.t[w.by])n.t[w.by].p+=c;else coins.lose(c)}}
 const who=id=>h.folk().find(f=>f.id===id),townOf=id=>{const e=who(id);return e&&e.town===3?3:e&&e.town?1:0},town=t=>n.t[t]||n.t[1];
 const factor=(t,k)=>{const q=Worth.SHELF[k]||(KEYS.includes(k)?k:'');return q?RATE[town(t).b[q]]:1};
 // what somebody pays (way 1) or asks (way -1) for a thing today
