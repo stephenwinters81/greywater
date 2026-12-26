@@ -228,8 +228,8 @@ function person(o){const root=new T.Group(),b=bone(root,0,0,0),robe=!!o.robe,lea
   // a turn past side-on can be written as angles in two ways. Keep the plain one, or the person ends up facing backwards
   root.rotation.copy(turn);root.updateMatrixWorld(true)}};
  const detail=(near,now)=>{if(near&&!mesh){if(now)build();else{asked=performance.now();near=false}}if(mesh)mesh.visible=near;if(far)far.visible=!near};
- // the simpler copy is needed at once, unless whoever asked for this person said they can wait
- const base=ms=>far?true:ms?step(()=>base(),ms):(()=>{const was=fine.value;fine.value=2.4;try{const f=()=>(plainer||=dress())();far=o.later?atRest(f):f();plainer=null}finally{fine.value=was}return true})();if(!o.later)base();
+ // the simpler copy is needed at once, unless whoever asked for this person said they can wait. That is kept from the start, because other clothes (dye) can come before the copy is made
+ const later=o.later,base=ms=>far?true:ms?step(()=>base(),ms):(()=>{const was=fine.value;fine.value=2.4;try{const f=()=>(plainer||=dress())();far=later?atRest(f):f();plainer=null}finally{fine.value=was}return true})();if(!later)base();
  // other clothes for the same person, made in spare moments while they go on wearing the old ones (see colours.js). dye says what, dyeing does some of it and answers true when it is done
  let next=null;const atRest=f=>{const now=bones.map(q=>[q.position.clone(),q.quaternion.clone(),q.scale.clone()]),turn=root.rotation.clone();set(rest);root.updateMatrixWorld(true);try{return f()}finally{set(now);root.rotation.copy(turn);root.updateMatrixWorld(true)}};
  const dye=l=>{o={...l,s:o.s,child:o.child};read();maker=plainer=null;if(next)for(const q of[next.a,next.b])if(q){root.remove(q);q.geometry.dispose()}next={}},swap=(was,now)=>{now.visible=was.visible;root.remove(was);was.geometry.dispose();return now};

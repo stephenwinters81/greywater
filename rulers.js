@@ -68,7 +68,7 @@ function court(){for(const t of T){const f=ruler(t);if(!f)continue;const mine=f.
 // ---- the evening. Somebody on their way there, inside, or on the way out carries f.guest, as they do at the tavern
 const me={send(f){leave1(f)}},guests=t=>h.life().folk.filter(f=>f.guest&&f.guest.of===me&&(t===undefined||f.guest.t===t)),HOURS=[17.6,21.4],PLACES=8;
 let on=null,self=null,tick=0,hall=null;const home=f=>h.nights.homeOf(f.id);
-const open=t=>{const q=h.hour();return up(t)&&q>=HOURS[0]&&q<HOURS[1]&&!h.raided(t)&&!(typeof Realm!=='undefined'&&Realm.war&&Realm.war.t===t)};
+const fete=()=>h.fete&&h.fete(),open=t=>{const q=h.hour();return up(t)&&!(fete()&&fete().keeps(t))&&q>=HOURS[0]&&q<HOURS[1]&&!h.raided(t)&&!(typeof Realm!=='undefined'&&Realm.war&&Realm.war.t===t)};
 // somebody with work in one of the offices: f.desk={t, room:'treasurer'|'sheriff', hours:[from, to]}
 const works=f=>{const d=f.desk;if(!d||!up(d.t)||h.raided(d.t)||f.enemy||f.errand)return false;const[a,b]=d.hours||[8,17],q=h.hour();return q>=a&&q<b};
 const ready=f=>!f.guest&&!f.bed&&!f.busy&&!f.away&&!f.ride&&!f.place&&!f.toil&&!f.crew&&!f.trip&&!f.gone&&!(f.down>0)&&!(f.flee>0)&&f!==h.talking();
@@ -92,11 +92,11 @@ function visit(f,dt,talk){const t=f.town||0;
  if(!f.sat&&!talk){if(f.path.length)h.life().walk(f,dt,1.3);else if(g.st==='out'){outdoors(f);return true}else if(Math.hypot(f.x-X-s.x,f.z-Z-s.z)>.2){const b=behind(s);f.path=[...h.find(b.x,b.z,.2,f.x,f.z),{x:X+s.x,z:Z+s.z}];if(g.n++>6){f.sat=true}}else f.sat=true}
  if(!f.sat){h.pose(f.m,f.x,f.z,f.face,dt,{t:f.t,act:talk?'chat':'',near:true});return true}
  sitting(f,s,dt,talk);return true}
-function sitting(f,s,dt,talk){const p=h.hero();f.x=X+s.x;f.z=Z+s.z;f.face=s.f;f.sd??=R()*6;if(s.stand)return h.pose(f.m,f.x,f.z,f.face,dt,{act:talk?'chat':'stand',t:f.t,near:true,look:talk||near(f,4)?p:null});const eat=s.throne||s.office?false:(f.t*.045+f.sd)%1<.72,act=talk||!eat?'gab':'tipple',tool=act==='tipple'?'mug':'';if((f.m.tool?f.m.tool.userData.name:'')!==tool)W.held(f.m.hand,tool||undefined);h.pose(f.m,f.x,f.z,f.face,dt,{act,t:f.t,tt:f.t,sd:f.sd,up:s.throne?.02:0,go:-1,near:true,turn:9,look:talk||(s.throne||s.office)&&near(f,5)?p:null})}
+function sitting(f,s,dt,talk){const p=h.hero();if(f.guest&&fete()&&fete().sit(f,s,dt,talk))return;f.x=X+s.x;f.z=Z+s.z;f.face=s.f;f.sd??=R()*6;if(s.stand)return h.pose(f.m,f.x,f.z,f.face,dt,{act:talk?'chat':'stand',t:f.t,near:true,look:talk||near(f,4)?p:null});const eat=s.throne||s.office?false:(f.t*.045+f.sd)%1<.72,act=talk||!eat?'gab':'tipple',tool=act==='tipple'?'mug':'';if((f.m.tool?f.m.tool.userData.name:'')!==tool)W.held(f.m.hand,tool||undefined);h.pose(f.m,f.x,f.z,f.face,dt,{act,t:f.t,tt:f.t,sd:f.sd,up:s.throne?.02:0,go:-1,near:true,turn:9,look:talk||(s.throne||s.office)&&near(f,5)?p:null})}
 // a ruler on a visit, and the two guards behind them. i: 0 the visitor, 1 and 2 the guards, -1 whoever rules here and receives them
 const POSTS=[{x:3.3,z:-3.7,f:-PI/2,stand:1},{x:2.2,z:-3.9,f:-PI/2,stand:1}];
 function receive(f,t,i,now){if(!up(t)||!state[t].way||f.guest||f.bed)return false;if(i<0&&(!ready(f)||!rules(t)||on===t&&self===THRONE))return false;
- const l=spare(t),s=i<0?THRONE:i?POSTS[i-1]:l.sort((a,b)=>Math.hypot(a.x-3.36,a.z+1.95)-Math.hypot(b.x-3.36,b.z+1.95))[0]||{x:0,z:-3.4,f:PI,stand:1};invite(f,t,s,now);f.guest.call=1;return true}
+ const l=spare(t),s=i>=0&&fete()&&fete().chair(t,i)||(i<0?THRONE:i?POSTS[i-1]:l.sort((a,b)=>Math.hypot(a.x-3.36,a.z+1.95)-Math.hypot(b.x-3.36,b.z+1.95))[0]||{x:0,z:-3.4,f:PI,stand:1});invite(f,t,s,now);f.guest.call=1;return true}
 // out by the door, or all at once when there is no time for that
 const dismiss=(f,now)=>{if(!f.guest||f.guest.of!==me)return;if(!now)return leave1(f);if(f.guest.st==='to'){f.guest=null;f.path=[]}else outdoors(f)};
 // one of them comes or goes at a time
@@ -138,7 +138,7 @@ const talk=t=>()=>{const r=RULE.find(q=>(q.town||0)===t),b=of(t);if(!rules(t))re
 WHO.forEach((id,t)=>{if(!id)return;HELLO[id]=talk(t);HELLO.sheriff=any('Quiet so far. I am writing that down as well.','The office is on the left as you come in. Mind the rail.','A desk, a set of keys and a hat. It is a start.');ASK.sheriff=[['What does a sheriff do here?',()=>'So far? I sharpen the quill and I count the staves. When there is trouble, people will know which door to knock on.'],['Where do you live?',()=>'I have a cot at the meeting house. Somebody should be there at night.']];const n=['Greywater','Thornmere','','Saffra'][t];ASK[id]=[['What does a '+RULE.find(q=>q.id===id).title+' do all day?',()=>rules(t)?'I listen. People come to the seat with whatever is wrong, and we talk until it is less wrong. In the evening we eat.':'Ask whoever sits up there. I sleep late now. I recommend it.'],['Where do you live?',()=>!rules(t)?'At the inn, like any other traveller. The bed is better, if I am honest.':up(t)?`In ${NAME[t]}. The door is open. Come in the evening, when the tables are full.`:'At the inn, until the builders are done with me.'],['Who looks after '+n+'?',()=>rules(t)?'Everybody does. I only get the chair.':'You will have to ask under the new flag.']]});
 {for(const t of T){const f=ruler(t);if(f){check(t)}}}
 if(typeof Realm!=='undefined'&&Realm.on)Realm.on(()=>{for(const s of state)s.key=''});
-return{host:me,receive,dismiss,ROOM:{x:X,z:Z},things,at,ruler,next,visit,update,settle,empty,go:h.go,enter,leave,rise,use,verb,PLOTS,HALL,NAME,up,open,guests,
+return{host:me,receive,dismiss,invite,spare,can,SEATS,get self(){return self},get scene(){return hall&&hall.scene},ROOM:{x:X,z:Z},things,at,ruler,next,visit,update,settle,empty,go:h.go,enter,leave,rise,use,verb,PLOTS,HALL,NAME,up,open,guests,
  // to be called when a game is loaded, once the towns are standing
  load(){given.fill(0);for(const s of state){s.home=null;s.key='';s.b=null}for(let t=0;t<4;t++){if(t!==2&&!of(t))towns.S[t].full=0;check(t)}},
  refresh(t){for(const s of state)if(t===undefined||s.t===t){s.key='';check(s.t)}},

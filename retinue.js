@@ -66,10 +66,10 @@ function ride(f,c,p,dt){const side=f.lead%2?1.5:-1.5,back=3.4,q={x:p.x-Math.sin(
  f.x=c.x;f.z=c.z;f.face=c.face;f.path=[];f.way=null;Q.show(c,f,dt)}
 
 // ---- another ruler sets out. trip: {o: who, host: whom they visit, t: in which town, why: the matter they bring, st, party: ruler and guards, c: the leading horse, left: seconds of patience}
-let trip=null;const ruler=o=>h.seats()&&h.seats().ruler(o),SPOTS=[[0,0],[1.9,-1.2],[-1.9,-1.2]];
+let trip=null;const ruler=o=>h.seats()&&h.seats().ruler(o),SPOTS=[[0,0],[1.9,-1.2],[-1.9,-1.2],[3.4,-2.2],[-3.4,-2.2]];
 const door=t=>{const s=h.seats()&&h.seats().at(t);if(s&&s.up&&s.spot)return{x:s.spot.x,z:s.spot.z,face:s.ry};const c=h.towns.TOWN[t];return{...open(c.x,c.z),face:0}};
 const can=o=>{const f=ruler(o);return!trip&&o!==2&&!!f&&Realm.owner(o)===o&&!(f.down>0)&&!f.enemy&&!f.errand&&!h.war().now&&!(h.war().n.told&&(h.war().n.told.t===o||h.war().n.told.by===o))&&pick(o,TWO).length===TWO};
-function set(o,host,t,why){if(!can(o))return false;const f=ruler(o);begin({o,host,t,why,st:'gather',left:60},[f,...pick(o,TWO)]);return true}
+function set(o,host,t,why,men=TWO){if(!can(o))return false;const f=ruler(o);begin({o,host,t,why,st:'gather',left:60},[f,...pick(o,Math.max(TWO,men))]);return true}
 function begin(q,party){trip=q;q.party=party;const s=door(q.o);q.c=q.c||{x:s.x,z:s.z,face:s.face,v:0};q.trail=[];q.mounts=party.map(()=>({x:q.c.x,z:q.c.z,face:0,v:0,o:q.o}));
  for(const f of party){if(f.guest&&f.guest.of&&f.guest.of.send)f.guest.of.send(f);f.errand={envoy:1};f.path=[];f.way=null}}
 // while they are inside a hall, rulers.js looks after them there
@@ -79,7 +79,7 @@ function freed(q){const f=q.host===2?null:ruler(q.host);if(f&&f.guest&&f.guest.c
 function rise(q){q.st='out';q.left=40;freed(q)}
 function over(){if(!trip)return;const q=trip;trip=null;for(const c of q.mounts)Q.release(c);freed(q);for(const f of q.party)if(!f.gone&&indoors(f))h.seats().dismiss(f,true);for(const f of q.party){if(f.gone||f.slain)continue;f.errand=null;f.up=0;f.trip_=0;walkHome(f)}}
 // where each of them is, behind the one in front, two by two
-function place(q,i){if(!i)return q.c;const l=q.trail,k=Math.min(l.length-1,6),a=l[Math.max(0,k)]||q.c,b=l[Math.max(0,k-2)]||q.c,face=k>1?ang(a,b):q.c.face,s=i%2?1:-1,x=a.x+Math.cos(face)*s,z=a.z-Math.sin(face)*s;return{x:W.free(x,z)?x:a.x,z:W.free(x,z)?z:a.z,face}}
+function place(q,i){if(!i)return q.c;const l=q.trail,k=Math.min(l.length-1,6*Math.ceil(i/2)),a=l[Math.max(0,k)]||q.c,b=l[Math.max(0,k-2)]||q.c,face=k>1?ang(a,b):q.c.face,s=i%2?1:-1,x=a.x+Math.cos(face)*s,z=a.z-Math.sin(face)*s;return{x:W.free(x,z)?x:a.x,z:W.free(x,z)?z:a.z,face}}
 function onward(q,to,dt){const guards=q.party.slice(1);if(guards.some(f=>f.busy)||q.party.some(f=>f.down>0)){q.c.v=0;return false}const c=q.c,at=Q.travel(c,to,7.2,dt,2.2),e=q.trail[0];if(!e||dist(e,c)>.55){q.trail.unshift({x:c.x,z:c.z});if(q.trail.length>14)q.trail.pop()}return at}
 function journey(dt){const q=trip;if(!q)return;const w=h.war().now,p=h.hero(),r=q.party[0];
  // their own town is attacked, or lost, or an old guard has gone: the visit is off
@@ -123,6 +123,6 @@ return{mine,within,muster,drop,
  set,can,over,get trip(){return trip},guards:()=>mine.slice(),door,
  // hours slept away: whoever is on the road gets where they were going
  pass(t){let k=Math.min(t,1500);while(trip&&k>0){k-=1;journey(1)}},
- save:()=>trip&&trip.st!=='gather'?{o:trip.o,host:trip.host,t:trip.t,why:trip.why||null,st:trip.st==='out'?'back':trip.st,met:trip.met?1:0,x:Math.round(trip.c.x),z:Math.round(trip.c.z),left:Math.round(trip.left)}:null,
+ save:()=>trip&&trip.st!=='gather'?{o:trip.o,host:trip.host,t:trip.t,why:trip.why||null,st:trip.st==='out'?'back':trip.st,met:trip.met?1:0,x:Math.round(trip.c.x),z:Math.round(trip.c.z),left:Math.round(trip.left),n:trip.party.length-1,...(trip.fete?{fete:1}:{})}:null,
  load(d){for(const f of[...mine])drop(f,false);mine.length=0;for(const f of folk())if(f.escort||f.errand&&f.errand.envoy){f.escort=0;f.lead=0;f.errand=null;f.up=0}if(trip)for(const c of trip.mounts)Q.release(c);trip=null;left=null;told=-1e9;
-  if(d&&[0,1,3].includes(d.o)&&[0,1,2,3].includes(d.host)&&[0,1,2,3].includes(d.t)&&['go','stay','back'].includes(d.st)&&can(d.o)){const q={o:d.o,host:d.host,t:d.t,why:d.why&&typeof d.why==='object'?d.why:null,st:d.st,left:W.clamp(+d.left||30,1,DAY),met:d.met?1:0,in:1,c:{x:+d.x||0,z:+d.z||0,face:0,v:0}};begin(q,[ruler(d.o),...pick(d.o,TWO)]);q.st=d.st;if(d.st==='stay')q.spot=door(d.t);for(const f of q.party)if(f.bed){f.bed=null;f.hidden=false;W.scene.add(f.m.root)}}}}};
+  if(d&&[0,1,3].includes(d.o)&&[0,1,2,3].includes(d.host)&&[0,1,2,3].includes(d.t)&&['go','stay','back'].includes(d.st)&&can(d.o)){const q={o:d.o,host:d.host,t:d.t,why:d.why&&typeof d.why==='object'?d.why:null,st:d.st,left:W.clamp(+d.left||30,1,DAY),met:d.met?1:0,in:1,c:{x:+d.x||0,z:+d.z||0,face:0,v:0}};if(d.fete)q.fete=1;begin(q,[ruler(d.o),...pick(d.o,W.clamp(d.n|0,TWO,4))]);q.st=d.st;if(d.st==='stay')q.spot=door(d.t);for(const f of q.party)if(f.bed){f.bed=null;f.hidden=false;W.scene.add(f.m.root)}}}}};
