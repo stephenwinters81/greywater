@@ -144,7 +144,7 @@ function say(line,e,first){if(!e||e.beast||typeof line!=='string')return line;co
  if(!lordTo(e)||e.ruler)return line;
  return first||R()<(e.child?.2:mood(e)==='sore'?.15:.33)?add(line,call(t)):line}
 // called when a conversation opens: remembers which greeting was given, so that other business (a request, a refusal) is never swapped for one
-function meet(e){last='';const f=HELLO[e.id];if(!f||f.told)return;const g=()=>last=f();g.told=1;HELLO[e.id]=g}
+function meet(e){last='';const f=HELLO[e.id];if(!f||f.told)return;const g=()=>{const l=f();last=f.firm&&f.firm()?'':l;return l};g.told=1;HELLO[e.id]=g}
 
 // ---- for free conversation
 const ruler=t=>{const s=h.seats(),r=s&&s.ruler&&s.ruler(t);return r?r.name:''};

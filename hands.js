@@ -7,7 +7,7 @@ const Hands=(()=>{
 // PAY: coins a day for somebody from another town. MOST: how many of them at once
 const PAY=5,MOST=6;
 const GROUPS={food:['Food','bread'],build:['Timber and stone','log'],iron:['Iron and coal','ore'],craft:['Crafts and trade','coins']};
-const OF={farm:'food',bakery:'food',butcher:'food',timber:'build'},PLACE={farm:'the farm',bakery:'the bakery',market:'the market',timber:'the timber yard'};
+const OF={farm:'food',bakery:'food',butcher:'food',timber:'build',clear:'build'},PLACE={clear:'clearing the land',farm:'the farm',bakery:'the bakery',market:'the market',timber:'the timber yard'};
 const make=(W,h)=>{
 const {min,max,floor,round,hypot,random:R}=Math,DAY=W.DAY,HOUR=DAY/24,WEIGHT=[4,2.4,1.5,1];
 const folk=id=>h.life().folk.find(f=>f.id===id),X=()=>h.estate(),who=()=>X().E.who,want=id=>who().find(w=>w[0]===id),gap=(a,b)=>hypot(a.x-b.x,a.z-b.z),near=(q,d)=>gap(q,h.hero())<d,first=f=>f.name.replace(/^Old /,'').split(/[ ,]/)[0],open=()=>X().open(),clamp=W.clamp,END=['Goodbye.',0],Cap=s=>s[0].toUpperCase()+s.slice(1),many=(n,a,b=a+'s')=>`${n} ${n===1?a:b}`;
@@ -21,7 +21,7 @@ function shop(k){const c=X().craft;if(k==='butcher')return clamp(1-c.cuts()/8,.0
  // a smith with no ore and nowhere to get any is no use at the forge
  if(k==='smithy'&&w.raw<1&&h.mines().shortOf())return .05;return .35+.65*(1-w.goods/S.cap)}
 function short(k){const e=X(),S=e.E.stock,few=h.econ().food(2)<1;if(k==='farm'){const c=e.land.most('veg');return S.veg>c-6?.05:max(few?.9:.2,1-S.veg/c)}if(k==='bakery'){const c=e.land.most('bread');return S.bread>c-4?.05:max(few?.9:.2,1-S.bread/c)}
- if(k==='market')return S.veg+S.bread<1?.1:.4;if(k==='timber')return Y()?clamp(+Y().short()||0,0,1):.4;return shop(k)}
+ if(k==='market')return S.veg+S.bread<1?.1:.4;if(k==='clear')return h.clearing().short();if(k==='timber')return Y()?clamp(+Y().short()||0,0,1):.4;return shop(k)}
 function pitShort(c){const m=h.mines(),o=m.lodes[c.l],y=m.yard;if(c.dig!=='stone'&&(c.dig==='ore'?o.spent:o.coal<1))return 0;if(c.st<1)return .8;if(c.heap[c.dig]>=22||y[c.dig]>=58)return .05;
  if(c.dig==='ore'&&X().built('smithy').length&&X().craft.of('smithy').raw+y.ore<2)return 1;return clamp(1-y[c.dig]/30,.1,1)}
 function posts(){const e=X(),l=[];for(const k in e.trades){const n=e.built(k).length*(e.KINDS[k]&&e.KINDS[k].hands||1);if(!n)continue;const y=k==='timber'&&Y()&&Y().posts().find(p=>p.key===k);l.push({key:k,k,group:OF[k]||'craft',name:PLACE[k]||e.trades[k][1],job:e.trades[k][0],want:y?y.want:n,who:[...new Set([...(y?y.who:[]),...e.workers(k)])],short:short(k),hire:k==='timber'&&!!Y()})}
@@ -53,7 +53,7 @@ function go(f,p,night){const l=at(f.id);if(near(f,45)&&!night)h.log(l?`${first(f
 function leave(f,p){if(p.c)h.mines().dismiss(p.c,f.id);else if(p.k==='timber'&&Y())Y().dismiss('timber',f.id);else if(!f.toil&&!f.haul)X().dismiss(f)}
 function enter(f,k){const c=k.startsWith('mine:')&&campOf(k);since[f.id]=now;if(c){if(c.who.length<3&&!c.who.includes(f.id))c.who.push(f.id)}else if(X().trades[k]&&X().openings().includes(k)){own=1;try{X().employ(f,k)}finally{own=0}}main[f.id]||=k;h.save()}
 const raw=id=>{const w=want(id),c=camps().find(c=>c.who.includes(id));if(c)return{c};if(w&&w[1])return{k:Object.keys(X().trades).find(k=>X().trades[k][0]===w[1])};return null};
-function step(s,night){moves=moves.filter(m=>{const f=folk(m.id);m.t+=s;if(!settled(f)||!want(m.id)||m.t>HOUR*10)return false;const p=raw(m.id);if(p){if(night&&f.toil){f.toil=null}leave(f,p);return true}if(f.pit||f.yd||f.haul||f.toil)return true;enter(f,m.to);return false})}
+function step(s,night){moves=moves.filter(m=>{const f=folk(m.id);m.t+=s;if(!settled(f)||!want(m.id)||m.t>HOUR*10)return false;const p=raw(m.id);if(p){if(night&&f.toil){f.toil=null}leave(f,p);return true}if(f.pit||f.yd||f.cl||f.haul||f.toil)return true;enter(f,m.to);return false})}
 
 // ---- what the player says goes. chosen: somebody was given work by name. told: they were sent to a mine or on the road. idle: told to leave their work
 function chosen(f,k){if(own||f.hired)return;main[f.id]=k;fixed.delete(f.id);rest.delete(f.id);since[f.id]=now;moves=moves.filter(m=>m.id!==f.id)}

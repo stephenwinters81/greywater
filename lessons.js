@@ -1,4 +1,4 @@
-// Learning to make things. You begin with four coins and no tools. Either smith will teach you, a stage at a time,
+// Learning to make things. You begin with a few coins and an axe. Either smith will teach you, a stage at a time,
 // once the town he lives in thinks well enough of you. h: rep(town), say, close, toil, log, banner, xp, sfx, npc(id), save, ui
 const Lessons=(W,h)=>{
 const SMITH={brannoc:{town:0,at:[6.3,16.6]},garrick:{town:1,at:[42.6,433.6]},idris:{town:3,at:[358.8,311.2]}},TOWN=['Greywater','Thornmere','','Saffra'];

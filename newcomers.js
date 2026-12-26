@@ -79,7 +79,7 @@ function asking(f,dt,talk){const a=f.ask,t=a.t;a.s+=dt;if(talk){a.met=1;show(f,d
  show(f,dt,a.i===2?'stand':'chat',{look:n})}
 
 // ---- in your town: the answer is yours
-const JOB={farm:'The farm needs somebody.',bakery:'The bakery needs somebody.',market:'The market needs somebody behind the stalls.',timber:Yards.ASK};
+const JOB={farm:'The farm needs somebody.',bakery:'The bakery needs somebody.',market:'The market needs somebody behind the stalls.',timber:Yards.ASK,clear:Clearing.ASK};
 const watch=(f,l)=>{if(h.recruits().open(2))l.push(['The watch has a bed for you, soup, and two coins a day.',()=>{h.recruits().enrol(f,2,1);h.say('I have carried this basket for four days. I can carry a spear. Where do I go?',[['To the defence chest. They will give you a helmet.',0]])}]);return l};
 function hear(f){const a=look(2),bye=[['Goodbye.',0]],E=own().E,craft=f.name.split(', ')[1];if(!f.ask||f.ask.t!==2)return h.say(f.off_?'I am on my way. Good day to you.':'I am new here. I am looking for somebody to ask about a bed, food and work.',bye);
  const no=()=>{h.say(any(['Thank you for being honest. I will try the next town.','I understand. I may ask again when there is more here.']),bye);refuse(f)};

@@ -25,13 +25,13 @@ const KEYS=['food','timber','stone','iron','cloth'],WORTH={food:3,timber:3,stone
 // make: what a shelf gains on an ordinary day from people at their work. use: what the households fetch away in baskets.
 // craft: coins from things made for sale outside, as long as there is something to make them from. day: what a day is worth, near enough
 const LAND={
- 0:{make:{food:46,timber:9,stone:8,iron:16,cloth:4},use:{food:22,timber:14,stone:5,iron:5,cloth:6},craft:0,day:220},
+ 0:{make:{food:46,timber:9,stone:8,iron:16,cloth:4},use:{food:22,timber:14,stone:5,iron:5,cloth:6},craft:120,from:'stone',day:220},
  1:{make:{food:46,timber:0,stone:0,iron:0,cloth:18},use:{food:22,timber:12,stone:4,iron:8,cloth:6},craft:100,from:'timber',day:180},
  3:{make:{food:22,timber:0,stone:9,iron:0,cloth:34},use:{food:22,timber:8,stone:5,iron:8,cloth:6},craft:110,from:'iron',day:220}};
 // how many seconds of work go into a day, when everybody is well and nothing is wrong. Found by counting. The cart's loads are by the trip
 const SECS={0:{food:570,timber:195,cloth:155},1:{food:1030,cloth:440},3:{food:1250,stone:175,cloth:445}},LOADS=6;
 // traders. day: coins they gain each morning. most: how many they gather
-const PURSE={brannoc:[30,150],ysolde:[25,100],maren:[12,40],corin:[8,24],jory:[8,24],petra:[6,18],garrick:[30,150],greta:[12,40],rowan:[12,40],tilda:[10,30],hamish:[8,24],idris:[30,150],karima:[25,100],samira:[15,60],zahra:[12,40],farid:[8,24],yusuf:[6,18]};
+const PURSE={brannoc:[60,300],ysolde:[50,200],maren:[24,80],corin:[16,48],jory:[16,48],petra:[12,36],garrick:[30,150],greta:[12,40],rowan:[12,40],tilda:[10,30],hamish:[8,24],idris:[30,150],karima:[25,100],samira:[15,60],zahra:[12,40],farid:[8,24],yusuf:[6,18]};
 const INNS={maren:0,greta:1,zahra:3},LIMIT=1e9,LEND=200,TERM=14,CREW=12;
 const SHORT=25,PLENTY=60,band=v=>v<SHORT?0:v>=PLENTY?2:1,RATE=[1.3,1,.8],SAY=['short','enough','plenty'];
 const untilMorning=()=>((6-h.hour()+24)%24||24)/24*DAY;

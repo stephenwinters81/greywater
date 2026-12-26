@@ -32,10 +32,11 @@ function feel(a,b,d,k='talk'){if(a===b)return;d*=(MIND[a]||{})[k]||1;if(k==='rob
  let e=n.past.findLast(e=>near(e.t,n.age)&&(e.a===a&&e.b===b||e.a===b&&e.b===a));if(!e&&Math.abs(c)>=4.5&&a!==2&&!QUIET[k])e=note(k,b,a);if(e)e.v[e.b===a?0:1]+=c}
 const trust=(a,b,d)=>{if(a!==b)n.word[a][b]=clamp(n.word[a][b]+d,0,100)};
 const due=(from,to)=>n.dues.find(q=>q.from===from&&q.to===to);
+const trading=(a,b)=>a!==b&&!!n.trade[pair(a,b)];// agreed on, even while a fight is still fresh
 const bound=(a,b)=>peace(a,b)||!!n.trade[pair(a,b)]||!!due(a,b)||!!due(b,a);
 function make(kind,a,b,sum=0){const k=pair(a,b);
  if(kind==='war')return declare(a,b);if(kind==='truce'){delete n.war[k];note('truce',a,b);return tell({kind,a,b})}
- if(kind==='ally'){n.ally[k]=1;delete n.peace[k];n.dues=n.dues.filter(q=>pair(q.from,q.to)!==k)}else if(kind==='peace')n.peace[k]=PEACE*DAY;
+ if(kind==='ally'){n.ally[k]=1;delete n.peace[k];n.dues=n.dues.filter(q=>pair(q.from,q.to)!==k)}else if(kind==='peace'||kind==='pledge')n.peace[k]=PEACE*DAY;// peace ends a war. A pledge is the same promise, not to attack, between two who are not at war
  else if(kind==='trade')n.trade[k]=1;
  // a pays b. Whoever takes the coins keeps the peace for as long as they come
  else if(kind==='tribute'){n.dues=n.dues.filter(q=>!(pair(q.from,q.to)===k));n.dues.push({from:a,to:b,sum,left:TIMES,next:DAY*.1,late:0});n.peace[k]=Math.max(n.peace[k]||0,(TIMES*EVERY+1)*DAY)}
@@ -44,7 +45,10 @@ function make(kind,a,b,sum=0){const k=pair(a,b);
 function declare(a,b){const k=pair(a,b);if(n.war[k])return;const was=bound(a,b),l=cause(a,b),fair=l.length>0;clear(a,b);n.war[k]={d:0,by:a,w:[0,0,0,0]};note('war',a,b,fair?{j:l[0]}:{});feel(b,a,-30,'war');feel(a,b,-12,'war');if(was)trust(b,a,-15);
  for(const x of rulers())if(x!==a&&x!==b){if(war(x,b))feel(x,a,10,'ally');else if((peace(x,b)||trade(x,b))&&n.view[x][b]>n.view[x][a])feel(x,a,-10,'foe')}if(!fair)unjust(a,b);tell({kind:'war',a,b,why:l})}
 // given up openly, with notice. Nobody's word is broken by it
-function end(kind,a,b){const k=pair(a,b);if(kind==='ally'){if(!n.ally[k])return;delete n.ally[k];n.peace[k]=Math.max(n.peace[k]||0,PEACE/2*DAY)}else if(kind==='peace'){delete n.peace[k];n.dues=n.dues.filter(q=>pair(q.from,q.to)!==k)}else delete n.trade[k];note({peace:'unpeace',trade:'untrade',ally:'unally'}[kind],a,b);feel(b,a,-8,'ended');tell({kind:'end',what:kind,a,b})}
+function end(kind,a,b){const k=pair(a,b);
+ // tribute: whoever pays may stop, and the promise that came with it ends as well. Whoever is paid may let it go, and the promise stands
+ if(kind==='dues'){const pays=!!due(a,b);if(!pays&&!due(b,a))return;n.dues=n.dues.filter(q=>pair(q.from,q.to)!==k);if(pays)delete n.peace[k];note(pays?'stopped':'freed',a,b);feel(b,a,pays?-16:14,pays?'ended':'gift');return tell({kind:'end',what:kind,a,b})}
+ if(kind==='ally'){if(!n.ally[k])return;delete n.ally[k];n.peace[k]=Math.max(n.peace[k]||0,PEACE/2*DAY)}else if(kind==='peace'){delete n.peace[k];n.dues=n.dues.filter(q=>pair(q.from,q.to)!==k)}else delete n.trade[k];note({peace:'unpeace',trade:'untrade',ally:'unally'}[kind],a,b);feel(b,a,-8,'ended');tell({kind:'end',what:kind,a,b})}
 function clear(a,b){const k=pair(a,b);delete n.peace[k];delete n.trade[k];delete n.war[k];delete n.ally[k];n.dues=n.dues.filter(q=>pair(q.from,q.to)!==k)}
 // a has broken an agreement with b. The others only know once somebody has told them: hear()
 function broke(a,b){clear(a,b);wrong(b,a,'broke');note('broke',a,b);feel(b,a,-40,'broke');trust(b,a,-45);tell({kind:'broke',a,b})}
@@ -67,7 +71,7 @@ function drift(d){const k=Math.pow(.9,d),live=rulers();for(const a of ALL)for(co
   let v=0;for(const r in l)v+=l[r];if(Math.abs(v)>100){const q=100/Math.abs(v);for(const r in l)l[r]*=q;v*=q}n.view[a][b]=v;n.word[a][b]+=clamp(TRUST-n.word[a][b],-3*d,(a===0?1.5:3)*d)}}
 function pass(dt){n.age+=dt;result();for(const k in n.war)n.war[k].d+=dt/DAY;for(const l of[n.peace,n.sore])for(const k in l)if((l[k]-=dt)<=0){delete l[k];if(l===n.peace){const[a,b]=k.split('-').map(Number);note('lapsed',a,b);tell({kind:'lapsed',a,b})}}drift(dt/DAY)}
 const num=(v,a,b,d)=>Number.isFinite(+v)&&v!==null?clamp(+v,a,b):d;
-return{allied,allyOf,cause,blamed,wrong,war,note,PEACE,TIMES,EVERY,ALL,alive,rulers,peace,trade,sore,due,bound,make,end,broke,hear,feel,trust,pass,fought,
+return{trading,allied,allyOf,cause,blamed,wrong,war,note,PEACE,TIMES,EVERY,ALL,alive,rulers,peace,trade,sore,due,bound,make,end,broke,hear,feel,trust,pass,fought,
  // for warfare.js: by has given their word not to attack whoever holds the town, and how likely they are to choose them
  bars:(by,o)=>peace(by,o),// allies as well
  grudge:(by,o)=>clamp(1-n.view[by][o]/45,.3,3)*(war(by,o)?2.5:1),

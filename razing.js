@@ -96,7 +96,7 @@ const rags=new Map();function sign(){const l=h.estate().open()?list().filter(b=>
 let slow=0;function update(dt){if(seen!==h.s().salvage||!seen)redraw();if(wreck&&h.on()!==wreck)wreck=null;if((slow-=dt)>0)return;slow=1.5;sign();for(const p of piles())if(!W.free(p.x,p.z)){const q=clearing(p,1.2);p.x=Math.round(q.x*100)/100;p.z=Math.round(q.z*100)/100;draw(p)}}
 // after the two-sided menu has been used, what is left is drawn again
 let using=null;const busy=p=>{using=p};function tidy(){if(using){const p=using;using=null;if(piles().includes(p))draw(p)}}
-return{update,tidy,busy,store,leave,due,off,rows,now,tell,works,pick,ask,mark,spare,houseRow,askHouse,work,piles,look,wreck:()=>wreck?[wreck]:[],get wrecking(){return wreck},
+return{room:clearing,update,tidy,busy,store,leave,due,off,rows,now,tell,works,pick,ask,mark,spare,houseRow,askHouse,work,piles,look,wreck:()=>wreck?[wreck]:[],get wrecking(){return wreck},
  near:()=>{const p=h.hero(),l=[];for(const d of drawn.values())if(dist(d.m.position,p)<20)l.push(...d.e);return l},
  verb:e=>({salvage:'Look through',keepsakes:'Open',razing:'Take down'})[e.kind],
  use(e){if(e.kind==='razing')return h.act({k:'build',e,t:0,c:.3});look(e.p,e.kind==='keepsakes')}}};
